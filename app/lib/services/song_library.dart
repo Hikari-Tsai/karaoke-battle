@@ -241,6 +241,16 @@ class SongLibrary extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Gives [s] a new title and artist (trimmed; an empty title keeps the
+  /// old one). Everything that shows the song reads them from here, so the
+  /// new name shows everywhere at once.
+  Future<void> rename(Song s, {required String title, required String artist}) async {
+    final t = title.trim();
+    if (t.isNotEmpty) s.title = t;
+    s.artist = artist.trim();
+    await save(s);
+  }
+
   Future<void> delete(Song s) async {
     final d = Directory(paths.songDir(s.id));
     if (await d.exists()) await d.delete(recursive: true);

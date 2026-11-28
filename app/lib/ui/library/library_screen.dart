@@ -29,6 +29,7 @@ import '../results/results_screen.dart';
 import '../sing/sing_screen.dart';
 import '../widgets/rank.dart';
 import '../widgets/brand.dart';
+import '../widgets/inline_edit_text.dart';
 import '../widgets/error_report.dart';
 import 'add_song_dialog.dart';
 import 'backing_import_dialog.dart';
@@ -502,6 +503,16 @@ class _SongCardState extends State<_SongCard> {
     ));
   }
 
+  /// A new title and artist for the song.
+  Future<void> _rename() async {
+    final services = context.read<AppServices>();
+    final song = widget.song;
+    final r = await askSongName(context, song);
+    if (r == null) return;
+    await services.library.rename(song, title: r.title, artist: r.artist);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -614,7 +625,15 @@ class _SongCardState extends State<_SongCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(song.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      InlineEditText(
+                        text: song.title,
+                        tooltip: tr('library.renameTip'),
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                        onChanged: (t) async {
+                          await services.library.rename(song, title: t, artist: song.artist);
+                          if (mounted) setState(() {});
+                        },
+                      ),
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 8,
@@ -695,6 +714,7 @@ class _SongCardState extends State<_SongCard> {
                   IconButton(tooltip: tr('delete'), onPressed: _delete, icon: const Icon(Icons.delete_outline)),
                   PopupMenuButton<String>(
                     onSelected: (v) => switch (v) {
+                      'rename' => _rename(),
                       'reprocess' => _reprocess(),
                       'folder' => revealPath(dir),
                       'lyricsImport' => pickAndImportLyrics(context, song).then((ok) => ok && mounted ? setState(() {}) : null),
@@ -712,6 +732,7 @@ class _SongCardState extends State<_SongCard> {
                       _ => null,
                     },
                     itemBuilder: (_) => [
+                      PopupMenuItem(value: 'rename', child: ListTile(leading: const Icon(Icons.drive_file_rename_outline), title: Text(tr('library.rename')))),
                       PopupMenuItem(value: 'reprocess', child: ListTile(leading: const Icon(Icons.refresh), title: Text(tr('library.reprocess')))),
                       PopupMenuItem(value: 'folder', child: ListTile(leading: const Icon(Icons.folder_open), title: Text(tr('library.showFolder')))),
                       PopupMenuItem(value: 'hide', child: ListTile(leading: const Icon(Icons.visibility_off_outlined), title: Text(tr('library.hide')))),
@@ -1060,6 +1081,75 @@ class _Badge extends StatelessWidget {
           Text(text, style: TextStyle(fontSize: 11, color: fg)),
         ],
       ),
+    );
+  }
+}
+
+/// Asks for a new title and artist for [song]; null when cancelled.
+Future<({String title, String artist})?> askSongName(BuildContext context, Song song) => showDialog<({String title, String artist})>(
+      context: context,
+      builder: (_) => _RenameDialog(title: song.title, artist: song.artist),
+    );
+
+/// Edits a song's title and artist. Keeps its text controllers until it is
+/// closed, so the fields never lose what was typed while the dialog shows.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.title, required this.artist});
+  final String title;
+  final String artist;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _title = TextEditingController(text: widget.title);
+  late final _artist = TextEditingController(text: widget.artist);
+
+  @override
+  void initState() {
+    super.initState();
+    _title.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _artist.dispose();
+    super.dispose();
+  }
+
+  bool get _valid => _title.text.trim().isNotEmpty;
+
+  void _save() {
+    if (_valid) Navigator.pop(context, (title: _title.text.trim(), artist: _artist.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppDialog(
+      title: Text(tr('library.rename')),
+      content: SizedBox(
+        width: 420,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: _title,
+            autofocus: true,
+            decoration: InputDecoration(labelText: tr('library.renameSong'), errorText: _valid ? null : tr('library.renameEmpty')),
+            onSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _artist,
+            decoration: InputDecoration(labelText: tr('library.renameArtist')),
+            onSubmitted: (_) => _save(),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('cancel'))),
+        FilledButton(onPressed: _valid ? _save : null, child: Text(tr('ok'))),
+      ],
     );
   }
 }
