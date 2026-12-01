@@ -29,7 +29,9 @@ import '../results/results_screen.dart';
 import '../sing/sing_screen.dart';
 import '../widgets/rank.dart';
 import '../widgets/brand.dart';
+import '../widgets/battle_badge.dart';
 import '../widgets/inline_edit_text.dart';
+import '../replays/replays_screen.dart' show ReplaysScreen, openReplayFiles;
 import '../widgets/error_report.dart';
 import 'add_song_dialog.dart';
 import 'backing_import_dialog.dart';
@@ -41,7 +43,12 @@ import '../widgets/reveal.dart';
 import '../widgets/private_text.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.active = true});
+
+  /// The page on screen. The shell keeps every page alive in the background,
+  /// and a hidden page's drop area still sees files dropped on the page
+  /// shown: only the shown page takes them.
+  final bool active;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -60,9 +67,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _onDrop(DropDoneDetails d) async {
     final services = context.read<AppServices>();
-    for (final item in d.files) {
-      if (item.path.isEmpty) continue;
-      await services.pipeline.importFile(item.path, language: services.settings.defaultLanguage);
+    final paths = [for (final item in d.files) if (item.path.isNotEmpty) item.path];
+    // A shared replay is not a song: it is imported on its own page, which
+    // downloads a YouTube song with its subtitles or uses the song inside.
+    if (openReplayFiles(paths.where(ReplaysScreen.isReplayFile).toList())) {
+      paths.removeWhere(ReplaysScreen.isReplayFile);
+    }
+    for (final path in paths) {
+      await services.pipeline.importFile(path, language: services.settings.defaultLanguage);
     }
   }
 
@@ -70,11 +82,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return DropTarget(
+      enable: widget.active,
       onDragDone: (d) {
         setState(() => _dragging = false);
-        _onDrop(d);
+        if (widget.active) _onDrop(d);
       },
-      onDragEntered: (_) => setState(() => _dragging = true),
+      onDragEntered: (_) => setState(() => _dragging = widget.active),
       onDragExited: (_) => setState(() => _dragging = false),
       child: Stack(
         children: [
@@ -661,14 +674,14 @@ class _SongCardState extends State<_SongCard> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // 觀眾加油 already in the score: say so.
+                        // 觀眾應援 already in the score: say so.
                         CheerBadge(take: best, trailingGap: 8),
                         // The trophy is for an S or better.
                         if (rankTier(best.rank) > 0) ...[
                           const Icon(Icons.emoji_events, color: trophyColor, size: 22),
                           const SizedBox(width: 4),
                         ],
-                        // Counts up when 觀眾加油 adds points while shown.
+                        // Counts up when 觀眾應援 adds points while shown.
                         LiveScore(
                           value: best.total!,
                           builder: (context, v) {
@@ -1027,6 +1040,7 @@ class _TakeRow extends StatelessWidget {
         title: Row(
           children: [
             Text(date, style: theme.textTheme.bodyMedium),
+            BattleBadge(take: t, leadingGap: 8),
             if (t.total != null) CheerBadge(take: t, leadingGap: 8),
             if (isBest) ...[
               const SizedBox(width: 8),

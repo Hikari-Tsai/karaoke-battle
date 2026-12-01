@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../replays/replays_screen.dart' show ReplaysScreen, openReplayFiles;
 import '../../state/app_services.dart';
 import '../../state/i18n.dart';
 import '../widgets/app_dialog.dart';
@@ -129,7 +130,13 @@ class _AddSongDialogState extends State<AddSongDialog> {
                 if (_busy) return;
                 for (final item in d.files) {
                   if (item.path.isNotEmpty) {
-                    _importPath(item.path);
+                    // A shared replay goes to its own page (see openReplayFiles).
+                    if (ReplaysScreen.isReplayFile(item.path)) {
+                      Navigator.of(context).pop();
+                      openReplayFiles([item.path]);
+                    } else {
+                      _importPath(item.path);
+                    }
                     return;
                   }
                 }

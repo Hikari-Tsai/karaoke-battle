@@ -3,9 +3,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../../services/app_log.dart';
 import '../../services/replay_mix.dart';
 import '../../services/song_library.dart';
 import '../../state/app_services.dart';
+import '../../state/battle_view.dart';
+import '../../state/duet_parts.dart';
 import '../../state/live_trace.dart';
 import '../../state/lyrics.dart';
 import '../../state/note_edits.dart';
@@ -27,7 +30,28 @@ class ReplayData {
     required this.pitchShift,
     required this.stems,
     required this.takeSeconds,
-  });
+    NoteList? shownNotes,
+    this.duetSpans = const [],
+    this.duetMine,
+    this.battle,
+    this.battleBacking,
+  }) : shownNotes = shownNotes ?? notes;
+
+  /// The notes on the roll: in a battle shown with its opponent, theirs too.
+  final NoteList shownNotes;
+
+  /// A duet take: the parts over time and the singer's part.
+  final List<DuetSpan> duetSpans;
+  final DuetPart? duetMine;
+
+  /// The battle shown with the take (null: none, or left out).
+  final BattleView? battle;
+
+  /// The backing stem with the opponent's voice on it (a duet battle).
+  final String? battleBacking;
+
+  /// What plays under the singer's voice.
+  String get playBacking => battleBacking ?? stems.backing;
 
   final NoteList notes;
   final F0Curve refF0;
@@ -47,15 +71,18 @@ class ReplayData {
 }
 
 /// Loads a take for replay. [notesJsonPath] overrides the notes (an
-/// imported replay carries the sharer's).
-Future<ReplayData> loadReplayData(AppServices services, Song song, TakeInfo take, {String? notesJsonPath}) async {
+/// imported replay carries the sharer's). A battle take is shown with its
+/// opponent unless [opponent] is false.
+Future<ReplayData> loadReplayData(AppServices services, Song song, TakeInfo take, {String? notesJsonPath, bool opponent = true}) async {
   final files = services.library.files(song);
   var pitchShift = 0.0;
   double? takeSeconds;
+  DuetPart? mine;
   try {
     final info = jsonDecode(await File(take.infoJson).readAsString()) as Map<String, dynamic>;
     pitchShift = (info['pitch_shift'] as num?)?.toDouble() ?? 0;
     takeSeconds = (info['duration'] as num?)?.toDouble();
+    mine = DuetPart.values.where((x) => x != DuetPart.both && x.name == info['duet']).firstOrNull;
   } catch (_) {}
   // Replays always play the accompaniment, whatever was heard while singing
   // (the take keeps that in `track_timeline` for a later, faithful replay).
@@ -121,7 +148,46 @@ Future<ReplayData> loadReplayData(AppServices services, Song song, TakeInfo take
     offsetSeconds: offset,
     pitchShift: pitchShift,
   );
+  // A battle: the opponent's line, notes and (in a duet) voice.
+  BattleView? battle;
+  if (opponent) {
+    try {
+      battle = await BattleView.load(services, song, take);
+    } catch (e, st) {
+      AppLog.warn('replay battle: $e\n$st');
+    }
+  }
+  var spans = battle?.spans ?? const <DuetSpan>[];
+  var duetMine = battle?.mine ?? mine;
+  // A duet take of the user's own without its opponent: the parts still show.
+  if (spans.isEmpty && mine != null && notesJsonPath == null) {
+    try {
+      final lines = (await services.pipeline.loadLyrics(song)).primaryTrack?.shownLines ?? const <LyricLine>[];
+      if (lines.isNotEmpty) spans = (await loadDuetPlan(files, lines)).spans(lines);
+    } catch (_) {}
+  }
+  if (spans.isEmpty) duetMine = null;
+  String? battleBacking;
+  final b = battle;
+  if (b != null && b.isDuet && b.voiceWav != null) {
+    try {
+      battleBacking = await ensureBattleReplayBacking(
+        services.sidecars,
+        takeDir: take.dir,
+        backingStem: stems.backing,
+        voiceWav: b.voiceWav!,
+        offsetSeconds: b.voiceOffset,
+        shift: pitchShift - b.pitchShift,
+        keep: b.theirSpans,
+      );
+    } catch (_) {}
+  }
   return ReplayData(
+    shownNotes: b != null && b.notes.length > 0 ? mergeBattleNotes(notes, b.notes) : null,
+    duetSpans: spans,
+    duetMine: duetMine,
+    battle: battle,
+    battleBacking: battleBacking,
     notes: notes,
     refF0: refF0,
     trace: trace,

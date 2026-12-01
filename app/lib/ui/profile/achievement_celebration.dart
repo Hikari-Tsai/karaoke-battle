@@ -3,6 +3,9 @@
 // asked for and the points come in. One unlock gets the big medal; several
 // unlocked together share one screen. A click, Esc, Enter or Space closes it,
 // and it closes by itself after a few seconds.
+//
+// A secret achievement gets its own moment first: a padlocked medal shakes
+// in the dark, breaks open in a flash, and the screen says it was a secret.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -18,6 +21,9 @@ import '../widgets/shine.dart';
 import 'achievements_view.dart' show AchievementMedal, TierBadge, medalColor;
 
 const _gold = Color(0xFFE5A823);
+
+/// The secrets' colour (as on their medals).
+const _secretColor = Color(0xFFF08A3C);
 
 /// The confetti's flat colours (the medal's own colour is added).
 const _confetti = [Color(0xFFF9D84A), Color(0xFFFF4FA3), Color(0xFF64D2FF), Color(0xFF30D158), Color(0xFFBF5AF2), Color(0xFFFF9F0A)];
@@ -45,7 +51,10 @@ class AchievementCelebration extends StatefulWidget {
 
 class _AchievementCelebrationState extends State<AchievementCelebration> with TickerProviderStateMixin {
   static const _introSeconds = 3.0;
-  late final _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
+
+  /// The padlock's moment before a secret's medal comes in.
+  static const _secretLead = 1.3;
+  late final _intro = AnimationController(vsync: this, duration: Duration(milliseconds: ((_introSeconds + _lead) * 1000).round()));
   late final _spin = AnimationController(vsync: this, duration: const Duration(seconds: 16));
   late final _out = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
   final _focus = FocusNode();
@@ -55,17 +64,22 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
 
   bool get _many => widget.unlocks.length > 1;
 
+  /// One secret unlocked on its own: the padlock comes first.
+  bool get _secret => !_many && widget.unlocks.isNotEmpty && widget.unlocks.first.def.hidden;
+  int get _secrets => widget.unlocks.where((u) => u.def.hidden).length;
+  double get _lead => _secret ? _secretLead : 0;
+
   @override
   void initState() {
     super.initState();
     if (widget.time != null) {
-      _intro.value = (widget.time! / _introSeconds).clamp(0.0, 1.0);
+      _intro.value = (widget.time! / (_introSeconds + _lead)).clamp(0.0, 1.0);
       _spin.value = (widget.time! / 16) % 1;
     } else {
       _intro.forward();
       _spin.repeat();
     }
-    if (widget.autoClose) _auto = Timer(Duration(milliseconds: _many ? 6500 : 5000), _close);
+    if (widget.autoClose) _auto = Timer(Duration(milliseconds: (_many ? 6500 : 5000) + (_secrets > 0 ? 1500 : 0) + (_lead * 1000).round()), _close);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
@@ -82,6 +96,8 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
     if (!settings.resultSounds || widget.time != null) return;
     final sfx = _sfx = ResultSfx.of(settings, only: const ['achievement']);
     await sfx.preload();
+    // A secret's sound comes as the padlock breaks.
+    if (_lead > 0) await Future<void>.delayed(Duration(milliseconds: (_lead * 1000).round()));
     if (mounted) unawaited(sfx.play('achievement'));
   }
 
@@ -126,15 +142,30 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
           child: AnimatedBuilder(
             animation: Listenable.merge([_intro, _spin, _out]),
             builder: (context, _) {
-              final t = _intro.value * _introSeconds;
+              final raw = _intro.value * (_introSeconds + _lead);
+              // The usual moment starts once a secret's padlock has broken.
+              final t = raw - _lead;
               final out = Curves.easeIn.transform(_out.value);
-              final fade = Curves.easeOut.transform((t / 0.3).clamp(0.0, 1.0)) * (1 - out);
+              final fade = Curves.easeOut.transform((raw / 0.3).clamp(0.0, 1.0)) * (1 - out);
+              // The flash as the padlock breaks.
+              final flash = _secret && t >= 0 && t < 0.4 ? 0.7 * (1 - t / 0.4) * (1 - out) : 0.0;
               return Stack(fit: StackFit.expand, children: [
                 ColoredBox(color: Colors.black.withValues(alpha: 0.82 * fade)),
+                // A secret glows in its colour from the middle of the screen.
+                if (_secrets > 0)
+                  Opacity(
+                    opacity: fade * (_secret ? _appear(raw, 0.2, 1.0) : 1),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(radius: 0.9, colors: [_secretColor.withValues(alpha: 0.32), _secretColor.withValues(alpha: 0.08), Colors.transparent], stops: const [0, 0.55, 1]),
+                      ),
+                    ),
+                  ),
                 Opacity(
                   opacity: (1 - out).clamp(0.0, 1.0),
                   child: Transform.scale(scale: 1 + 0.06 * out, child: Center(child: SingleChildScrollView(child: _content(context, t)))),
                 ),
+                if (flash > 0) IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash))),
                 Positioned(
                   left: 0,
                   right: 0,
@@ -164,7 +195,9 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
   Widget _content(BuildContext context, double t) {
     final theme = Theme.of(context);
     final accent = _accent;
-    final kicker = _many ? tr('ach.unlockedMany', {'n': widget.unlocks.length}) : tr('ach.unlocked');
+    final kicker = _many
+        ? (_secrets > 0 ? tr('ach.unlockedManySecret', {'n': widget.unlocks.length, 'm': _secrets}) : tr('ach.unlockedMany', {'n': widget.unlocks.length}))
+        : tr(_secret ? 'ach.unlockedSecret' : 'ach.unlocked');
     final kickerStyle = theme.textTheme.titleMedium?.copyWith(color: accent, fontWeight: FontWeight.w900, letterSpacing: 6 + 6 * (1 - _appear(t, 0.45, 0.6)));
     final points = widget.unlocks.isEmpty ? widget.summaryPoints : widget.unlocks.fold<int>(0, (a, u) => a + u.points);
 
@@ -202,10 +235,33 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
           child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
             Positioned.fill(child: CustomPaint(painter: CelebrationBurstPainter(t: t, spin: _spin.value, color: accent))),
             _bigMedal(t, u, 150),
+            if (_secret) _padlock(t, 150),
           ]),
         ),
         const SizedBox(height: 18),
-        _rise(t, 0.45, Text(kicker, textAlign: TextAlign.center, style: kickerStyle)),
+        Stack(alignment: Alignment.center, children: [
+          if (_secret) _secretBanner(theme, t),
+          _rise(
+            t,
+            0.45,
+            _secret
+                // A secret says so loudly: its kicker on a tag of its colour.
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _secretColor,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [BoxShadow(color: _secretColor.withValues(alpha: 0.5), blurRadius: 24)],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.lock_open_rounded, color: Colors.white, size: 22),
+                      const SizedBox(width: 8),
+                      Text(kicker, style: kickerStyle?.copyWith(color: Colors.white, letterSpacing: 2 + 4 * (1 - _appear(t, 0.45, 0.6)))),
+                    ]),
+                  )
+                : Text(kicker, textAlign: TextAlign.center, style: kickerStyle),
+          ),
+        ]),
         const SizedBox(height: 10),
         _rise(
           t,
@@ -238,6 +294,51 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
   }
 
   static String _number(AchievementDef a, num v) => a.id == 'hours' ? (v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1)) : '${v.floor()}';
+
+  /// Before a secret's medal: a padlocked disc in the dark that trembles
+  /// harder and harder, then breaks open (at [t] 0) and is gone.
+  Widget _padlock(double t, double size) {
+    final raw = t + _lead;
+    if (t > 0.25) return const SizedBox.shrink();
+    final appear = _appear(raw, 0.05, 0.4, Curves.easeOutBack);
+    final open = t > -0.2;
+    final shake = open ? 0.0 : math.sin(raw * 42) * 0.12 * _appear(raw, 0.3, 0.8);
+    final burst = t > 0 ? t / 0.25 : 0.0;
+    final c = _secretColor;
+    return IgnorePointer(
+      child: Opacity(
+        opacity: (1 - burst).clamp(0.0, 1.0),
+        child: Transform.scale(
+          scale: appear * (1 + 0.6 * burst),
+          child: Transform.rotate(
+            angle: shake,
+            child: Container(
+              width: size + 16,
+              height: size + 16,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF221B2E),
+                border: Border.all(color: c, width: 4),
+                boxShadow: [BoxShadow(color: c.withValues(alpha: 0.5 * _appear(raw, 0.4, 0.8)), blurRadius: 40, spreadRadius: 4)],
+              ),
+              child: Icon(open ? Icons.lock_open_rounded : Icons.lock_rounded, size: size * 0.46, color: c),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "A secret…" while the padlock trembles, where the kicker then comes.
+  Widget _secretBanner(ThemeData theme, double t) {
+    final raw = t + _lead;
+    final a = _appear(raw, 0.25, 0.4) * (1 - _appear(t, -0.1, 0.25));
+    if (a <= 0) return const SizedBox.shrink();
+    return Opacity(
+      opacity: a,
+      child: Text(tr('ach.secretFound'), textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(color: _secretColor, fontWeight: FontWeight.w800, letterSpacing: 4)),
+    );
+  }
 
   /// The medal: pops in with a spin, lands with a bounce, then a light
   /// sweeps across it.
@@ -276,11 +377,27 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Transform.scale(
           scale: pop,
-          child: Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.14)),
-            child: AchievementMedal(def: u.def, tier: u.tier, size: 92),
-          ),
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.14)),
+              child: AchievementMedal(def: u.def, tier: u.tier, size: 92),
+            ),
+            // A secret says so on a tag across the top of its medal.
+            if (u.def.hidden)
+              Positioned(
+                top: -8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: _secretColor, borderRadius: BorderRadius.circular(999)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.lock_open_rounded, size: 12, color: Colors.white),
+                    const SizedBox(width: 3),
+                    Text(tr('ach.secretTag'), style: theme.textTheme.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+              ),
+          ]),
         ),
         const SizedBox(height: 10),
         Opacity(

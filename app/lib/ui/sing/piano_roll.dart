@@ -140,7 +140,9 @@ class PianoRollPainter extends CustomPainter {
   final LiveTrace? ghost;
   final double ghostShift;
 
-  static const ghostColor = Color(0xFFC9A7FF);
+  // The opponent's colour, the same light blue as their lines in the lyrics
+  // (duetPartner), everywhere a battle shows them.
+  static const ghostColor = duetPartner;
 
   /// More notes framed like [selectedNote] (picked for the Tuning Wand).
   final Set<int> selectedNotes;

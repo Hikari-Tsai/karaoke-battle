@@ -31,6 +31,46 @@ void main() {
     });
     tearDown(() => tmp.delete(recursive: true));
 
+    test('a duet battle lays the opponent\'s voice on the accompaniment, made once', () async {
+      if (await sidecars.resolve(SidecarKind.ffmpeg) == null) return markTestSkipped('ffmpeg not installed');
+      final voice = '${tmp.path}/take.wav', inst = '${tmp.path}/inst.wav';
+      writeSine(voice, 330, 1);
+      writeSine(inst, 220, 2);
+      Future<String?> mix({double offset = 0.5, double shift = 0}) =>
+          ensureBattleVoiceMix(sidecars, takeDir: tmp.path, voiceWav: voice, backingWav: inst, offsetSeconds: offset, pitchShift: shift);
+      final out = await mix();
+      expect(out, isNotNull);
+      // As long as the accompaniment, stereo 16-bit at 44.1 kHz.
+      expect(File(out!).lengthSync(), closeTo(44 + 2 * 44100 * 2 * 2, 4096));
+      final made = File(out).lastModifiedSync();
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await mix();
+      expect(File(out).lastModifiedSync(), made, reason: 'reused');
+      await mix(shift: 2);
+      expect(File(out).lastModifiedSync(), isNot(made), reason: 'another key is mixed again');
+      expect(await ensureBattleVoiceMix(sidecars, takeDir: tmp.path, voiceWav: '${tmp.path}/none.wav', backingWav: inst, offsetSeconds: 0), isNull);
+    });
+
+    test('a battle replay hears the opponent only where they sing', () async {
+      if (await sidecars.resolve(SidecarKind.ffmpeg) == null) return markTestSkipped('ffmpeg not installed');
+      final voice = '${tmp.path}/their.wav', back = '${tmp.path}/back.wav';
+      writeSine(voice, 330, 3);
+      writeSine(back, 220, 3);
+      Future<String?> mix(List<(double, double)> keep) =>
+          ensureBattleReplayBacking(sidecars, takeDir: tmp.path, backingStem: back, voiceWav: voice, offsetSeconds: 0, shift: 0, keep: keep);
+      final out = await mix(const [(1.0, 2.0)]);
+      expect(out, isNotNull);
+      final made = File(out!).lastModifiedSync();
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await mix(const [(1.0, 2.0)]);
+      expect(File(out).lastModifiedSync(), made, reason: 'reused');
+      await mix(const [(0.0, 1.0)]);
+      expect(File(out).lastModifiedSync(), isNot(made), reason: 'other parts: mixed again');
+      final mp3 = await opponentVoiceMp3(sidecars, voiceWav: voice, offsetSeconds: 0.5, keep: const [(1.0, 2.0)], tmpPath: '${tmp.path}/o.mp3');
+      expect(mp3, isNotNull);
+      expect(mp3!.length, greaterThan(10000));
+    });
+
     test('is mixed again when the backing track changes', () async {
       if (await sidecars.resolve(SidecarKind.ffmpeg) == null) return markTestSkipped('ffmpeg not installed');
       final take = '${tmp.path}/take.wav', sep = '${tmp.path}/inst.wav', own = '${tmp.path}/inst.user.wav';

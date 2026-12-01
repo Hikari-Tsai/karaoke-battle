@@ -14,7 +14,11 @@ import 'package:karaoke_battle/services/replay_library.dart';
 import 'package:karaoke_battle/services/sidecars.dart';
 import 'package:karaoke_battle/services/song_cover.dart';
 import 'package:karaoke_battle/services/song_library.dart';
+import 'package:karaoke_battle/state/battle_view.dart';
+import 'package:karaoke_battle/state/duet_parts.dart';
+import 'package:karaoke_battle/state/live_trace.dart';
 import 'package:karaoke_battle/state/lyrics.dart';
+import 'package:karaoke_battle/state/song_data.dart';
 import 'package:karaoke_battle/state/replay_archive.dart';
 import 'package:karaoke_battle/state/replay_file.dart';
 import 'package:karaoke_battle/ui/replays/export_replay_dialog.dart';
@@ -242,6 +246,58 @@ void main() {
     File(p.join(out.path, '食虫植物 88.5 vocal.mp3')).writeAsBytesSync(bundle.audio.values.single);
     final fromJson = (await replays.import(p.join(out.path, '食虫植物 88.5.json'))).single;
     expect(fromJson.hasVoice, isTrue);
+  });
+
+  test('with ffmpeg: a battle take takes its opponent along only when they agreed', () async {
+    final ff = await Sidecars(paths, SidecarCatalog({})).resolve(SidecarKind.ffmpeg);
+    if (ff == null) return markTestSkipped('ffmpeg not installed');
+    PackageInfo.setMockInitialValues(appName: 'kb', packageName: 'kb', version: '9.9.9', buildNumber: '1', buildSignature: '');
+    final library = SongLibrary(paths);
+    final song = await library.create(title: '對唱', sourceType: SourceType.youtube, sourceUrl: 'https://youtu.be/trrLxXbRjeM', language: 'zh');
+    final files = library.files(song);
+    final f = _file();
+    File(files.notesJson).writeAsStringSync(jsonEncode(f.notes));
+    final takeDir = Directory(p.join(files.dir, 'takes', 't1'))..createSync(recursive: true);
+    final take = TakeInfo(id: 't1', dir: takeDir.path, createdAt: DateTime.utc(2026, 10, 28), total: 88.5, rank: 'S');
+    File(take.f0Json).writeAsStringSync(jsonEncode(f.takeF0));
+    File(take.scoreJson).writeAsStringSync(jsonEncode(f.score));
+    final theirVoice = p.join(tmp.path, 'their.wav');
+    final gen = await Process.run(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=3', '-ar', '44100', '-ac', '1', theirVoice]);
+    expect(gen.exitCode, 0);
+    BattleView opponent({required bool consent}) => BattleView(
+          player: '小明',
+          total: 85,
+          rank: 'A',
+          part: DuetPart.b,
+          mine: DuetPart.a,
+          notes: NoteList.fromJson({'notes': [{'onset': 1.2, 'offset': 1.8, 'pitch': 62}]}),
+          trace: LiveTrace()..add(1.2, 62, 62, 0, PitchCategory.good),
+          pitchShift: 0,
+          spans: const [DuetSpan(0, 1, DuetPart.a), DuetSpan(1, 2, DuetPart.b), DuetSpan(2, 3, DuetPart.both)],
+          voiceWav: theirVoice,
+          shareConsent: consent,
+        );
+
+    // Not agreed: nothing of theirs goes, whatever is asked.
+    final refused = unpackReplays(await replays.export(song: song, files: files, take: take, player: 'P', baseName: '對唱 88.5', opponent: opponent(consent: false)));
+    expect(ReplayFile.parse(refused.replays.single.text).opponent, isNull);
+    expect(refused.audio.keys, isNot(contains('對唱 88.5 opponent.mp3')));
+
+    final zip = await replays.export(song: song, files: files, take: take, player: 'P', baseName: '對唱 88.5', acceptsChallenge: true, opponent: opponent(consent: true));
+    final bundle = unpackReplays(zip);
+    final parsed = ReplayFile.parse(bundle.replays.single.text);
+    expect(parsed.shareConsent, isTrue, reason: 'accepting now comes with the notice');
+    expect(parsed.opponent!['player'], '小明');
+    expect(parsed.opponentVoiceFile, '對唱 88.5 opponent.mp3');
+    expect(bundle.audio.keys, contains('對唱 88.5 opponent.mp3'));
+
+    final r = (await replays.import((File(p.join(tmp.path, 'battle.zip'))..writeAsBytesSync(zip)).path)).single;
+    expect(r.shareConsent, isTrue);
+    final shown = (await BattleView.fromFolder(BattleView.dirIn(r.dir)))!;
+    expect((shown.player, shown.part, shown.mine), ('小明', DuetPart.b, DuetPart.a));
+    expect(shown.voiceWav, isNotNull);
+    expect(File(shown.voiceWav!).lengthSync(), greaterThan(100000));
+    expect(shown.voiceOffset, 0, reason: 'already on the track timeline');
   });
 
   test('with ffmpeg: a local song can be packed in; import keeps it for preparing', () async {

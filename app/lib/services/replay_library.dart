@@ -37,6 +37,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../scoring/models.dart' show upgradeScoreJson;
+import '../state/battle_view.dart';
 import '../state/lyrics.dart';
 import '../state/replay_archive.dart';
 import '../state/replay_file.dart';
@@ -70,9 +71,14 @@ class ImportedReplay {
     this.songId,
     this.lyricsAddedTo,
     this.acceptsChallenge = false,
+    this.shareConsent = false,
   });
 
   final String id;
+
+  /// The sharer also agreed that a take sung against this one may be shared
+  /// with it, and used on a stream (see [ReplayFile.shareConsent]).
+  final bool shareConsent;
 
   /// The sharer lets this take be sung against (see [ReplayFile.acceptsChallenge]).
   final bool acceptsChallenge;
@@ -139,6 +145,7 @@ class ImportedReplay {
         'song_id': songId,
         'lyrics_added_to': ?lyricsAddedTo,
         if (acceptsChallenge) 'accepts_challenge': true,
+        if (shareConsent) 'share_consent': true,
       };
 
   static ImportedReplay fromJson(String dir, Map<String, dynamic> j) => ImportedReplay(
@@ -161,6 +168,7 @@ class ImportedReplay {
         songId: j['song_id'] as String?,
         lyricsAddedTo: j['lyrics_added_to'] as String?,
         acceptsChallenge: j['accepts_challenge'] == true,
+        shareConsent: j['accepts_challenge'] == true && j['share_consent'] == true,
       )
         ..includedSongId = j['included_song_id'] as String?
         ..backingAddedTo = j['backing_added_to'] as String?;
@@ -297,7 +305,7 @@ class ReplayLibrary extends ChangeNotifier {
   /// [ReplayFormatException] when nothing in the file is a valid replay.
   Future<List<ImportedReplay>> import(String path) async {
     final f = File(path);
-    if (await f.length() > ReplayFile.maxTextBytes + ReplayFile.maxVoiceBytes + 2 * ReplayFile.maxSongAudioBytes + ReplayFile.maxCoverBytes) {
+    if (await f.length() > ReplayFile.maxTextBytes + 2 * ReplayFile.maxVoiceBytes + 2 * ReplayFile.maxSongAudioBytes + ReplayFile.maxCoverBytes) {
       throw ReplayFormatException('tooLarge');
     }
     final bytes = await f.readAsBytes();
@@ -364,6 +372,16 @@ class ReplayLibrary extends ChangeNotifier {
           hasCover = true;
         }
       }
+      // The opponent the sharer sang against, when they shared it along.
+      if (r.opponent != null) {
+        var opponentVoice = false;
+        final od = BattleView.dirIn(dir);
+        if (r.opponentVoiceFile != null) {
+          final data = await findAudio(r.opponentVoiceFile!);
+          if (data != null && data.length <= ReplayFile.maxVoiceBytes) opponentVoice = await _decodeTo(data, od, 'voice.mp3', 'voice.wav');
+        }
+        await BattleView.writeFolder(od, r.opponent!, hasVoice: opponentVoice);
+      }
       var hasBacking = false;
       if (hasSongAudio && r.backingFile != null) {
         final data = await findAudio(r.backingFile!);
@@ -390,6 +408,7 @@ class ReplayLibrary extends ChangeNotifier {
         language: r.song.language,
         sourceType: r.song.sourceType,
         acceptsChallenge: r.acceptsChallenge,
+        shareConsent: r.shareConsent,
       );
       await File(p.join(dir, 'meta.json')).writeAsString(jsonEncode(item.toJson()));
       _items.insert(0, item);
@@ -402,14 +421,18 @@ class ReplayLibrary extends ChangeNotifier {
   }
 
   /// Keeps the received vocal as vocal.mp3 and decodes it to take.wav.
-  Future<bool> _decodeVoice(Uint8List data, String dir) async {
-    final vocal = p.join(dir, 'vocal.mp3');
-    await File(vocal).writeAsBytes(data);
+  Future<bool> _decodeVoice(Uint8List data, String dir) => _decodeTo(data, dir, 'vocal.mp3', 'take.wav');
+
+  /// Keeps [data] as [mp3] in [dir] and decodes it to [wav] (mono 44.1 kHz).
+  Future<bool> _decodeTo(Uint8List data, String dir, String mp3, String wav) async {
+    await Directory(dir).create(recursive: true);
+    final src = p.join(dir, mp3);
+    await File(src).writeAsBytes(data);
     final ff = await sidecars.resolve(SidecarKind.ffmpeg);
     if (ff == null) return false;
     try {
-      final code = await sidecars.run(ff, ['-y', '-hide_banner', '-nostdin', '-i', vocal, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', p.join(dir, 'take.wav')]);
-      return code == 0 && await File(p.join(dir, 'take.wav')).exists();
+      final code = await sidecars.run(ff, ['-y', '-hide_banner', '-nostdin', '-i', src, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', p.join(dir, wav)]);
+      return code == 0 && await File(p.join(dir, wav)).exists();
     } catch (_) {
       return false;
     }
@@ -433,6 +456,7 @@ class ReplayLibrary extends ChangeNotifier {
     required String baseName,
     bool includeSong = false,
     bool acceptsChallenge = false,
+    BattleView? opponent,
   }) async {
     Map<String, dynamic> readJson(String path) => jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
     var pitchShift = 0.0, track = 'inst', start = 0.0, latency = 0.0;
@@ -497,6 +521,18 @@ class ReplayLibrary extends ChangeNotifier {
         if (!ReplayFile.isCoverFileName(coverName)) coverName = 'cover.jpg';
       }
     }
+    // The opponent of a battle take, when the user chose to take them along
+    // (and they agreed): their part as JSON and their voice as an MP3.
+    String? opponentName;
+    Uint8List? opponentVoice;
+    if (opponent != null && opponent.shareConsent && opponent.voiceWav != null) {
+      await Directory(paths.cache).create(recursive: true);
+      opponentVoice = await opponentVoiceMp3(sidecars, voiceWav: opponent.voiceWav!, offsetSeconds: opponent.voiceOffset, keep: opponent.theirSpans, tmpPath: p.join(paths.cache, 'export_${take.id}_opponent.mp3'));
+      if (opponentVoice != null) {
+        opponentName = '$baseName opponent.mp3';
+        if (!ReplayFile.isVoiceFileName(opponentName) || {vocalName, songName, backingName}.contains(opponentName)) opponentName = 'opponent.mp3';
+      }
+    }
     final file = ReplayFile(
       player: player,
       exportedAt: DateTime.now(),
@@ -524,7 +560,11 @@ class ReplayLibrary extends ChangeNotifier {
       backingFile: backingName,
       lyrics: await _sharedLyrics(files.lyricsJson),
       acceptsChallenge: acceptsChallenge,
+      // Accepting now always comes with the sharing notice (see the dialog).
+      shareConsent: acceptsChallenge,
       duetPart: duet,
+      opponent: opponent != null && opponent.shareConsent ? opponent.toShareJson() : null,
+      opponentVoiceFile: opponentName,
     );
     final zip = Archive()..addFile(ArchiveFile.string('$baseName.json', file.encode()));
     // MP3 is already compressed: store it as is.
@@ -532,6 +572,7 @@ class ReplayLibrary extends ChangeNotifier {
     if (songAudio != null) zip.addFile(ArchiveFile.noCompress(songName!, songAudio.length, songAudio));
     if (coverBytes != null) zip.addFile(ArchiveFile.noCompress(coverName!, coverBytes.length, coverBytes));
     if (backingAudio != null) zip.addFile(ArchiveFile.noCompress(backingName!, backingAudio.length, backingAudio));
+    if (opponentVoice != null) zip.addFile(ArchiveFile.noCompress(opponentName!, opponentVoice.length, opponentVoice));
     return ZipEncoder().encodeBytes(zip);
   }
 

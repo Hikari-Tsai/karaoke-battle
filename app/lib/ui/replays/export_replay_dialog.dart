@@ -3,6 +3,10 @@
 // For a song from a local file (which the receiver does not have) it also
 // asks whether to pack the song in: including it carries a copyright
 // reminder, leaving it out explains what the receiver will need.
+// Accepting the challenge asks first: the receiver may also use the take on
+// a stream and share a take sung against it with this one's voice. A take
+// sung in a battle may take its opponent along (their voice, line and notes)
+// when that opponent agreed to the same.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -13,6 +17,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/song_library.dart';
 import '../../state/app_services.dart';
+import '../../state/battle_view.dart';
 import '../../state/i18n.dart';
 import '../../state/lyrics.dart';
 import '../lyrics/lyrics_actions.dart' show lyricTrackLabel;
@@ -30,6 +35,98 @@ String replayBaseName(String title, double? total) {
 
 Future<void> showExportReplayDialog(BuildContext context, {required Song song, required TakeInfo take}) {
   return showDialog<void>(context: context, builder: (_) => _ExportReplayDialog(song: song, take: take));
+}
+
+/// Asks to agree to what accepting the challenge allows; true when agreed.
+Future<bool> confirmAcceptChallenge(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) {
+      final theme = Theme.of(ctx);
+      Widget point(IconData icon, String text) => Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, size: 20, color: theme.colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text)),
+            ]),
+          );
+      return AppDialog(
+        icon: const Icon(Icons.sports_kabaddi, size: 30),
+        title: Text(tr('export.consentTitle')),
+        content: SizedBox(
+          width: 440,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('export.consentBody')),
+            point(Icons.mic_external_on, tr('export.consentBattle')),
+            point(Icons.live_tv, tr('export.consentStream')),
+            point(Icons.ios_share, tr('export.consentReshare')),
+            const SizedBox(height: 12),
+            Text(tr('export.consentNo'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('export.consentAgree'))),
+        ],
+      );
+    },
+  );
+  return ok == true;
+}
+
+/// The include-the-opponent choice of a battle take, as a tile: greyed out
+/// with the reason when the opponent did not agree to sharing.
+class OpponentTile extends StatelessWidget {
+  const OpponentTile({super.key, required this.player, required this.consent, required this.value, required this.onChanged, this.forVideo = false});
+  final String player;
+  final bool consent;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final bool forVideo;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = player.isEmpty ? tr('replays.unknownPlayer') : player;
+    return CheckboxListTile(
+      value: consent && value,
+      onChanged: consent && onChanged != null ? (v) => onChanged!(v ?? false) : null,
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(tr(forVideo ? 'export.opponentVideo' : 'export.opponent', {'player': name})),
+      subtitle: Text(tr(consent ? 'export.opponentNote' : 'export.opponentNoConsent', {'player': name})),
+    );
+  }
+}
+
+/// Before a battle take's video: include the opponent or not. Null: cancelled.
+class OpponentChoiceDialog extends StatefulWidget {
+  const OpponentChoiceDialog({super.key, required this.player, required this.consent, this.forVideo = false});
+  final String player;
+  final bool consent;
+  final bool forVideo;
+
+  @override
+  State<OpponentChoiceDialog> createState() => _OpponentChoiceDialogState();
+}
+
+class _OpponentChoiceDialogState extends State<OpponentChoiceDialog> {
+  bool _include = false;
+
+  @override
+  Widget build(BuildContext context) => AppDialog(
+        icon: const Icon(Icons.sports_kabaddi, size: 30),
+        title: Text(tr('export.opponentTitle')),
+        content: SizedBox(
+          width: 440,
+          child: OpponentTile(player: widget.player, consent: widget.consent, value: _include, forVideo: widget.forVideo, onChanged: (v) => setState(() => _include = v)),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.of(context).pop(widget.consent && _include), child: Text(tr('export.opponentNext'))),
+        ],
+      );
 }
 
 class _ExportReplayDialog extends StatefulWidget {
@@ -67,10 +164,18 @@ class _ExportReplayDialogState extends State<_ExportReplayDialog> {
   /// ticked).
   bool _acceptsChallenge = false;
 
+  /// A battle take: the opponent's name and whether they agreed to sharing
+  /// (null: not a battle), and whether to take them along (off unless ticked).
+  ({String player, bool consent})? _battle;
+  bool _includeOpponent = false;
+
   @override
   void initState() {
     super.initState();
     final services = context.read<AppServices>();
+    BattleView.sharing(services, widget.take).then((b) {
+      if (mounted) setState(() => _battle = b);
+    });
     try {
       final f = File(services.library.files(widget.song).lyricsJson);
       final shared = f.existsSync() ? sharedLyrics(Lyrics.fromJson(jsonDecode(f.readAsStringSync()) as Map<String, dynamic>)) : null;
@@ -110,6 +215,7 @@ class _ExportReplayDialogState extends State<_ExportReplayDialog> {
         baseName: base,
         includeSong: _includeSong == true,
         acceptsChallenge: _acceptsChallenge,
+        opponent: _includeOpponent && (_battle?.consent ?? false) ? await BattleView.load(services, widget.song, widget.take) : null,
       );
       final uri = await FilePicker.saveFile(
         dialogTitle: tr('export.saveTitle'),
@@ -156,13 +262,21 @@ class _ExportReplayDialogState extends State<_ExportReplayDialog> {
             const SizedBox(height: 8),
             CheckboxListTile(
               value: _acceptsChallenge,
-              onChanged: _busy ? null : (v) => setState(() => _acceptsChallenge = v ?? false),
+              onChanged: _busy
+                  ? null
+                  : (v) async {
+                      // Ticking it asks to agree to what it allows first.
+                      if (v == true && !await confirmAcceptChallenge(context)) return;
+                      if (mounted) setState(() => _acceptsChallenge = v ?? false);
+                    },
               dense: true,
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(tr('export.acceptChallenge')),
               subtitle: Text(tr('export.acceptChallengeNote')),
             ),
+            if (_battle != null)
+              OpponentTile(player: _battle!.player, consent: _battle!.consent, value: _includeOpponent, onChanged: _busy ? null : (v) => setState(() => _includeOpponent = v)),
             if (_localSong) ...[
               const SizedBox(height: 12),
               _songChoice(theme),
@@ -203,6 +317,7 @@ class _ExportReplayDialogState extends State<_ExportReplayDialog> {
       Text(tr('export.inZip'), style: theme.textTheme.labelLarge),
       item(Icons.data_object, tr('export.item.json')),
       hasVoice ? item(Icons.mic, tr('export.contents')) : item(Icons.mic_off, tr('export.noVoice'), off: true),
+      if (_battle != null && _battle!.consent && _includeOpponent) item(Icons.sports_kabaddi, tr('export.item.opponent', {'player': _battle!.player})),
       _lyrics.isNotEmpty
           ? item(Icons.subtitles_outlined, tr('export.lyrics', {'names': _lyrics.join('、')}))
           : item(Icons.subtitles_off_outlined, tr('export.item.noLyrics'), off: true),

@@ -56,6 +56,66 @@ void main() {
     expect(ReplayFile.parse(ticked.encode()).acceptsChallenge, isTrue);
   });
 
+  test('sharing on is agreed only with the challenge accepted and the notice agreed', () {
+    final base = sample().toJson();
+    expect(ReplayFile.parse(jsonEncode({...base, 'share_consent': true})).shareConsent, isFalse, reason: 'not without accepting');
+    expect(ReplayFile.parse(jsonEncode({...base, 'accepts_challenge': true})).shareConsent, isFalse, reason: 'files from before the notice');
+    expect(ReplayFile.parse(jsonEncode({...base, 'accepts_challenge': true, 'share_consent': true})).shareConsent, isTrue);
+    expect(ReplayFile.parse(jsonEncode({...base, 'accepts_challenge': true, 'share_consent': 'yes'})).shareConsent, isFalse);
+  });
+
+  Map<String, dynamic> opponent() => {
+        'player': '小明',
+        'total': 85.0,
+        'rank': 'A',
+        'part': 'b',
+        'mine': 'a',
+        'pitch_shift': 1.0,
+        'spans': [
+          [10.0, 14.0, 'a'],
+          [14.5, 18.0, 'b'],
+          [19.0, 22.0, 'both'],
+        ],
+        'notes': [
+          {'onset': 15.0, 'offset': 15.5, 'pitch': 62.0},
+        ],
+        'trace': {
+          't': [15.0, 15.01],
+          'm': [62.0, 62.1],
+          'd': [62.0, 62.1],
+          'c': [0.0, 10.0],
+          'k': [1, 1],
+        },
+      };
+
+  test('a battle\'s opponent travels along; a bad one is dropped, not the replay', () {
+    final base = sample(voice: 'v.mp3').toJson();
+    final back = ReplayFile.parse(jsonEncode({...base, 'opponent': opponent(), 'opponent_voice': {'codec': 'mp3', 'file': 'o.mp3'}}));
+    expect(back.opponent!['player'], '小明');
+    expect(back.opponent!['part'], 'b');
+    expect((back.opponent!['spans'] as List).last, [19.0, 22.0, 'both']);
+    expect((back.opponent!['trace'] as Map)['k'], [1, 1]);
+    expect(back.opponentVoiceFile, 'o.mp3');
+    // Written back as read.
+    expect(ReplayFile.parse(back.encode()).opponent, back.opponent);
+    expect(sample().toJson().containsKey('opponent'), isFalse, reason: 'older files: none');
+    for (final bad in [
+      {...opponent(), 'rank': 12},
+      {...opponent(), 'spans': [[1.0, 2.0, 'c']]},
+      {...opponent(), 'trace': {'t': [1.0], 'm': [], 'd': [], 'c': [], 'k': []}},
+      {...opponent(), 'trace': {'t': [1.0], 'm': [1.0], 'd': [1.0], 'c': [1.0], 'k': [9]}},
+      {...opponent(), 'notes': 'x'},
+    ]) {
+      final r = ReplayFile.parse(jsonEncode({...base, 'opponent': bad, 'opponent_voice': {'codec': 'mp3', 'file': 'o.mp3'}}));
+      expect(r.opponent, isNull);
+      expect(r.opponentVoiceFile, isNull);
+      expect(r.voiceFile, 'v.mp3', reason: 'the replay itself stays');
+    }
+    // The voice may not reuse another file's name or be a path.
+    expect(ReplayFile.parse(jsonEncode({...base, 'opponent': opponent(), 'opponent_voice': {'file': 'v.mp3'}})).opponentVoiceFile, isNull);
+    expect(ReplayFile.parse(jsonEncode({...base, 'opponent': opponent(), 'opponent_voice': {'file': '../o.mp3'}})).opponentVoiceFile, isNull);
+  });
+
   test('round trip keeps every field', () {
     final r = ReplayFile.parse(sample(voice: '食虫植物 91.0 vocal.mp3').encode());
     expect(r.player, 'Hikari');

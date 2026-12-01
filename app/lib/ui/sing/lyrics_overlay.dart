@@ -58,13 +58,15 @@ class LyricsOverlay extends StatelessWidget {
     if (main == null) return const SizedBox.shrink();
     final trans = display.secondaryTrack;
     // Rounded type for the lyrics (characters it lacks fall back).
-    return DefaultTextStyle.merge(style: const TextStyle(fontFamily: lyricsFont), child: LayoutBuilder(builder: (context, c) {
-      // Scale with the video height so it reads the same at any window size.
-      final big = (c.maxHeight * 0.075).clamp(16.0, 40.0);
-      final small = big * 0.62;
-      return ValueListenableBuilder<double>(
-        valueListenable: position,
-        builder: (context, t, _) {
+    // The clock sits outside the LayoutBuilder: a rebuild that starts inside
+    // one waits for the app's next frame, and an offscreen video export draws
+    // none (its lyrics froze).
+    return DefaultTextStyle.merge(style: const TextStyle(fontFamily: lyricsFont), child: ValueListenableBuilder<double>(
+      valueListenable: position,
+      builder: (context, t, _) => LayoutBuilder(builder: (context, c) {
+          // Scale with the video height so it reads the same at any window size.
+          final big = (c.maxHeight * 0.075).clamp(16.0, 40.0);
+          final small = big * 0.62;
           final i = main.indexAt(t);
           final parts = duetMine != null && duetParts != null && duetParts!.length == main.lines.length ? duetParts : null;
           DuetPart? partOf(LyricLine? l) => parts == null || l == null ? null : parts[main.lines.indexOf(l)];
@@ -238,9 +240,8 @@ class LyricsOverlay extends StatelessWidget {
               ],
             ),
           );
-        },
-      );
-    }));
+        }),
+    ));
   }
 }
 

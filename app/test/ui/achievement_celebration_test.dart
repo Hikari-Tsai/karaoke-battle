@@ -45,6 +45,25 @@ void main() {
     expect(done(), 1);
   });
 
+  testWidgets('a secret breaks out of a padlock first, then says it was a secret', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: AchievementCelebration(unlocks: [AchievementUnlock(d('nightOwl'), 1)], onDone: () {}, autoClose: false)));
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.byIcon(Icons.lock_rounded), findsOneWidget, reason: 'the padlock trembles first');
+    expect(find.text('發現了什麼……'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
+    expect(find.text('隱藏成就解鎖！'), findsOneWidget);
+    expect(find.text('成就解鎖！'), findsNothing);
+    expect(find.text('夜貓子'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a secret among several is counted in the heading and tagged', (tester) async {
+    await show(tester, [AchievementUnlock(d('firstSong'), 1), AchievementUnlock(d('nightOwl'), 1), AchievementUnlock(d('firstTake'), 1)]);
+    expect(find.text('解鎖 3 個成就，含 1 個隱藏成就！'), findsOneWidget);
+    expect(find.text('隱藏'), findsOneWidget, reason: 'only the secret is tagged');
+  });
+
   test('a hold lasts until every screen holding it lets go', () {
     final a = Object(), b = Object();
     AchievementHold.add(a);

@@ -26,6 +26,8 @@ import '../sing/piano_roll.dart';
 import '../widgets/judgement_popups.dart';
 import '../widgets/rank.dart';
 import 'replay_data.dart';
+import '../../state/battle_view.dart' show partsOfLines;
+import '../widgets/battle_badge.dart' show BattleVsChip;
 
 class VideoExportCancelled implements Exception {}
 
@@ -37,9 +39,11 @@ const _layoutScale = 1.5;
 /// Seconds of score card after the take.
 const scoreCardSeconds = 4.0;
 
-/// Renders a widget tree offscreen, one frame at a time.
-class _OffscreenStage {
-  _OffscreenStage(Widget child, ui.FlutterView view) {
+/// Renders a widget tree offscreen, one frame at a time. No app frame runs
+/// between its frames, so the stage must not wait for one (see LyricsOverlay).
+@visibleForTesting
+class OffscreenStage {
+  OffscreenStage(Widget child, ui.FlutterView view) {
     final logical = Size(exportWidth / _layoutScale, exportHeight / _layoutScale);
     _renderView = RenderView(
       view: view,
@@ -123,6 +127,7 @@ Future<void> exportTakeVideo({
   required ui.FlutterView view,
   required String outPath,
   String? player,
+  bool includeOpponent = false,
   void Function(double fraction, String stage)? onProgress,
   Future<void>? cancel,
 }) async {
@@ -131,7 +136,9 @@ Future<void> exportTakeVideo({
   onProgress?.call(0, 'video.preparing');
   final ff = await services.sidecars.resolve(SidecarKind.ffmpeg);
   if (ff == null) throw StateError('ffmpeg not available');
-  final d = await loadReplayData(services, song, take);
+  // A battle's opponent only when the user chose to include them (and the
+  // opponent agreed to sharing; the dialog offers it only then).
+  final d = await loadReplayData(services, song, take, opponent: includeOpponent);
   if (cancelled) throw VideoExportCancelled();
   final files = services.library.files(song);
   final settings = services.settings;
@@ -231,7 +238,7 @@ Future<void> renderReplayVideo({
     '-y', '-hide_banner', '-nostdin', '-v', 'error',
     '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '${exportWidth}x$exportHeight', '-framerate', '$exportFps', '-i', 'pipe:0',
     if (hasVideo) ...['-i', videoPath],
-    '-i', d.stems.backing,
+    '-i', d.playBacking,
     if (voice != null) ...['-i', voice],
     '-filter_complex', [...video, audioOut].join(';'),
     '-map', '[v]', '-map', '[a]',
@@ -249,7 +256,7 @@ Future<void> renderReplayVideo({
     // The stage, driven by a fixed clock.
     final position = ValueNotifier<double>(0);
     final ending = ValueNotifier<double>(0);
-    final stage = _OffscreenStage(
+    final stage = OffscreenStage(
       Theme(
         data: theme,
         child: _ExportStage(title: title, data: d, position: position, ending: ending, hasVideo: hasVideo, player: player),
@@ -305,12 +312,13 @@ class _ExportStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final range = pitchRangeFor(data.notes, data.pitchShift);
+    final range = pitchRangeFor(data.shownNotes, data.pitchShift);
     final score = data.score;
+    final battle = data.battle;
     const shadow = [Shadow(color: Colors.black, blurRadius: 6)];
     return Stack(fit: StackFit.expand, children: [
       PianoRollView(
-        notes: data.notes,
+        notes: data.shownNotes,
         refF0: data.refF0,
         trace: data.trace,
         minMidi: range.min,
@@ -319,20 +327,32 @@ class _ExportStage extends StatelessWidget {
         pitchShift: data.pitchShift,
         overlay: hasVideo,
         traceUntilPlayhead: true,
+        duetSpans: data.duetSpans,
+        duetMine: data.duetMine,
+        ghost: battle?.trace,
+        ghostShift: data.pitchShift - (battle?.pitchShift ?? 0),
       ),
       if (data.lyrics != null)
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: LyricsOverlay(lyrics: data.lyrics!, position: position, noteOnsets: data.notes.onset, noteOffsets: data.notes.offset),
+          child: LyricsOverlay(
+            lyrics: data.lyrics!,
+            position: position,
+            noteOnsets: data.shownNotes.onset,
+            noteOffsets: data.shownNotes.offset,
+            duetParts: partsOfLines(data.lyrics!.shifted().primaryTrack?.lines ?? const [], data.duetSpans),
+            duetMine: data.duetMine,
+          ),
         ),
       JudgementLayer(position: position, marks: data.judgements, minMidi: range.min, maxMidi: range.max),
       // Title strip.
       Positioned(
         left: 16,
         top: 12,
-        right: 16,
+        // Room for the opponent's chip on the right.
+        right: battle != null ? 380 : 16,
         child: Text(
           [title, if ((player ?? '').isNotEmpty) player].join('  ·  '),
           maxLines: 1,
@@ -340,6 +360,8 @@ class _ExportStage extends StatelessWidget {
           style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, shadows: shadow),
         ),
       ),
+      // The opponent beside the title, when the battle is included.
+      if (battle != null && score != null) Positioned(top: 10, right: 16, child: BattleVsChip(battle: battle, mine: score.total, large: true)),
       // Score card at the end.
       ValueListenableBuilder<double>(
         valueListenable: ending,
@@ -361,6 +383,10 @@ class _ExportStage extends StatelessWidget {
                         const SizedBox(width: 20),
                         RankChip(rank: score.rank, fontSize: 40, animated: false),
                       ]),
+                      if (battle != null) ...[
+                        const SizedBox(height: 14),
+                        BattleVsChip(battle: battle, mine: score.total, large: true),
+                      ],
                       const SizedBox(height: 10),
                       Text(tr('video.cardFooter'), style: const TextStyle(color: Colors.white54, fontSize: 14)),
                     ]),

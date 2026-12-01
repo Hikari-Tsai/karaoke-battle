@@ -6,6 +6,15 @@
 // The player may let the receiver sing against the take (a shadow battle):
 // `accepts_challenge` true. A file without it (and every file from before it
 // existed) does not, so its take is only watched.
+// Accepting the challenge now comes with a notice: the receiver may also use
+// the take on a stream and share a take sung against it together with this
+// one's voice. A player who agreed to that is marked `share_consent` true
+// (files from before the notice are not, so their voice is never shared on).
+// A take sung in a battle may carry its opponent along (`opponent`: who,
+// their score and part, their notes and sung line, the parts over time, and
+// their voice as an MP3 named by `opponent_voice.file`, on the track
+// timeline): only when the opponent had agreed to sharing; older apps ignore
+// it, and a bad one is dropped without refusing the replay.
 // Subtitles the player added themselves (imported, pasted, typed or
 // recognised; not the video's own) travel in the optional `lyrics` field,
 // so the receiver sees the same lyrics; older apps ignore it.
@@ -102,8 +111,20 @@ class ReplayFile {
     this.trackTimeline = const [],
     this.lyrics,
     this.acceptsChallenge = false,
+    this.shareConsent = false,
     this.duetPart,
+    this.opponent,
+    this.opponentVoiceFile,
   });
+
+  /// The player also agreed to the sharing notice that comes with accepting
+  /// the challenge (see the header). Only with [acceptsChallenge].
+  final bool shareConsent;
+
+  /// The opponent of a battle take, shared along (see BattleView.toShareJson),
+  /// and their voice MP3 next to the JSON (bare file name).
+  final Map<String, dynamic>? opponent;
+  final String? opponentVoiceFile;
 
   /// The take sang one part of a duet ('a' or 'b'), or null: the whole song.
   final String? duetPart;
@@ -191,6 +212,9 @@ class ReplayFile {
         'score': score,
         'voice': voiceFile != null ? {'codec': 'mp3', 'file': voiceFile} : null,
         if (acceptsChallenge) 'accepts_challenge': true,
+        if (acceptsChallenge && shareConsent) 'share_consent': true,
+        'opponent': ?opponent,
+        if (opponent != null && opponentVoiceFile != null) 'opponent_voice': {'codec': 'mp3', 'file': opponentVoiceFile},
         if (songAudioFile != null) 'song_audio': {'codec': 'mp3', 'file': songAudioFile},
         if (songAudioFile != null && songCoverFile != null) 'song_cover': {'type': 'jpeg', 'file': songCoverFile},
         if (songAudioFile != null && backingFile != null) 'backing_audio': {'codec': 'mp3', 'file': backingFile},
@@ -250,6 +274,10 @@ class ReplayFile {
     final backingRaw = root['backing_audio'];
     final bf = backingRaw is Map ? backingRaw['file'] : null;
     final backingFile = songAudioFile != null && bf is String && isVoiceFileName(bf) && bf != voiceFile && bf != songAudioFile ? bf : null;
+    final opponent = _validOpponent(root['opponent']);
+    final ovRaw = root['opponent_voice'];
+    final ov = ovRaw is Map ? ovRaw['file'] : null;
+    final opponentVoiceFile = opponent != null && ov is String && isVoiceFileName(ov) && ov != voiceFile && ov != songAudioFile && ov != backingFile ? ov : null;
 
     return ReplayFile(
       player: _str(root['player'], 'player', fallback: ''),
@@ -278,8 +306,57 @@ class ReplayFile {
       lyrics: _validLyrics(root['lyrics']),
       // Only an explicit yes; missing or anything else is a no.
       acceptsChallenge: root['accepts_challenge'] == true,
+      shareConsent: root['accepts_challenge'] == true && root['share_consent'] == true,
+      opponent: opponent,
+      opponentVoiceFile: opponentVoiceFile,
       duetPart: take['duet'] == 'a' || take['duet'] == 'b' ? take['duet'] as String : null,
     );
+  }
+
+  /// A shared opponent, checked field by field; anything wrong drops it.
+  static Map<String, dynamic>? _validOpponent(Object? raw) {
+    if (raw is! Map) return null;
+    try {
+      String? part(Object? v, {bool both = false}) => v == 'a' || v == 'b' || (both && v == 'both') ? v as String : null;
+      final rank = raw['rank'];
+      if (rank is! String || rank.length > 4) return null;
+      final spansRaw = raw['spans'];
+      final spans = <List<Object>>[];
+      if (spansRaw is List) {
+        if (spansRaw.length > maxNotes) return null;
+        for (final s in spansRaw) {
+          if (s is! List || s.length != 3 || part(s[2], both: true) == null) return null;
+          final a = _num(s[0], 'span'), b = _num(s[1], 'span');
+          if (b < a) return null;
+          spans.add([a, b, s[2] as String]);
+        }
+      }
+      final notesRaw = raw['notes'];
+      if (notesRaw is! List || notesRaw.length > maxNotes) return null;
+      final notes = [
+        for (final n in notesRaw)
+          if (n is Map) {'onset': _num(n['onset'], 'note'), 'offset': _num(n['offset'], 'note'), 'pitch': _num(n['pitch'], 'note')} else throw ReplayFormatException('invalid', 'opponent.notes'),
+      ];
+      final tr = raw['trace'];
+      if (tr is! Map) return null;
+      final t = _numbers(tr['t'], 'trace', maxF0Frames), m = _numbers(tr['m'], 'trace', maxF0Frames), d = _numbers(tr['d'], 'trace', maxF0Frames);
+      final c = _numbers(tr['c'], 'trace', maxF0Frames), k = _numbers(tr['k'], 'trace', maxF0Frames);
+      if ({m.length, d.length, c.length, k.length}.any((x) => x != t.length)) return null;
+      if (k.any((x) => x != x.roundToDouble() || x < 0 || x > 3)) return null;
+      return {
+        'player': _str(raw['player'], 'opponent.player', fallback: ''),
+        'total': _num(raw['total'], 'opponent.total'),
+        'rank': rank,
+        'part': ?part(raw['part']),
+        'mine': ?part(raw['mine']),
+        'pitch_shift': (_numOrNull(raw['pitch_shift']) ?? 0).clamp(-24.0, 24.0),
+        'spans': spans,
+        'notes': notes,
+        'trace': {'t': t, 'm': m, 'd': d, 'c': c, 'k': [for (final x in k) x.toInt()]},
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   static final _lyricKey = RegExp(r'^[A-Za-z0-9-]{1,40}$');

@@ -10,10 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karaoke_battle/services/app_paths.dart';
 import 'package:karaoke_battle/services/replay_mix.dart';
 import 'package:karaoke_battle/services/sidecars.dart';
+import 'package:karaoke_battle/state/lyrics.dart';
 import 'package:karaoke_battle/state/song_data.dart';
 import 'package:karaoke_battle/state/take_trace.dart';
 import 'package:karaoke_battle/ui/results/replay_data.dart';
 import 'package:karaoke_battle/ui/results/video_export.dart';
+import 'package:karaoke_battle/ui/sing/lyrics_overlay.dart';
+import 'package:karaoke_battle/ui/widgets/judgement_popups.dart';
 
 void writeSine(String path, double hz, double seconds, {int sr = 44100}) {
   final n = (seconds * sr).round();
@@ -137,6 +140,43 @@ void main() {
       }
       expect(error, isA<VideoExportCancelled>());
       expect(File(out).existsSync(), isFalse);
+    });
+  });
+
+  // The export draws no app frames between its own, so nothing on the stage
+  // may wait for one: the lyrics (and pop-ups) once froze on their first line.
+  testWidgets('the lyrics and pop-ups move on in the offscreen stage', (tester) async {
+    await tester.runAsync(() async {
+      final position = ValueNotifier<double>(0.5);
+      final lyrics = Lyrics(tracks: [
+        LyricTrack(lang: 'en', auto: false, lines: const [LyricLine(0.2, 1.5, 'first line'), LyricLine(2.0, 4.0, 'second line')]),
+      ]);
+      final stage = OffscreenStage(
+        Stack(children: [
+          Positioned(left: 0, right: 0, bottom: 0, child: LyricsOverlay(lyrics: lyrics, position: position)),
+          Positioned.fill(child: JudgementLayer(position: position, marks: const [JudgementMark(time: 3.0, tier: 'perfect', midi: 60)], minMidi: 48, maxMidi: 72)),
+        ]),
+        tester.view,
+      );
+      try {
+        final first = await stage.frame();
+        position.value = 3.1;
+        final second = await stage.frame();
+        position.value = 3.2;
+        final third = await stage.frame();
+        bool same(Uint8List a, Uint8List b) {
+          for (var i = 0; i < a.length; i++) {
+            if (a[i] != b[i]) return false;
+          }
+          return true;
+        }
+
+        expect(same(first, second), isFalse, reason: 'the second line and the pop-up show');
+        expect(same(second, third), isFalse, reason: 'the wipe and the pop-up keep moving');
+      } finally {
+        stage.dispose();
+        position.dispose();
+      }
     });
   });
 }

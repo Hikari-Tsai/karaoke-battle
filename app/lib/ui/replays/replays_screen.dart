@@ -8,11 +8,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../shell.dart' show AppShell;
 import '../sing/piano_roll.dart' show PianoRollPainter;
 import '../sing/sing_screen.dart';
 
+import '../../services/dev_mode.dart';
 import '../../services/prep_pipeline.dart';
 import '../../services/replay_library.dart';
+import '../../services/settings.dart';
 import '../../services/song_library.dart';
 import '../../state/app_services.dart';
 import '../../state/i18n.dart';
@@ -38,8 +41,26 @@ String replayImportError(Object e) {
   return '$e';
 }
 
+/// Shows the replays page and imports [paths] there. False when empty.
+bool openReplayFiles(List<String> paths) {
+  if (paths.isEmpty) return false;
+  ReplaysScreen.importRequest.value = paths;
+  AppShell.tabRequest.value = AppShell.replaysIndex;
+  return true;
+}
+
 class ReplaysScreen extends StatefulWidget {
-  const ReplaysScreen({super.key});
+  const ReplaysScreen({super.key, this.active = true});
+
+  /// The page on screen: only then are dropped files taken (see LibraryScreen).
+  final bool active;
+
+  /// Replay files dropped somewhere else (the library): this page imports
+  /// them as if they had been dropped here.
+  static final importRequest = ValueNotifier<List<String>?>(null);
+
+  /// Whether [path] looks like a replay file rather than a song.
+  static bool isReplayFile(String path) => kReplayExtensions.any((e) => path.toLowerCase().endsWith('.$e'));
 
   @override
   State<ReplaysScreen> createState() => _ReplaysScreenState();
@@ -50,6 +71,26 @@ class _ReplaysScreenState extends State<ReplaysScreen> {
   bool _busy = false;
 
   void _snack(String msg) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 6)));
+
+  @override
+  void initState() {
+    super.initState();
+    ReplaysScreen.importRequest.addListener(_onImportRequest);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onImportRequest());
+  }
+
+  @override
+  void dispose() {
+    ReplaysScreen.importRequest.removeListener(_onImportRequest);
+    super.dispose();
+  }
+
+  void _onImportRequest() {
+    final paths = ReplaysScreen.importRequest.value;
+    if (paths == null || !mounted) return;
+    ReplaysScreen.importRequest.value = null;
+    _importPaths(paths);
+  }
 
   Future<void> _importPaths(List<String> paths) async {
     if (paths.isEmpty || _busy) return;
@@ -146,11 +187,12 @@ class _ReplaysScreenState extends State<ReplaysScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return DropTarget(
+      enable: widget.active,
       onDragDone: (d) {
         setState(() => _dragging = false);
-        _importPaths([for (final f in d.files) if (kReplayExtensions.any((e) => f.path.toLowerCase().endsWith('.$e'))) f.path]);
+        if (widget.active) _importPaths([for (final f in d.files) if (ReplaysScreen.isReplayFile(f.path)) f.path]);
       },
-      onDragEntered: (_) => setState(() => _dragging = true),
+      onDragEntered: (_) => setState(() => _dragging = widget.active),
       onDragExited: (_) => setState(() => _dragging = false),
       child: Stack(
         children: [
@@ -419,6 +461,7 @@ class _ReplayCardState extends State<_ReplayCard> {
     final inProgress = song != null && stage != PrepStage.done && stage != PrepStage.failed;
     final ready = song != null && song.stage == PrepStage.done && !(status != null && status.stage != PrepStage.done && status.stage != PrepStage.failed);
     final failed = song != null && song.stage == PrepStage.failed && status == null;
+    final battleOpen = battleEnabled(context.watch<AppSettings>());
     // Before the song is prepared, the cover that came with it.
     final thumbPath = song != null ? services.library.files(song).shownThumb : (r.hasCover ? r.cover : null);
     final thumb = thumbPath != null && File(thumbPath).existsSync() ? File(thumbPath) : null;
@@ -558,14 +601,17 @@ class _ReplayCardState extends State<_ReplayCard> {
                   FilledButton.icon(onPressed: () => _watch(song), icon: const Icon(Icons.play_circle_outline), label: Text(tr('replays.watch'))),
                   // Shadow battle: sing the song against this take, when its
                   // sharer accepts challenges.
+                  // Battles are not out yet: greyed out outside 開發模式.
                   Tooltip(
-                    message: r.acceptsChallenge ? tr('replays.battleTip', {'player': _player}) : tr('replays.noChallenge', {'player': _player}),
+                    message: !battleOpen
+                        ? tr('battle.comingSoon')
+                        : (r.acceptsChallenge ? tr('replays.battleTip', {'player': _player}) : tr('replays.noChallenge', {'player': _player})),
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: PianoRollPainter.ghostColor,
-                        side: BorderSide(color: PianoRollPainter.ghostColor.withValues(alpha: 0.6)),
+                        side: BorderSide(color: PianoRollPainter.ghostColor.withValues(alpha: battleOpen && r.acceptsChallenge ? 0.6 : 0.2)),
                       ),
-                      onPressed: r.acceptsChallenge ? () => _battle(song) : null,
+                      onPressed: battleOpen && r.acceptsChallenge ? () => _battle(song) : null,
                       icon: const Icon(Icons.sports_kabaddi),
                       label: Text(tr('replays.battle')),
                     ),

@@ -12,6 +12,7 @@ import '../../services/replay_mix.dart';
 import '../../services/settings.dart';
 import '../../services/song_library.dart';
 import '../../state/app_services.dart';
+import '../../state/battle_view.dart';
 import '../widgets/achievement_events.dart';
 import '../../state/i18n.dart';
 import '../../state/live_trace.dart';
@@ -23,6 +24,7 @@ import '../../state/song_data.dart';
 import '../sing/lyrics_overlay.dart';
 import '../sing/piano_roll.dart';
 import '../sing/video_pane.dart';
+import '../widgets/battle_badge.dart' show BattleVsChip;
 import '../widgets/rank.dart';
 import '../widgets/judgement_popups.dart';
 import '../widgets/voice_fx.dart';
@@ -63,6 +65,9 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
   double _videoAspect = 16 / 9;
   List<JudgementMark> _judgements = const [];
 
+  /// A battle or duet take: its opponent and parts (see ReplayData).
+  ReplayData? _data;
+
   /// Notes fixed with the Tuning Wand (shown with sparkles as they play).
   Set<int> _wand = const {};
   final _keys = FocusNode(debugLabel: 'replay-keys');
@@ -81,21 +86,22 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
       final d = await loadReplayData(services, widget.song, widget.take, notesJsonPath: widget.notesJsonPath);
       _pitchShift = d.pitchShift;
       final s = ReplaySession(services.engine, services.settings);
-      await s.open(d.stems.backing, voice: d.stems.voice);
+      await s.open(d.playBacking, voice: d.stems.voice);
       if (!mounted) {
         s.dispose();
         return;
       }
       setState(() {
         _session = s;
-        _notes = d.notes;
+        _data = d;
+        _notes = d.shownNotes;
         _refF0 = d.refF0;
         _trace = d.trace;
         _lyrics = d.lyrics;
         _score = d.score;
         _judgements = d.judgements;
         final uses = wandUsesOfScore(d.score?.raw);
-        _wand = {for (var i = 0; i < d.notes.length; i++) if (uses.any((u) => u.isNote(d.notes.onset[i]))) i};
+        _wand = {for (var i = 0; i < d.shownNotes.length; i++) if (uses.any((u) => u.isNote(d.shownNotes.onset[i]))) i};
       });
       _ticker = createTicker((_) => s.tick())..start();
       s.togglePlay(); // start right away
@@ -161,6 +167,7 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
                         message: tr('field.badgeTip'),
                         child: const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.wifi_tethering, color: Color(0xFF3FC8DE))),
                       ),
+                    if (_data?.battle != null) Padding(padding: const EdgeInsets.only(right: 12), child: BattleVsChip(battle: _data!.battle!, mine: score.total)),
                     Text(score.total.toStringAsFixed(1), style: theme.textTheme.titleLarge?.copyWith(color: rankColor(score.rank), fontWeight: FontWeight.w800)),
                     const SizedBox(width: 8),
                     RankChip(rank: score.rank),
@@ -236,6 +243,10 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
           keyboard: context.watch<AppSettings>().rollKeyboard,
           wandNotes: _wand,
           fieldAura: fieldOfScore(_score?.raw),
+          duetSpans: _data?.duetSpans ?? const [],
+          duetMine: _data?.duetMine,
+          ghost: _data?.battle?.trace,
+          ghostShift: _pitchShift - (_data?.battle?.pitchShift ?? 0),
         ),
         if (_lyrics != null)
           Positioned(
@@ -243,7 +254,14 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
             right: 0,
             bottom: 0,
             child: IgnorePointer(
-              child: LyricsOverlay(lyrics: _lyrics!, position: s.position, noteOnsets: notes.onset, noteOffsets: notes.offset),
+              child: LyricsOverlay(
+                lyrics: _lyrics!,
+                position: s.position,
+                noteOnsets: notes.onset,
+                noteOffsets: notes.offset,
+                duetParts: partsOfLines(_lyrics!.shifted().primaryTrack?.lines ?? const [], _data?.duetSpans ?? const []),
+                duetMine: _data?.duetMine,
+              ),
             ),
           ),
         Positioned.fill(

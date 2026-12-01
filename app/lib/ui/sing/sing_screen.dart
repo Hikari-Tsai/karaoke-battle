@@ -12,7 +12,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/items.dart';
+import '../../services/app_log.dart';
 import '../../services/replay_library.dart';
+import '../../services/replay_mix.dart' show ensureBattleVoiceMix;
+import '../../services/dev_mode.dart';
 import '../../services/settings.dart';
 import '../../services/song_library.dart';
 import '../../state/live_trace.dart' show PitchCategory;
@@ -521,6 +524,7 @@ class _SingScreenState extends State<SingScreen>
         _opponent = null;
         _opponentBusy = false;
       });
+      await _session?.setPartnerVoice(null);
       return;
     }
     final s = _session;
@@ -540,6 +544,8 @@ class _SingScreenState extends State<SingScreen>
         if (o.sangPart != null && s != null) switchTo = _otherPart(o.sangPart!);
       }
       if (mounted && gen == _opponentGen) setState(() => _opponent = switchTo == null ? o : null);
+      // In a duet their own voice sings their part, not the original.
+      if (mounted && gen == _opponentGen && switchTo == null) await _syncPartnerVoice(r, o);
     } on DuetPartMissing catch (e) {
       // They sang the singer's part: the singer takes the other one.
       switchTo = _otherPart(e.sang);
@@ -553,6 +559,31 @@ class _SingScreenState extends State<SingScreen>
       messenger.showSnackBar(SnackBar(content: Text(tr('battle.partSwitched', {'player': name, 'theirs': switchTo == DuetPart.a ? 'B' : 'A', 'mine': part}))));
       await _setDuet(switchTo);
     }
+  }
+
+  /// A duet battle plays [o]'s recorded voice (from replay [r]) over the
+  /// accompaniment where they sing; otherwise the original sings there.
+  Future<void> _syncPartnerVoice(ImportedReplay r, BattleOpponent o) async {
+    final s = _session;
+    if (s == null) return;
+    final sidecars = context.read<AppServices>().sidecars;
+    String? mix;
+    if (o.part != null && s.duetPart != null && s.hasInst) {
+      try {
+        mix = await ensureBattleVoiceMix(
+          sidecars,
+          takeDir: r.dir,
+          voiceWav: r.take.wav,
+          backingWav: s.files.backingWav,
+          offsetSeconds: await SingSession.takeTimeOffset(r.take),
+          pitchShift: o.pitchShift,
+        );
+      } catch (e) {
+        AppLog.warn('battle voice mix: $e');
+      }
+    }
+    if (!mounted || s != _session) return;
+    await s.setPartnerVoice(mix);
   }
 
   Future<void> _pickOpponent() async {
@@ -2631,6 +2662,18 @@ class _BattleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = opponent;
+    // Battles are not out yet: greyed out outside 開發模式 (see battleEnabled).
+    if (o == null && !battleEnabled(context.watch<AppSettings>())) {
+      return Tooltip(
+        message: tr('battle.comingSoon'),
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), visualDensity: VisualDensity.compact),
+          onPressed: null,
+          icon: const Icon(Icons.sports_kabaddi, size: 18),
+          label: Text(tr('battle.button')),
+        ),
+      );
+    }
     final Widget icon = busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.sports_kabaddi, size: 18);
     final style = (o == null ? OutlinedButton.styleFrom : FilledButton.styleFrom)(
       padding: const EdgeInsets.symmetric(horizontal: 12),

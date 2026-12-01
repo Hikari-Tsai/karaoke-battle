@@ -10,9 +10,10 @@ import 'package:provider/provider.dart';
 
 import '../../services/song_library.dart';
 import '../../state/app_services.dart';
+import '../../state/battle_view.dart';
 import '../../state/i18n.dart';
 import '../widgets/error_report.dart';
-import '../replays/export_replay_dialog.dart' show replayBaseName;
+import '../replays/export_replay_dialog.dart' show OpponentChoiceDialog, replayBaseName;
 import 'video_export.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/private_text.dart';
@@ -35,6 +36,16 @@ Future<void> showExportVideoDialog(BuildContext context, {required Song song, re
     ),
   );
   if (ok != true || !context.mounted) return;
+  // A battle take: whether to put the opponent in the video (off unless
+  // chosen, and offered only when they agreed to sharing).
+  var includeOpponent = false;
+  final sharing = await BattleView.sharing(context.read<AppServices>(), take);
+  if (sharing != null && context.mounted) {
+    final pick = await showDialog<bool>(context: context, builder: (_) => OpponentChoiceDialog(player: sharing.player, consent: sharing.consent, forVideo: true));
+    if (pick == null || !context.mounted) return;
+    includeOpponent = pick;
+  }
+  if (!context.mounted) return;
   // Picks the file (an empty placeholder until the video is written).
   final uri = await FilePicker.saveFile(
     dialogTitle: tr('video.saveTitle'),
@@ -45,15 +56,16 @@ Future<void> showExportVideoDialog(BuildContext context, {required Song song, re
   if (uri == null || !context.mounted) return;
   await showDialog<void>(
     context: context,
-    builder: (_) => _ExportVideoDialog(song: song, take: take, outPath: uri.toFilePath()),
+    builder: (_) => _ExportVideoDialog(song: song, take: take, outPath: uri.toFilePath(), includeOpponent: includeOpponent),
   );
 }
 
 class _ExportVideoDialog extends StatefulWidget {
-  const _ExportVideoDialog({required this.song, required this.take, required this.outPath});
+  const _ExportVideoDialog({required this.song, required this.take, required this.outPath, this.includeOpponent = false});
   final Song song;
   final TakeInfo take;
   final String outPath;
+  final bool includeOpponent;
 
   @override
   State<_ExportVideoDialog> createState() => _ExportVideoDialogState();
@@ -91,6 +103,7 @@ class _ExportVideoDialogState extends State<_ExportVideoDialog> {
         view: View.of(context),
         outPath: widget.outPath,
         player: services.settings.playerName,
+        includeOpponent: widget.includeOpponent,
         cancel: _cancel.future,
         onProgress: (f, s) {
           if (!mounted) return;

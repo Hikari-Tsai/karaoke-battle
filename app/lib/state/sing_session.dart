@@ -800,6 +800,35 @@ class SingSession extends ChangeNotifier implements PlaybackClock {
   TrackKind? _duetBase;
   NoteList? _duetNotes;
 
+  /// A duet battle: the accompaniment with the opponent's recorded voice
+  /// (see ensureBattleVoiceMix), played instead of the original where the
+  /// other part sings. Null: the original sings it.
+  String? partnerVoice;
+
+  /// Loads [mix] as the stem the other part plays over (null: the song's
+  /// mix again), keeping the playing position and the selected stem.
+  Future<void> setPartnerVoice(String? mix) async {
+    final l = _live;
+    if (l == null || recording || mix == partnerVoice || _mainKind != TrackKind.inst) return;
+    final alt = mix ?? (hasMix ? files.mixWav : null);
+    final pos = l.position, wasPlaying = l.isPlaying;
+    try {
+      if (wasPlaying) l.pause();
+      await l.loadTracks(files.backingWav, alt: alt);
+      partnerVoice = mix;
+      _hasAlt = alt != null;
+      if (!_canPlay(track)) track = TrackKind.inst;
+      l.selectTrack(_stemIndex(track));
+      l.guide = track == TrackKind.midi;
+      _syncGuide();
+      l.seek(pos);
+      if (wasPlaying) l.play();
+    } catch (e) {
+      initError = '$e';
+    }
+    notifyListeners();
+  }
+
   /// Sings [part] of [plan] (null part: back to the whole song).
   void setDuet(DuetPart? part, {DuetPlan? plan, List<LyricLine>? lines}) {
     if (recording) return;

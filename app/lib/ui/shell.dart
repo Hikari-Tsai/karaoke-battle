@@ -232,9 +232,9 @@ class _AppShellState extends State<AppShell> {
             child: IndexedStack(
               index: _index,
               children: [
-                const LibraryScreen(),
+                LibraryScreen(active: _index == 0),
                 HistoryScreen(active: _index == _historyIndex),
-                const ReplaysScreen(),
+                ReplaysScreen(active: _index == AppShell.replaysIndex),
                 ChartsScreen(active: _index == _chartsIndex),
                 const SizedBox.shrink(), // the ladder teaser has no page yet
                 const RulesScreen(),

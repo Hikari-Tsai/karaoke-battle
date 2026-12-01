@@ -153,15 +153,16 @@ class JudgementLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final w = c.maxWidth, h = c.maxHeight;
-      final rows = (maxMidi - minMidi) + 1;
-      final rowH = h / rows;
-      final plotW = w - gutter;
-      final playheadX = gutter + playheadFraction * plotW;
-      return ValueListenableBuilder<double>(
-        valueListenable: position,
-        builder: (context, t, _) {
+    // The clock sits outside the LayoutBuilder, as in LyricsOverlay: an
+    // offscreen video export draws no app frames to finish a rebuild inside.
+    return ValueListenableBuilder<double>(
+      valueListenable: position,
+      builder: (context, t, _) => LayoutBuilder(builder: (context, c) {
+          final w = c.maxWidth, h = c.maxHeight;
+          final rows = (maxMidi - minMidi) + 1;
+          final rowH = h / rows;
+          final plotW = w - gutter;
+          final playheadX = gutter + playheadFraction * plotW;
           // First mark that may still be visible.
           var lo = 0, hi = marks.length;
           while (lo < hi) {
@@ -197,9 +198,8 @@ class JudgementLayer extends StatelessWidget {
             ));
           }
           return Stack(clipBehavior: Clip.none, children: children);
-        },
-      );
-    });
+        }),
+    );
   }
 }
 

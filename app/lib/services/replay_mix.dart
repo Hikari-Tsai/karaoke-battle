@@ -7,6 +7,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
@@ -105,6 +106,155 @@ Future<ReplayStems> ensureReplayStems(
   }
   await File(_metaPath(takeDir)).writeAsString(jsonEncode({'v': _stemsVersion, 'voice': hasVoice, 'backing': source}));
   return ReplayStems(backOut, hasVoice ? voiceOut : null);
+}
+
+/// A duet battle: the song's own accompaniment with the opponent's recorded
+/// voice laid on it (take time + [offsetSeconds] = track time), as one file
+/// the sing screen plays where the opponent sings. [pitchShift] is the key
+/// the opponent sang in; their voice is shifted back to the song's key, so
+/// the singer's own key change moves both together. The voice sits about
+/// 2 dB under the accompaniment, as in a replay. Kept in [takeDir] and made
+/// again only when the accompaniment, the voice or the key changes.
+Future<String?> ensureBattleVoiceMix(
+  Sidecars sidecars, {
+  required String takeDir,
+  required String voiceWav,
+  required String backingWav,
+  required double offsetSeconds,
+  double pitchShift = 0,
+}) async {
+  if (!await File(voiceWav).exists() || !await File(backingWav).exists()) return null;
+  final out = p.join(takeDir, 'battle_voice_mix.wav');
+  final metaFile = File(p.join(takeDir, 'battle_voice_mix.json'));
+  final voiceSt = await File(voiceWav).stat();
+  final stamp = jsonEncode({
+    'v': 1,
+    'backing': await _backingStamp(backingWav),
+    'voice': {'size': voiceSt.size, 'modified': voiceSt.modified.millisecondsSinceEpoch},
+    'offset': offsetSeconds.toStringAsFixed(4),
+    'shift': pitchShift.toStringAsFixed(2),
+  });
+  try {
+    if (await metaFile.exists() && await metaFile.readAsString() == stamp && await File(out).exists() && await File(out).length() > 1024) return out;
+  } catch (_) {}
+  final ff = await sidecars.resolve(SidecarKind.ffmpeg);
+  if (ff == null) return null;
+  var gain = 1.0;
+  final voiceDb = await _meanVolumeDb(sidecars, ff, voiceWav);
+  final backDb = await _meanVolumeDb(sidecars, ff, backingWav);
+  if (voiceDb != null && backDb != null) gain = math.pow(10, (backDb - 2 - voiceDb).clamp(0.0, 24.0) / 20).toDouble();
+  final voice = <String>['aformat=channel_layouts=mono', 'aresample=44100'];
+  if (pitchShift.abs() > 1e-3) {
+    final r = math.pow(2, -pitchShift / 12).toDouble();
+    voice.addAll(['asetrate=${(44100 * r).toStringAsFixed(3)}', 'aresample=44100', 'atempo=${(1 / r).toStringAsFixed(6)}']);
+  }
+  if (offsetSeconds > 0) {
+    voice.add('adelay=${(offsetSeconds * 1000).round()}:all=1');
+  } else if (offsetSeconds < 0) {
+    voice.addAll(['atrim=start=${(-offsetSeconds).toStringAsFixed(4)}', 'asetpts=PTS-STARTPTS']);
+  }
+  voice.addAll(['volume=${gain.toStringAsFixed(3)}', 'aformat=channel_layouts=stereo']);
+  final tmp = '$out.part.wav';
+  final code = await sidecars.run(ff, [
+    '-y', '-hide_banner', '-nostdin', '-i', backingWav, '-i', voiceWav, //
+    '-filter_complex', '[0:a]aresample=44100,aformat=channel_layouts=stereo[b];[1:a]${voice.join(',')}[v];[b][v]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]',
+    '-map', '[m]', '-c:a', 'pcm_s16le', tmp,
+  ]);
+  if (code != 0 || !await File(tmp).exists()) {
+    try {
+      await File(tmp).delete();
+    } catch (_) {}
+    return null;
+  }
+  await File(tmp).rename(out);
+  await metaFile.writeAsString(stamp);
+  return out;
+}
+
+/// ffmpeg filters that keep [voice] only inside [keep] (track seconds, with
+/// a little room each side): the opponent heard where they sing, silent
+/// elsewhere (their microphone may have caught their speakers there).
+String _keepOnly(List<(double, double)> keep) {
+  if (keep.isEmpty) return 'volume=0';
+  final parts = [for (final (a, b) in keep) 'between(t,${(a - 0.3).toStringAsFixed(3)},${(b + 0.3).toStringAsFixed(3)})'];
+  return "volume=0:enable='not(${parts.join('+')})'";
+}
+
+List<String> _placeVoice(double offsetSeconds) => [
+      if (offsetSeconds > 0) 'adelay=${(offsetSeconds * 1000).round()}:all=1',
+      if (offsetSeconds < 0) ...['atrim=start=${(-offsetSeconds).toStringAsFixed(4)}', 'asetpts=PTS-STARTPTS'],
+    ];
+
+List<String> _shiftPitch(double semitones) {
+  if (semitones.abs() <= 1e-3) return const [];
+  final r = math.pow(2, semitones / 12).toDouble();
+  return ['asetrate=${(44100 * r).toStringAsFixed(3)}', 'aresample=44100', 'atempo=${(1 / r).toStringAsFixed(6)}'];
+}
+
+/// A battle take's replay: its backing stem ([backingStem], already in the
+/// take's key) with the opponent's voice laid on where they sing ([keep]),
+/// shifted by [shift] semitones into the take's key and levelled like the
+/// singer's voice. Kept in [takeDir], made again when anything changes.
+Future<String?> ensureBattleReplayBacking(
+  Sidecars sidecars, {
+  required String takeDir,
+  required String backingStem,
+  required String voiceWav,
+  required double offsetSeconds,
+  required double shift,
+  required List<(double, double)> keep,
+}) async {
+  if (!await File(voiceWav).exists() || !await File(backingStem).exists()) return null;
+  final out = p.join(takeDir, 'replay_battle_backing.wav');
+  final metaFile = File(p.join(takeDir, 'replay_battle_backing.json'));
+  final voiceSt = await File(voiceWav).stat();
+  final stamp = jsonEncode({
+    'v': 1,
+    'backing': await _backingStamp(backingStem),
+    'voice': {'path': p.normalize(voiceWav), 'size': voiceSt.size, 'modified': voiceSt.modified.millisecondsSinceEpoch},
+    'offset': offsetSeconds.toStringAsFixed(4),
+    'shift': shift.toStringAsFixed(2),
+    'keep': [for (final (a, b) in keep) '${a.toStringAsFixed(3)}-${b.toStringAsFixed(3)}'],
+  });
+  try {
+    if (await metaFile.exists() && await metaFile.readAsString() == stamp && await File(out).exists() && await File(out).length() > 1024) return out;
+  } catch (_) {}
+  final ff = await sidecars.resolve(SidecarKind.ffmpeg);
+  if (ff == null) return null;
+  var gain = 1.0;
+  final voiceDb = await _meanVolumeDb(sidecars, ff, voiceWav);
+  final backDb = await _meanVolumeDb(sidecars, ff, backingStem);
+  if (voiceDb != null && backDb != null) gain = math.pow(10, (backDb - 2 - voiceDb).clamp(0.0, 24.0) / 20).toDouble();
+  final voice = ['aformat=channel_layouts=mono', 'aresample=44100', ..._shiftPitch(shift), ..._placeVoice(offsetSeconds), _keepOnly(keep), 'volume=${gain.toStringAsFixed(3)}', 'aformat=channel_layouts=stereo'];
+  final tmp = '$out.part.wav';
+  final code = await sidecars.run(ff, [
+    '-y', '-hide_banner', '-nostdin', '-i', backingStem, '-i', voiceWav, //
+    '-filter_complex', '[0:a]aresample=44100,aformat=channel_layouts=stereo[b];[1:a]${voice.join(',')}[v];[b][v]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]',
+    '-map', '[m]', '-c:a', 'pcm_s16le', tmp,
+  ]);
+  if (code != 0 || !await File(tmp).exists()) {
+    try {
+      await File(tmp).delete();
+    } catch (_) {}
+    return null;
+  }
+  await File(tmp).rename(out);
+  await metaFile.writeAsString(stamp);
+  return out;
+}
+
+/// The opponent's voice for a shared replay: an MP3 on the track timeline
+/// (no offset left to apply), in the key they sang it, heard only where
+/// they sing ([keep]). Null without ffmpeg or on failure.
+Future<Uint8List?> opponentVoiceMp3(Sidecars sidecars, {required String voiceWav, required double offsetSeconds, required List<(double, double)> keep, required String tmpPath}) async {
+  final ff = await sidecars.resolve(SidecarKind.ffmpeg);
+  if (ff == null || !await File(voiceWav).exists()) return null;
+  final filters = ['aformat=channel_layouts=mono', 'aresample=44100', ..._placeVoice(offsetSeconds), _keepOnly(keep)];
+  final code = await sidecars.run(ff, ['-y', '-hide_banner', '-nostdin', '-i', voiceWav, '-af', filters.join(','), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '128k', tmpPath]);
+  if (code != 0 || !await File(tmpPath).exists()) return null;
+  final bytes = await File(tmpPath).readAsBytes();
+  await File(tmpPath).delete();
+  return bytes;
 }
 
 /// Which backing file a cache was made from: a different file (an imported
