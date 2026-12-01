@@ -1,4 +1,4 @@
-// 觀眾加油 (直播工具): while it is on, each donation a viewer makes through a
+// 觀眾應援 (直播工具): while it is on, each donation a viewer makes through a
 // connected payment service adds points to the last song sung: one point
 // for every full NT$150 (the rate in the settings) of it, the rest dropped.
 //
@@ -6,15 +6,19 @@
 // score.json, which also keeps the score as sung), so the library, records
 // and the 直播工具 list show the score with cheer, up to 100.
 // 綠界 (ECPay, ecpay_alert.dart) and 歐付寶 (O'Pay, opay_alert.dart), each
-// through its 贊助成功動畫網址; both at once when both are set up.
+// through its 贊助成功動畫網址, and YouTube Super Chats (youtube_chat.dart,
+// the streamer's own channel only); all at once when set up.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
 import '../state/take_cheer.dart';
 import 'app_log.dart';
+import 'dev_mode.dart';
 import 'ecpay_alert.dart';
+import 'fx_rates.dart';
 import 'opay_alert.dart';
+import 'youtube_chat.dart';
 import 'settings.dart';
 import 'sing_history.dart';
 import 'song_library.dart';
@@ -34,6 +38,10 @@ const kOpayStageBackOffice = 'https://payment-stage.opay.tw/Broadcaster/Setup';
 /// The test 贊助成功動畫網址 filled in in 開發模式 for 歐付寶: the alert box
 /// of O'Pay's public test personal member on the stage environment.
 const kOpayStageTestAlertUrl = 'https://payment-stage.opay.tw/Broadcaster/AlertBox/740F06A8DEBBE6566C8824D938FA403B';
+
+/// The notice that a YouTube stream's channel needs checking (the app shows
+/// the check's dialog for it).
+const kYoutubeCheckNotice = 'cheer.ytCheck';
 
 /// Points for one donation of [amount] NT$: one for every full
 /// [twdPerPoint] NT$, the rest dropped (NT$299 at 150 is 1 point).
@@ -63,7 +71,7 @@ class CheerCredit {
 }
 
 class CheerService extends ChangeNotifier {
-  CheerService({required this.library, required this.settings, this.onCheer}) {
+  CheerService({required this.library, required this.settings, this.onCheer, FxRates? fx}) : fx = fx ?? FxRates(null) {
     settings.addListener(_sync);
     _sync();
     _writes = _reconcile();
@@ -93,7 +101,15 @@ class CheerService extends ChangeNotifier {
   /// Each new donation (for the achievements and the item points).
   final void Function(CheerCredit credit)? onCheer;
 
-  /// One live connection per service set up (while 觀眾加油 is on).
+  /// Rates for Super Chats paid in other currencies.
+  final FxRates fx;
+
+  final _notices = StreamController<String>.broadcast();
+
+  /// Things to tell the streamer (an i18n key): the YouTube stream ended.
+  Stream<String> get notices => _notices.stream;
+
+  /// One live connection per service set up (while 觀眾應援 is on).
   final _clients = <String, DonationSource>{};
   final _subs = <String, StreamSubscription<Donation>>{};
 
@@ -116,18 +132,34 @@ class CheerService extends ChangeNotifier {
   AlertBox? get ecpay => boxOf('ecpay');
   AlertBox? get opay => boxOf('opay');
 
-  /// The services set up, in order (for 觀眾加油：綠界、歐付寶).
+  /// The services set up, in order (for 觀眾應援：綠界、歐付寶).
   List<String> get providers => [for (final p in kCheerProviders) if (boxOf(p) != null) p];
 
-  /// A payment service is set up (so 觀眾加油 can be turned on).
+  /// A payment service is set up (so 觀眾應援 can be turned on).
   bool get configured => providers.isNotEmpty;
 
   bool get enabled => settings.cheerEnabled && configured;
   AlertStatus statusOf(String provider) => _clients[provider]?.status.value ?? AlertStatus.off;
   String? lastErrorOf(String provider) => _clients[provider]?.lastError;
 
+  /// The YouTube connection, while there is one (for the channel check).
+  YoutubeChatClient? get youtube => _clients['youtube'] as YoutubeChatClient?;
+
+  /// Whether [channelId]'s streams count without the check: the channel
+  /// kept, or any in 開發模式 with the check skipped.
+  bool youtubeTrusted(String channelId) => (devFeatures(settings) && settings.youtubeSkipVerify) || (channelId.isNotEmpty && channelId == settings.youtubeChannelId);
+
+  /// The owner gave the code: their channel is kept, so its next streams
+  /// count straight away.
+  Future<void> _youtubeVerified(String id, String name) async {
+    AppLog.info('cheer: youtube channel $id checked');
+    await settings.setYoutubeChannel(id, name);
+    _notices.add('cheer.ytVerified');
+  }
+
   /// Starts, restarts or stops each connection to match the settings.
   void _sync() {
+    youtube?.recheck();
     for (final p in kCheerProviders) {
       final box = enabled ? boxOf(p) : null;
       final old = _clients[p];
@@ -139,7 +171,16 @@ class CheerService extends ChangeNotifier {
         unawaited(old.dispose());
       }
       if (box != null) {
-        final DonationSource c = p == 'opay' ? OpayAlertClient(box) : EcpayAlertClient(box);
+        final DonationSource c = switch (p) {
+          'opay' => OpayAlertClient(box),
+          'youtube' => YoutubeChatClient(box, fx, trusted: youtubeTrusted)
+            ..onEnded = _youtubeEnded
+            ..onWaiting = (() => _notices.add('cheer.ytWaiting'))
+            ..onNeedsCheck = (() => _notices.add(kYoutubeCheckNotice))
+            ..onVerified = _youtubeVerified
+            ..onChanged = notifyListeners,
+          _ => EcpayAlertClient(box),
+        };
         c.status.addListener(notifyListeners);
         _subs[p] = c.donations.listen(_onDonation);
         _clients[p] = c;
@@ -148,6 +189,16 @@ class CheerService extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// YouTube says the stream is over: its video is let go, as the next
+  /// stream has a new one, and 觀眾應援 goes off when nothing else is set
+  /// up. (A chat that cannot be read yet is waited for instead.)
+  Future<void> _youtubeEnded(String reason) async {
+    AppLog.info('cheer: youtube $reason');
+    await settings.setAlertUrlOf('youtube', '');
+    if (!configured) await settings.setCheerEnabled(false);
+    _notices.add('cheer.ytEnded');
   }
 
   /// Credits [d] to the newest take in the 直播工具 list and adds its
@@ -194,6 +245,9 @@ class CheerService extends ChangeNotifier {
     return done;
   }
 
+  @visibleForTesting
+  Future<void> youtubeEnded(String reason) => _youtubeEnded(reason);
+
   /// For tests and 開發模式: handle [d] as if it had arrived.
   @visibleForTesting
   Future<CheerCredit?> receive(Donation d) => _onDonation(d);
@@ -213,6 +267,7 @@ class CheerService extends ChangeNotifier {
       unawaited(c.dispose());
     }
     _clients.clear();
+    _notices.close();
     _credits.close();
     super.dispose();
   }

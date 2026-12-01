@@ -56,6 +56,8 @@ const _noteGroups = {
   'fullPitch': 'full', 'fullRhythm': 'full', 'fullStability': 'full', 'fullExpression': 'full', 'fullLongTone': 'full',
   'firstD': 'rank', 'firstC': 'rank', 'firstB': 'rank', 'firstA': 'rank', 'rankS': 'rank', 'rankSS': 'rank', 'rankSSS': 'rank',
   'firstLive': 'live', 'liveSongs': 'live',
+  'cheers': 'cheer', 'cheerAmount': 'cheer', 'bigCheer': 'cheer', 'cheerDay': 'cheer', 'superChat': 'cheer', 'cheerPlatforms': 'cheer',
+  'cheerSss': 'cheerScore', 'cheerBest': 'cheerScore',
   'firstBattle': 'battle', 'battleWins': 'battle', 'rivals': 'battle', 'winStreak': 'battle', 'revenge': 'battle', 'closeCall': 'battle',
 };
 
@@ -68,7 +70,6 @@ String? achievementNote(AchievementDef a) {
 
 String _tierName(AchievementDef a, int tier) => a.tiered ? tr('ach.tier$tier') : tr('ach.done');
 
-String _number(AchievementDef a, num v) => a.id == 'hours' ? (v is int || v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1)) : '${v.floor()}';
 
 /// All achievements, by category, with the points so far.
 class AchievementsSection extends StatelessWidget {
@@ -540,7 +541,7 @@ class _AchievementTileState extends State<_AchievementTile> with SingleTickerPro
               ]),
               const SizedBox(height: 2),
               Text(
-                secret ? tr('ach.secretDesc') : tr('ach.${def.id}.desc', {'n': _number(def, next)}),
+                secret ? tr('ach.secretDesc') : tr('ach.${def.id}.desc', {'n': achievementNumber(def, next)}),
                 style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
               if (!secret && def.tiered) ...[
@@ -561,7 +562,7 @@ class _AchievementTileState extends State<_AchievementTile> with SingleTickerPro
                     Text(
                       reached
                           ? (shownDate != null ? tr('ach.on', {'date': formatDay(shownDate.toLocal())}) : tr('ach.done'))
-                          : '${_number(def, value * t)} / ${_number(def, next)}',
+                          : '${achievementNumber(def, value * t)} / ${achievementNumber(def, next)}',
                       style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant, fontFeatures: const [FontFeature.tabularFigures()]),
                     ),
                   ]),
@@ -573,7 +574,7 @@ class _AchievementTileState extends State<_AchievementTile> with SingleTickerPro
                   if (_count > 1) _arrow(context, Icons.chevron_left, tr('ach.prevCard'), _previous),
                   for (var t = 1; t <= def.thresholds.length; t++)
                     Tooltip(
-                      message: '${tr('ach.tier$t')} · ${tr('ach.${def.id}.desc', {'n': _number(def, def.thresholds[t - 1])})}',
+                      message: '${tr('ach.tier$t')} · ${tr('ach.${def.id}.desc', {'n': achievementNumber(def, def.thresholds[t - 1])})}',
                       waitDuration: const Duration(milliseconds: 400),
                       child: MouseRegion(
                         cursor: SystemMouseCursors.click,

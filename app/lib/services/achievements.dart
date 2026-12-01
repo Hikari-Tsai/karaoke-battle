@@ -17,6 +17,7 @@ import '../state/scoring_bridge.dart';
 import '../state/shadow_battle.dart';
 import '../state/song_data.dart';
 import '../state/take_cheer.dart';
+import 'donation.dart' show Donation;
 import 'ktv_charts.dart';
 import 'replay_library.dart';
 import 'settings.dart';
@@ -72,7 +73,13 @@ class TakeFact {
     this.pitchShift = 0,
     this.songSeconds,
     this.battle,
+    this.baseTotal,
+    this.baseRank,
   });
+
+  /// The score as sung, when 觀眾應援 added points to [total] (and [rank]).
+  final double? baseTotal;
+  final String? baseRank;
 
   /// Sung in a shadow battle: who against (their name, lower case, or the
   /// replay when they gave none) and their total.
@@ -126,9 +133,15 @@ class AchievementFacts {
     this.importedReplays = 0,
     this.shares = 0,
     this.cheers = 0,
+    this.cheerLog = const [],
   });
 
-  /// Viewers' donations received with 觀眾加油 on (kept even if the take
+  /// Each viewer's donation received with 觀眾應援 on: when, how much (NT\$),
+  /// from which service, and whether it was converted from another currency
+  /// (kept even if the take it went to is deleted).
+  final List<CheerFact> cheerLog;
+
+  /// Viewers' donations received with 觀眾應援 on (kept even if the take
   /// they went to is deleted).
   final int cheers;
 
@@ -185,6 +198,42 @@ class AchievementFacts {
 
   /// The bottom of the player's range (MIDI), when measured.
   final int? ownLow;
+}
+
+/// One viewer's donation, as the achievements see it.
+typedef CheerFact = ({DateTime at, int amount, String source, bool converted});
+
+/// The most donations received in one day (from 05:00).
+double _cheerDay(AchievementFacts f) {
+  final n = <DateTime, int>{};
+  for (final c in f.cheerLog) {
+    n.update(dayOf(c.at), (v) => v + 1, ifAbsent: () => 1);
+  }
+  return n.values.fold<int>(0, math.max).toDouble();
+}
+
+/// The most services (綠界、歐付寶、YouTube) donations came through in one day.
+double _cheerPlatforms(AchievementFacts f) {
+  final n = <DateTime, Set<String>>{};
+  for (final c in f.cheerLog) {
+    (n[dayOf(c.at)] ??= {}).add(c.source);
+  }
+  return n.values.fold<int>(0, (a, s) => math.max(a, s.length)).toDouble();
+}
+
+/// Takes that 觀眾應援 made their song's best: above every earlier take of
+/// the song, which the score as sung was not.
+double _cheerBests(AchievementFacts f) {
+  var n = 0;
+  for (final takes in _bySong(f)) {
+    var best = double.negativeInfinity;
+    for (final t in takes) {
+      final base = t.baseTotal;
+      if (base != null && best.isFinite && t.total > best && base <= best) n++;
+      best = math.max(best, t.total);
+    }
+  }
+  return n.toDouble();
 }
 
 int _rankValue(String r) => switch (r) { 'SSS' => 7, 'SS' => 6, 'S' => 5, 'A' => 4, 'B' => 3, 'C' => 2, _ => 1 };
@@ -320,11 +369,14 @@ const achievementPoints = <String, List<int>>{
   'languages': [10, 25, 50], 'genres': [10, 25, 50], 'chartSong': [10, 25, 50], 'decades': [10, 25, 50], 'artists': [10, 25, 50],
   'shareVideo': [10], 'shareReplay': [10], 'shareCard': [10], 'githubStar': [50], 'shares': [10, 25, 50], 'replaysIn': [10, 25, 50], 'challenger': [10, 25, 50],
   // Live: songs sung on stream and days streamed
-  'firstLive': [25], 'liveSongs': [10, 25, 100], 'liveDays': [10, 25, 100], 'cheers': [10, 25, 100],
+  'firstLive': [25], 'liveSongs': [10, 25, 100], 'liveDays': [10, 25, 100],
+  // Viewer cheers: a gold takes a following
+  'cheers': [10, 25, 100], 'cheerAmount': [10, 25, 100], 'bigCheer': [10, 25, 50], 'cheerDay': [10, 25, 50],
+  'superChat': [5], 'cheerPlatforms': [25], 'cheerSss': [25], 'cheerBest': [10],
   // Shadow battles: a first battle is a click away, a long winning run is not
   'firstBattle': [10], 'battleWins': [10, 25, 100], 'rivals': [10, 25, 50], 'winStreak': [25, 50, 100], 'revenge': [25],
   // Secrets: worth more for being found; a time of day is easiest, twenty songs in a day hardest
-  'nightOwl': [25], 'earlyBird': [25], 'warmup': [50], 'highNote': [50], 'lowNote': [50], 'marathon': [100], 'perfect100': [100], 'closeCall': [25],
+  'nightOwl': [25], 'earlyBird': [25], 'warmup': [50], 'highNote': [50], 'lowNote': [50], 'marathon': [100], 'perfect100': [100], 'closeCall': [25], 'cheer520': [25],
 };
 
 /// How far past the measured range (semitones) the high and low notes go.
@@ -419,12 +471,22 @@ final achievements = <AchievementDef>[
   AchievementDef('firstLive', AchievementCategory.live, Icons.live_tv, [1], (f) => f.live.isNotEmpty ? 1 : _event(f, 'live.first')),
   AchievementDef('liveSongs', AchievementCategory.live, Icons.queue_music, [10, 100, 500], (f) => f.live.length.toDouble()),
   AchievementDef('liveDays', AchievementCategory.live, Icons.event_available, [3, 10, 30], (f) => f.live.map(dayOf).toSet().length.toDouble()),
-  AchievementDef('cheers', AchievementCategory.live, Icons.volunteer_activism, [10, 50, 200], (f) => f.cheers.toDouble()),
+  AchievementDef('cheers', AchievementCategory.live, Icons.volunteer_activism, [10, 50, 200], (f) => math.max(f.cheers, f.cheerLog.length).toDouble()),
+  AchievementDef('cheerAmount', AchievementCategory.live, Icons.savings, [1000, 10000, 50000], (f) => f.cheerLog.fold<int>(0, (a, c) => a + c.amount).toDouble()),
+  AchievementDef('bigCheer', AchievementCategory.live, Icons.diamond_outlined, [500, 1000, 3000], (f) => f.cheerLog.fold<int>(0, (a, c) => math.max(a, c.amount)).toDouble()),
+  AchievementDef('cheerDay', AchievementCategory.live, Icons.celebration, [5, 20, 50], _cheerDay),
+  AchievementDef('superChat', AchievementCategory.live, Icons.chat_bubble, [1], (f) => f.cheerLog.any((c) => c.source == 'youtube') ? 1 : 0),
+  AchievementDef('cheerPlatforms', AchievementCategory.live, Icons.hub, [2], _cheerPlatforms),
+  // Cheer lifted a take to SSS, or above the song's best.
+  AchievementDef('cheerSss', AchievementCategory.live, Icons.auto_awesome, [1], (f) => f.takes.any((t) => t.baseTotal != null && t.rank == 'SSS' && t.baseRank != 'SSS') ? 1 : 0),
+  AchievementDef('cheerBest', AchievementCategory.live, Icons.military_tech, [1], _cheerBests),
   // --- E. secret: shown once found ---
   AchievementDef('nightOwl', AchievementCategory.secret, Icons.nightlight_round, [1], (f) => f.takes.any((t) => t.startedAt.hour < 5) ? 1 : 0, hidden: true),
   AchievementDef('marathon', AchievementCategory.secret, Icons.directions_run, [1], (f) => _byDay(f).values.any((d) => d.length >= 20) ? 1 : 0, hidden: true),
   // A total that shows as 100.0 (items count too).
   AchievementDef('closeCall', AchievementCategory.secret, Icons.balance, [1], (f) => _battles(f).any((b) => b.outcome == 1 && b.take.total - b.take.battle!.total < 0.5) ? 1 : 0, hidden: true),
+  // A donation of exactly NT\$520 (我愛你), paid in NT\$.
+  AchievementDef('cheer520', AchievementCategory.secret, Icons.favorite, [1], (f) => f.cheerLog.any((c) => c.amount == 520 && !c.converted) ? 1 : 0, hidden: true),
   AchievementDef('perfect100', AchievementCategory.secret, Icons.diamond, [1], (f) => f.takes.any((t) => t.total >= 99.95) ? 1 : 0, hidden: true),
   // Three semitones past the measured range (the note reached, give or take
   // half a semitone); only once the range is measured.
@@ -452,6 +514,13 @@ final achievements = <AchievementDef>[
     return 0;
   }, hidden: true),
 ];
+
+/// [v] of [a] as shown: hours to a tenth, the rest whole, in groups of
+/// three (NT\$10,000).
+String achievementNumber(AchievementDef a, num v) {
+  if (a.id == 'hours') return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+  return '${v.floor()}'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+}
 
 /// Tiers reached per achievement id, from the facts.
 Map<String, int> achievementLevels(AchievementFacts f) => {for (final a in achievements) a.id: a.levelOf(a.measure(f))};
@@ -512,6 +581,9 @@ class AchievementService extends ChangeNotifier {
   /// "song id/take id" -> when it was sung with a streaming app open.
   final Map<String, DateTime> live = {};
 
+  /// Viewers' donations received (see [AchievementFacts.cheerLog]).
+  final List<CheerFact> cheerLog = [];
+
   /// Current value per achievement id (for the progress bars).
   Map<String, double> values = {};
 
@@ -567,6 +639,10 @@ class AchievementService extends ChangeNotifier {
         for (final e in (j['live'] as Map? ?? const {}).entries) {
           final t = DateTime.tryParse('${e.value}');
           if (t != null) live['${e.key}'] = t;
+        }
+        for (final e in j['cheerLog'] as List? ?? const []) {
+          final at = e is Map ? DateTime.tryParse('${e['at']}') : null;
+          if (at != null && e['amount'] is num) cheerLog.add((at: at.toLocal(), amount: (e['amount'] as num).round(), source: '${e['src'] ?? ''}', converted: e['fx'] == true));
         }
         fresh = false;
         final version = (j['version'] as num?)?.toInt() ?? 1;
@@ -655,9 +731,10 @@ class AchievementService extends ChangeNotifier {
     await evaluate();
   }
 
-  /// A viewer's donation received with 觀眾加油 on.
-  Future<void> recordCheer() async {
+  /// A viewer's donation received with 觀眾應援 on.
+  Future<void> recordCheer(Donation d) async {
     counts['cheers'] = (counts['cheers'] ?? 0) + 1;
+    cheerLog.add(_cheerFact(d));
     await _save();
     await evaluate();
   }
@@ -744,6 +821,9 @@ class AchievementService extends ChangeNotifier {
         'events': {for (final e in events.entries) e.key: e.value.toIso8601String()},
         'live': {for (final e in live.entries) e.key: e.value.toIso8601String()},
         'counts': counts,
+        'cheerLog': [
+          for (final c in cheerLog) {'at': c.at.toUtc().toIso8601String(), 'amount': c.amount, 'src': c.source, if (c.converted) 'fx': true},
+        ],
       }));
     } catch (_) {}
   }
@@ -754,11 +834,19 @@ class AchievementService extends ChangeNotifier {
   Future<AchievementFacts> collectFacts() async {
     final chart = await _chartFacts();
     final takes = <TakeFact>[];
+    // The donations kept, and those on the takes from before they were kept.
+    final cheers = {for (final c in cheerLog) _cheerKey(c): c};
     var cheersOnTakes = 0;
     for (final e in await loadSingHistory(library)) {
       final t = e.take;
-      cheersOnTakes += (await TakeCheer.load(t.dir)).items.length;
+      final onTake = await TakeCheer.load(t.dir);
+      cheersOnTakes += onTake.items.length;
+      for (final (d, _) in onTake.items) {
+        final c = _cheerFact(d);
+        cheers.putIfAbsent(_cheerKey(c), () => c);
+      }
       final score = await ScoringBridge.load(t.scoreJson);
+      final cheer = score?.raw['cheer'];
       final counts = (score?.raw['rhythm'] is Map ? ((score!.raw['rhythm'] as Map)['counts'] as Map?) : null) ?? const {};
       int n(String k) => (counts[k] as num?)?.toInt() ?? 0;
       takes.add(TakeFact(
@@ -779,6 +867,8 @@ class AchievementService extends ChangeNotifier {
         pitchShift: await _pitchShift(t.infoJson),
         songSeconds: e.song.durationSec,
         battle: _battleFact(await BattleRecord.load(t.dir)),
+        baseTotal: cheer is Map && cheer['base_total'] is num ? (cheer['base_total'] as num).toDouble() : null,
+        baseRank: cheer is Map && cheer['base_rank'] != null ? '${cheer['base_rank']}' : null,
       ));
     }
     var lyricsSongs = 0, customLyricsSongs = 0, ownBackingSongs = 0;
@@ -826,8 +916,14 @@ class AchievementService extends ChangeNotifier {
       // The count, or the donations on the takes when more (credited before
       // the count was kept).
       cheers: math.max(counts['cheers'] ?? 0, cheersOnTakes),
+      cheerLog: cheers.values.toList(),
     );
   }
+
+  static CheerFact _cheerFact(Donation d) => (at: d.receivedAt.toLocal(), amount: d.amount, source: d.source, converted: d.original != null);
+
+  /// The same donation, from the log or a take's cheer.json.
+  static String _cheerKey(CheerFact c) => '${c.source}|${c.amount}|${c.at.toUtc().millisecondsSinceEpoch}';
 
   static ({String rival, double total})? _battleFact(BattleRecord? b) {
     if (b == null) return null;

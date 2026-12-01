@@ -1,4 +1,4 @@
-// 直播工具 (was 演唱紀錄): 觀眾加油 at the top, then what you sang and how
+// 直播工具 (was 演唱紀錄): 觀眾應援 at the top, then what you sang and how
 // it scored, newest first, grouped by day.
 import 'dart:io';
 
@@ -189,15 +189,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: BrandedTitle(tr('history.title')),
         bottom: const PreferredSize(preferredSize: Size.fromHeight(CheerBar.height), child: CheerBar()),
         actions: [
-          // 觀眾加油: the payment services' 贊助成功動畫網址.
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton.tonalIcon(
-              onPressed: () => showCheerSetupDialog(context),
-              icon: const Icon(Icons.volunteer_activism),
-              label: Text(tr('cheer.setupTitle')),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: FilledButton.tonalIcon(
@@ -467,7 +458,7 @@ class _HistoryRowState extends State<_HistoryRow> {
                       ),
                       const SizedBox(width: 12),
                       CheerBadge(take: t, trailingGap: 8),
-                      // Counts up when 觀眾加油 adds points while shown.
+                      // Counts up when 觀眾應援 adds points while shown.
                       LiveScore(
                         value: t.total!,
                         builder: (context, v) {

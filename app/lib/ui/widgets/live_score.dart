@@ -1,5 +1,5 @@
 // A score on screen that follows its take: when the total changes while it
-// is shown (觀眾加油 adding points, a Tuning Wand), it counts up (or down)
+// is shown (觀眾應援 adding points, a Tuning Wand), it counts up (or down)
 // from the number shown to the new one instead of jumping. The first value
 // is shown as it is.
 import 'package:flutter/material.dart';
@@ -13,7 +13,7 @@ const kLiveScoreDuration = Duration(milliseconds: 1600);
 /// is [rank]): the stored rank once there, the rank of the number on the way.
 String? liveRank(double shown, double total, String? rank) => (shown - total).abs() < 0.005 ? rank : rankForTotal(shown);
 
-/// While on (a 觀眾加油 celebration covers the screen, or is about to),
+/// While on (a 觀眾應援 celebration covers the screen, or is about to),
 /// changed scores wait, and count up once it is gone, where they can be
 /// seen.
 abstract final class LiveScoreHold {

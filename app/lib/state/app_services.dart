@@ -13,6 +13,7 @@ import '../services/achievements.dart';
 import '../services/items.dart';
 import '../services/backing_import.dart';
 import '../services/cheer.dart';
+import '../services/fx_rates.dart';
 import '../services/identity.dart';
 import '../services/ai_keys.dart';
 import '../services/app_log.dart';
@@ -23,6 +24,7 @@ import '../services/prep_pipeline.dart';
 import '../services/replay_library.dart';
 import '../services/settings.dart';
 import '../services/sing_history.dart';
+import '../services/setlist_overlay.dart';
 import '../services/streaming_apps.dart';
 import '../services/sidecars.dart';
 import '../services/song_library.dart';
@@ -70,12 +72,16 @@ class AppServices {
   /// The player's UUID and the devices it has been used on (identity.json).
   late final IdentityService identity = IdentityService(dataRoot: paths.root);
 
+  /// The OBS setlist as an animated web page (Browser Source), on this
+  /// computer only.
+  late final SetlistOverlayServer setlistOverlay = SetlistOverlayServer(library: library, settings: settings)..start();
+
   /// 直播模式: masks private details while a streaming app is running.
   late final StreamingWatch streaming = StreamingWatch()..start();
 
-  /// 觀眾加油: viewers' donations add points to the last song sung.
-  late final CheerService cheer = CheerService(library: library, settings: settings, onCheer: (c) {
-    unawaited(achievements.recordCheer());
+  /// 觀眾應援: viewers' donations add points to the last song sung.
+  late final CheerService cheer = CheerService(library: library, settings: settings, fx: FxRates(paths.root), onCheer: (c) {
+    unawaited(achievements.recordCheer(c.donation));
     unawaited(items.addBonus(c.itemPoints));
   });
 
@@ -95,6 +101,7 @@ class AppServices {
     setlistLog.stop();
     cheer.dispose();
     streaming.dispose();
+    setlistOverlay.dispose();
     items.dispose();
     achievements.dispose();
     pipeline.dispose();

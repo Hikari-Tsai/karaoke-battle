@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:karaoke_battle/scoring/models.dart' show scoreScaleVersion;
 import 'package:karaoke_battle/services/achievements.dart';
 import 'package:karaoke_battle/services/app_paths.dart';
+import 'package:karaoke_battle/services/donation.dart';
 import 'package:karaoke_battle/services/replay_library.dart';
 import 'package:karaoke_battle/services/settings.dart';
 import 'package:karaoke_battle/services/sidecars.dart';
@@ -15,12 +17,14 @@ import 'package:karaoke_battle/ui/profile/achievements_view.dart' show achieveme
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-TakeFact take(String song, String at, double total, {String rank = 'A', String lang = 'zh', double seconds = 200, int perfect = 0, int judged = 0, int misses = 0, double? high, double? low, Map<String, double?> subs = const {}, ({String rival, double total})? battle}) {
+TakeFact take(String song, String at, double total, {String rank = 'A', String lang = 'zh', double seconds = 200, int perfect = 0, int judged = 0, int misses = 0, double? high, double? low, Map<String, double?> subs = const {}, ({String rival, double total})? battle, double? base, String? baseRank}) {
   final t = DateTime.parse(at);
-  return TakeFact(songId: song, language: lang, startedAt: t, createdAt: t, seconds: seconds, total: total, rank: rank, perfect: perfect, judged: judged, misses: misses, highPitch: high, lowPitch: low, subScores: subs, battle: battle);
+  return TakeFact(songId: song, language: lang, startedAt: t, createdAt: t, seconds: seconds, total: total, rank: rank, perfect: perfect, judged: judged, misses: misses, highPitch: high, lowPitch: low, subScores: subs, battle: battle, baseTotal: base, baseRank: baseRank);
 }
 
 int level(String id, AchievementFacts f) => achievementLevels(f)[id]!;
+
+CheerFact cheer(String at, int amount, {String source = 'ecpay', bool converted = false}) => (at: DateTime.parse(at), amount: amount, source: source, converted: converted);
 
 void main() {
   tearDown(() => I18n.notifier.value = 'zh');
@@ -43,7 +47,7 @@ void main() {
 
   test('notes on how a rule is judged: in all three languages, where needed', () {
     AchievementDef d(String id) => achievements.firstWhere((a) => a.id == id);
-    for (final id in ['streak', 'decades', 'genres', 'firstLive', 'liveSongs', 'liveDays', 'firstD', 'rankSSS', 'fullPitch', 'highNote', 'lowNote', 'challenger', 'battleWins', 'closeCall']) {
+    for (final id in ['streak', 'decades', 'genres', 'firstLive', 'liveSongs', 'liveDays', 'firstD', 'rankSSS', 'fullPitch', 'highNote', 'lowNote', 'challenger', 'battleWins', 'closeCall', 'cheers', 'cheerAmount', 'cheerSss', 'cheerBest', 'cheer520']) {
       expect(achievementNote(d(id)), isNotNull, reason: id);
     }
     expect(achievementNote(d('firstSong')), isNull, reason: 'its description says it all');
@@ -280,7 +284,7 @@ void main() {
     expect(pts('shareCard'), 20);
     expect(pts('nightOwl'), lessThan(pts('rankSSS')), reason: 'a time of day is not an SSS');
     final secrets = achievements.where((a) => a.category == AchievementCategory.secret).fold<int>(0, (s, a) => s + a.pointsOf(1));
-    expect(secrets, 850, reason: 'the secrets are worth double, and a 100 is worth 100 (all doubled)');
+    expect(secrets, 900, reason: 'the secrets are worth double, and a 100 is worth 100 (all doubled)');
     expect(pts('graduate'), lessThan(pts('takes', 3)));
     final basics = achievements.where((a) => a.category == AchievementCategory.basics).fold<int>(0, (s, a) => s + a.pointsOf(1));
     expect(basics, 220, reason: '17 tasks of 10 and graduating');
@@ -409,6 +413,33 @@ void main() {
       expect((saved['counts'] as Map)['shares'], 3);
     });
 
+    test('viewer cheers are kept with their amount, saved, and the takes\' ones are not counted twice', () async {
+      final library = svc.library;
+      final song = await library.create(title: 'S', sourceType: SourceType.file);
+      final d = Directory(p.join(library.files(song).takesDir, '2026-11-28T20_00_00'))..createSync(recursive: true);
+      File(p.join(d.path, 'score.json')).writeAsStringSync(jsonEncode({'total': 96.0, 'rank': 'SSS', 'scale': scoreScaleVersion, 'cheer': {'points': 3, 'base_total': 93.0, 'base_rank': 'SS'}}));
+      final big = Donation(source: 'ecpay', name: 'a', amount: 520, message: '', receivedAt: DateTime.utc(2026, 11, 28, 12, 1));
+      File(p.join(d.path, 'cheer.json')).writeAsStringSync(jsonEncode({
+        'donations': [
+          {...big.toJson(), 'points': 3},
+        ],
+      }));
+      await svc.start();
+      await svc.recordCheer(big);
+      await svc.recordCheer(Donation(source: 'youtube', name: 'b', amount: 600, message: '', receivedAt: DateTime.utc(2026, 11, 28, 12, 2), original: 'US\$20.00'));
+      final facts = await svc.collectFacts();
+      expect(facts.cheerLog.length, 2, reason: 'the one on the take is the one kept');
+      expect(svc.values['cheerAmount'], 1120);
+      expect(svc.values['cheerSss'], 1, reason: 'the take\'s score as sung, from score.json');
+      for (final id in ['cheer520', 'superChat', 'cheerPlatforms', 'bigCheer']) {
+        expect(svc.tierOf(achievements.firstWhere((a) => a.id == id)), 1, reason: id);
+      }
+      svc.dispose();
+      svc = AchievementService(library: library, replays: svc.replays, settings: svc.settings, dataRoot: tmp.path, cacheDir: p.join(tmp.path, 'cache'));
+      await svc.start();
+      expect([for (final c in svc.cheerLog) '${c.source} ${c.amount} ${c.converted}'], ['ecpay 520 false', 'youtube 600 true'], reason: 'saved');
+    });
+
     test('an action is recorded once and unlocks its achievement, saved to the data folder', () async {
       await svc.start();
       final batches = <List<AchievementUnlock>>[];
@@ -450,5 +481,45 @@ void main() {
     expect(level('cheers', const AchievementFacts(cheers: 10)), 1);
     expect(level('cheers', const AchievementFacts(cheers: 50)), 2);
     expect(level('cheers', const AchievementFacts(cheers: 200)), 3);
+    expect(level('cheers', AchievementFacts(cheers: 3, cheerLog: [for (var i = 0; i < 10; i++) cheer('2026-11-28T20:00:00', 100)])), 1, reason: 'or the donations kept, when more');
+  });
+
+  test('viewer cheers: amount, a big one, a busy day, Super Chats, services, and 520', () {
+    AchievementFacts f(List<CheerFact> log) => AchievementFacts(cheerLog: log);
+    expect(level('cheerAmount', f([cheer('2026-11-28T20:00:00', 600), cheer('2026-11-29T20:00:00', 399)])), 0);
+    expect(level('cheerAmount', f([cheer('2026-11-28T20:00:00', 600), cheer('2026-11-29T20:00:00', 400)])), 1, reason: 'NT\$1,000 all told, any days');
+    expect(level('cheerAmount', f([cheer('2026-11-28T20:00:00', 50000)])), 3);
+    expect(level('bigCheer', f([cheer('2026-11-28T20:00:00', 300), cheer('2026-11-28T20:01:00', 300)])), 0, reason: 'one donation, not a sum');
+    expect(level('bigCheer', f([cheer('2026-11-28T20:00:00', 1000)])), 2);
+    // A day runs from 5 a.m.: 04:30 belongs to the day before.
+    final night = [for (var i = 0; i < 4; i++) cheer('2026-11-28T23:0$i:00', 100), cheer('2026-11-29T04:30:00', 100)];
+    expect(level('cheerDay', f(night)), 1);
+    expect(level('cheerDay', f([...night.take(4), cheer('2026-11-29T05:30:00', 100)])), 0);
+    expect(level('superChat', f([cheer('2026-11-28T20:00:00', 100)])), 0);
+    expect(level('superChat', f([cheer('2026-11-28T20:00:00', 33, source: 'youtube', converted: true)])), 1);
+    expect(level('cheerPlatforms', f([cheer('2026-11-28T20:00:00', 100), cheer('2026-11-29T20:00:00', 100, source: 'opay')])), 0, reason: 'two days');
+    expect(level('cheerPlatforms', f([cheer('2026-11-28T20:00:00', 100), cheer('2026-11-28T21:00:00', 100, source: 'youtube')])), 1);
+    expect(level('cheer520', f([cheer('2026-11-28T20:00:00', 520)])), 1);
+    expect(level('cheer520', f([cheer('2026-11-28T20:00:00', 520, source: 'youtube', converted: true)])), 0, reason: 'a currency that happens to convert to 520');
+    expect(achievements.firstWhere((a) => a.id == 'cheer520').hidden, isTrue);
+  });
+
+  test('viewer cheers that lift a take to SSS, or above its song\'s best', () {
+    AchievementFacts f(List<TakeFact> t) => AchievementFacts(takes: t);
+    expect(level('cheerSss', f([take('s', '2026-11-28T20:00:00', 96, rank: 'SSS')])), 0, reason: 'sung SSS, no cheer');
+    expect(level('cheerSss', f([take('s', '2026-11-28T20:00:00', 96, rank: 'SSS', base: 95.5, baseRank: 'SSS')])), 0, reason: 'already SSS as sung');
+    expect(level('cheerSss', f([take('s', '2026-11-28T20:00:00', 96, rank: 'SSS', base: 93, baseRank: 'SS')])), 1);
+    final first = take('s', '2026-11-28T20:00:00', 90);
+    expect(level('cheerBest', f([take('s', '2026-11-28T19:00:00', 92, base: 85)])), 0, reason: 'the song\'s first take');
+    expect(level('cheerBest', f([first, take('s', '2026-11-28T20:10:00', 91, base: 89)])), 1);
+    expect(level('cheerBest', f([first, take('s', '2026-11-28T20:10:00', 93, base: 91)])), 0, reason: 'a best as sung');
+    expect(level('cheerBest', f([first, take('s', '2026-11-28T20:10:00', 89, base: 85)])), 0, reason: 'still below the best');
+  });
+
+  test('numbers over a thousand are grouped', () {
+    final a = achievements.firstWhere((a) => a.id == 'cheerAmount');
+    expect([for (final t in a.thresholds) achievementNumber(a, t)], ['1,000', '10,000', '50,000']);
+    expect(achievementNumber(achievements.firstWhere((a) => a.id == 'hours'), 1.5), '1.5');
+    expect(achievementNumber(a, 999), '999');
   });
 }

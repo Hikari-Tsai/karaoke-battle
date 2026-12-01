@@ -148,13 +148,13 @@ void main() {
         'data': {
           'settings': {'BgColor': '#00FF00'},
           'lstDonate': [
-            {'donateid': 'D1', 'name': '小明', 'amount': 300, 'msg': '加油'},
+            {'donateid': 'D1', 'name': '小明', 'amount': 300, 'msg': '應援'},
             {'donateid': 'D2', 'name': '小華', 'amount': '150.0000', 'msg': null},
             {'donateid': 'D3', 'name': 'x', 'amount': 'n/a'},
           ],
         },
       }, now: at);
-      expect([for (final d in ds) '${d.source} ${d.id} ${d.name} ${d.amount} ${d.message}'], ['opay D1 小明 300 加油', 'opay D2 小華 150 ']);
+      expect([for (final d in ds) '${d.source} ${d.id} ${d.name} ${d.amount} ${d.message}'], ['opay D1 小明 300 應援', 'opay D2 小華 150 ']);
       expect(donationsFromNotify(null), isEmpty);
     });
   });
@@ -312,6 +312,30 @@ void main() {
       expect(got, [c]);
     });
 
+    test('a YouTube stream that ends is let go; with nothing else set up, cheers go off', () async {
+      final cheer = CheerService(library: library, settings: settings);
+      addTearDown(cheer.dispose);
+      final notices = <String>[];
+      cheer.notices.listen(notices.add);
+      await settings.setAlertUrlOf('youtube', 'https://youtu.be/asjxAxhjr1g');
+      await settings.setAlertUrlOf('ecpay', 'https://payment-stage.ecpay.com.tw/Broadcaster/AlertBox/$_id');
+      await settings.setCheerEnabled(false);
+      expect(cheer.providers, ['ecpay', 'youtube']);
+      await cheer.youtubeEnded('ended');
+      expect(settings.alertUrlOf('youtube'), '');
+      expect(cheer.providers, ['ecpay']);
+      await settings.setCheerEnabled(true);
+      await settings.setAlertUrlOf('ecpay', '');
+      await settings.setAlertUrlOf('youtube', 'https://youtu.be/asjxAxhjr1g');
+      await settings.setCheerEnabled(false); // (no network in tests)
+      await settings.setCheerEnabled(true);
+      await cheer.youtubeEnded('ended');
+      expect(settings.cheerEnabled, isFalse, reason: 'nothing else set up');
+      await Future<void>.delayed(Duration.zero);
+      expect(notices, ['cheer.ytEnded', 'cheer.ytEnded']);
+      await settings.setCheerEnabled(false);
+    });
+
     test('uses the rate in the settings at the time', () async {
       final a = await library.create(title: 'A', sourceType: SourceType.file);
       take(a, '2026-11-27T20:00:00', 80);
@@ -351,5 +375,26 @@ void main() {
       await settings.setCheerEnabled(false);
       expect(cheer.enabled, isFalse);
     });
+  });
+
+  test('YouTube: the kept channel counts; any in 開發模式 with the check skipped', () async {
+    final tmp = await Directory.systemTemp.createTemp('cheer_yt');
+    addTearDown(() => tmp.delete(recursive: true));
+    SharedPreferences.setMockInitialValues({});
+    final settings = await AppSettings.load();
+    final cheer = CheerService(library: SongLibrary(AppPaths.forTest(tmp.path)), settings: settings);
+    addTearDown(cheer.dispose);
+    await settings.setDevMode(false);
+    expect(cheer.youtubeTrusted('UCmine'), isFalse);
+    await settings.setYoutubeChannel('UCmine', 'Me');
+    expect(cheer.youtubeTrusted('UCmine'), isTrue);
+    expect(cheer.youtubeTrusted('UCsomeoneelse'), isFalse);
+    await settings.setYoutubeSkipVerify(true);
+    expect(cheer.youtubeTrusted('UCsomeoneelse'), isFalse, reason: 'the skip needs 開發模式');
+    await settings.setDevMode(true);
+    expect(cheer.youtubeTrusted('UCsomeoneelse'), isTrue);
+    await settings.setYoutubeChannel('', '');
+    await settings.setYoutubeSkipVerify(false);
+    expect(cheer.youtubeTrusted(''), isFalse);
   });
 }

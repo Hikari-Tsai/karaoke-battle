@@ -95,7 +95,7 @@ void main() {
     expect(find.textContaining('(macOS 27.2.1)'), findsOneWidget, reason: 'the device with its OS version');
     expect(find.text('這台'), findsOneWidget);
     expect(find.text('麥克風常客'), findsOneWidget);
-    expect(find.text('???'), findsNWidgets(8), reason: 'the secret ones, until found');
+    expect(find.text('???'), findsNWidgets(9), reason: 'the secret ones, until found');
     // A tiered goal is a deck of cards: a tier's dot shuffles its card to the
     // top, and again brings back the next tier to reach.
     Future<void> settle() async {
@@ -103,16 +103,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
     }
-    expect(find.text('0 / 500'), findsNothing);
+    final takesCard = find.ancestor(of: find.text('麥克風常客'), matching: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_AchievementTile'));
+    Finder inCard(String text) => find.descendant(of: takesCard, matching: find.text(text));
+    expect(inCard('0 / 500'), findsNothing);
     await tester.tap(find.byTooltip('金 · 完成 500 次有評分的演唱'));
     await settle();
-    expect(find.text('0 / 500'), findsOneWidget, reason: 'the gold of 500 takes');
+    expect(inCard('0 / 500'), findsOneWidget, reason: 'the gold of 500 takes');
     expect(find.text('+100'), findsWidgets);
     await tester.tap(find.byTooltip('金 · 完成 500 次有評分的演唱'));
     await settle();
-    expect(find.text('0 / 500'), findsNothing, reason: 'back to the next tier to reach');
-    final takesCard = find.ancestor(of: find.text('麥克風常客'), matching: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_AchievementTile'));
-    Finder inCard(String text) => find.descendant(of: takesCard, matching: find.text(text));
+    expect(inCard('0 / 500'), findsNothing, reason: 'back to the next tier to reach');
     expect(inCard('0 / 10'), findsOneWidget);
     // Dragging the top card off sends it to the back: the silver comes up.
     await tester.drag(inCard('0 / 10'), const Offset(160, 0));
@@ -141,10 +141,10 @@ void main() {
     // Debug builds with 開發模式 on show what the secrets ask for.
     await settings.setDevMode(true);
     await tester.pump();
-    expect(find.byType(InfoTip).evaluate().length, tips + 8, reason: 'the eight secrets\' notes show too');
+    expect(find.byType(InfoTip).evaluate().length, tips + 9, reason: 'the nine secrets\' notes show too');
     expect(find.text('???'), findsNothing);
     expect(find.text('夜貓子'), findsOneWidget);
-    expect(find.text('開發模式'), findsNWidgets(8), reason: 'marked as seen only in 開發模式');
+    expect(find.text('開發模式'), findsNWidgets(9), reason: 'marked as seen only in 開發模式');
     // 開發模式 sets the points and items: from the button, or a double click.
     expect(find.text('設定點數和道具'), findsOneWidget);
     await tester.tap(find.text('設定點數和道具'));

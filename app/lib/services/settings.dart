@@ -205,6 +205,11 @@ class AppSettings extends ChangeNotifier {
 
   /// Setlists (copied text and the setlist log) show each song's score.
   bool get setlistScores => _get('setlist_scores', true);
+
+  /// The OBS setlist page's options as picked in the OBS歌單 dialog (the
+  /// URL's query, e.g. "max=8&theme=dark"); kept so the URL stays the same.
+  String get setlistPageQuery => _prefs.getString('setlist_page_query') ?? '';
+  Future<void> setSetlistPageQuery(String v) => _set('setlist_page_query', v);
   Future<void> setSetlistScores(bool v) => _set('setlist_scores', v);
 
   /// Results: the rolling-score ticks and the new-record cheer.
@@ -319,7 +324,7 @@ class AppSettings extends ChangeNotifier {
   String get battlePart => switch (_prefs.getString('battle_part')) { 'b' => 'b', 'whole' => 'whole', _ => 'a' };
   Future<void> setBattlePart(String v) => _set('battle_part', v == 'b' || v == 'whole' ? v : 'a');
 
-  /// 直播工具 › 觀眾加油: viewers' donations add points to the last song sung.
+  /// 直播工具 › 觀眾應援: viewers' donations add points to the last song sung.
   bool get cheerEnabled => _get('cheer_enabled', false);
   Future<void> setCheerEnabled(bool v) => _set('cheer_enabled', v);
 
@@ -332,9 +337,28 @@ class AppSettings extends ChangeNotifier {
   String get opayAlertUrl => _prefs.getString('opay_alert_url') ?? '';
   Future<void> setOpayAlertUrl(String v) => _set('opay_alert_url', v.trim());
 
-  /// The 贊助成功動畫網址 of 'ecpay' or 'opay'.
-  String alertUrlOf(String provider) => provider == 'opay' ? opayAlertUrl : ecpayAlertUrl;
-  Future<void> setAlertUrlOf(String provider, String v) => provider == 'opay' ? setOpayAlertUrl(v) : setEcpayAlertUrl(v);
+  /// The YouTube live video whose Super Chats count ('' = none): cleared
+  /// when its chat ends, as each stream has a new one.
+  String get youtubeLiveUrl => _prefs.getString('youtube_live_url') ?? '';
+  Future<void> setYoutubeLiveUrl(String v) => _set('youtube_live_url', v.trim());
+
+  /// The YouTube channel proven to be the streamer's (its owner typed the
+  /// app's code in its live chat): its streams count without asking again.
+  String get youtubeChannelId => _prefs.getString('youtube_channel_id') ?? '';
+  String get youtubeChannelName => _prefs.getString('youtube_channel_name') ?? '';
+  Future<void> setYoutubeChannel(String id, String name) async {
+    await _prefs.setString('youtube_channel_name', name);
+    await _set('youtube_channel_id', id);
+  }
+
+  /// 開發模式: any stream's Super Chats count, without the channel check
+  /// (to test on someone else's stream). Only with dev features on.
+  bool get youtubeSkipVerify => _prefs.getBool('youtube_skip_verify') ?? false;
+  Future<void> setYoutubeSkipVerify(bool v) => _set('youtube_skip_verify', v);
+
+  /// The 贊助成功動畫網址 of 'ecpay' or 'opay', or the live video of 'youtube'.
+  String alertUrlOf(String provider) => switch (provider) { 'opay' => opayAlertUrl, 'youtube' => youtubeLiveUrl, _ => ecpayAlertUrl };
+  Future<void> setAlertUrlOf(String provider, String v) => switch (provider) { 'opay' => setOpayAlertUrl(v), 'youtube' => setYoutubeLiveUrl(v), _ => setEcpayAlertUrl(v) };
 
   /// Donations already counted, by service and id (the last 300).
   List<String> get cheerSeenIds => _prefs.getStringList('cheer_seen_ids') ?? const [];

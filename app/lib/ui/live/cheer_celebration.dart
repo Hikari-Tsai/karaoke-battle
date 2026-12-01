@@ -1,4 +1,4 @@
-// 觀眾加油, full screen: when a viewer's donation comes in, the screen dims, a
+// 觀眾應援, full screen: when a viewer's donation comes in, the screen dims, a
 // heart pops in with a burst, who gave how much (and their message) comes
 // in, and the song's score counts up from what it was to what it is now,
 // its rank changing on the way. A click, Esc, Enter or Space closes it, and
@@ -12,7 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../scoring/models.dart' show rankForTotal;
 import '../../services/cheer.dart';
-import '../../services/ecpay_alert.dart' show Donation;
+import '../../services/ecpay_alert.dart' show AlertStatus, Donation;
 import '../../services/settings.dart';
 import '../../state/i18n.dart';
 import '../profile/achievement_celebration.dart' show CelebrationBurstPainter;
@@ -20,7 +20,7 @@ import '../results/score_reveal.dart' show ResultSfx;
 import '../widgets/achievement_events.dart' show AchievementHold;
 import '../widgets/live_score.dart' show LiveScoreHold;
 import '../widgets/rank.dart';
-import 'cheer_widgets.dart' show cheerPointsText;
+import 'cheer_widgets.dart' show cheerPointsText, showYoutubeCheckDialog;
 
 const _pink = Color(0xFFFF4F8B);
 
@@ -210,6 +210,11 @@ class _CheerCelebrationState extends State<CheerCelebration> with TickerProvider
               textAlign: TextAlign.center, style: theme.textTheme.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
           dy: 30,
         ),
+        // A Super Chat in another currency: what was paid, as YouTube shows it.
+        if (d.original != null) ...[
+          const SizedBox(height: 4),
+          _rise(t, 0.6, Text(tr('cheer.original', {'orig': d.original}), textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white70))),
+        ],
         if (d.message.isNotEmpty) ...[
           const SizedBox(height: 10),
           _rise(
@@ -334,6 +339,7 @@ class CheerPopups extends StatefulWidget {
 
 class _CheerPopupsState extends State<CheerPopups> {
   StreamSubscription<CheerCredit>? _sub;
+  StreamSubscription<String>? _notices;
   final _pending = <CheerCredit>[];
   bool _showing = false;
 
@@ -341,15 +347,40 @@ class _CheerPopupsState extends State<CheerPopups> {
   void initState() {
     super.initState();
     _sub = context.read<CheerService>().credits.listen(_onCredit);
+    // Things to tell about YouTube (the stream ended, it is waiting for the
+    // stream or the channel check): said briefly.
+    _notices = context.read<CheerService>().notices.listen((key) {
+      if (!mounted) return;
+      // A YouTube stream whose channel needs checking: its dialog, unless
+      // something else is open (singing): then said briefly.
+      if (key == kYoutubeCheckNotice && _showCheck()) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr(key)), duration: const Duration(seconds: 8)));
+    });
+    // Already waiting for the check when the app opened (before this was up).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && context.read<CheerService>().statusOf('youtube') == AlertStatus.unverified) _showCheck();
+    });
     AchievementHold.notifier.addListener(_onHold);
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _notices?.cancel();
     AchievementHold.notifier.removeListener(_onHold);
     LiveScoreHold.notifier.value = false;
     super.dispose();
+  }
+
+  /// The YouTube channel check's dialog, unless something else is open
+  /// (singing) or it already is. Whether it was shown.
+  bool _checkOpen = false;
+  bool _showCheck() {
+    if (_checkOpen) return true;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    _checkOpen = true;
+    showYoutubeCheckDialog(context).whenComplete(() => _checkOpen = false);
+    return true;
   }
 
   void _onCredit(CheerCredit c) {

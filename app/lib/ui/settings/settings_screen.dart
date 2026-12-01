@@ -729,7 +729,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
-          // ---- 直播工具：觀眾加油 (donations add points to the last song) --------------------
+          // ---- 直播工具：觀眾應援 (donations add points to the last song) --------------------
           _Section(
             title: tr('cheer.settings'),
             children: const [CheerSettings()],

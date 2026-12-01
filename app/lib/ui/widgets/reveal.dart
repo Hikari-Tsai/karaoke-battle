@@ -144,7 +144,7 @@ class CountUp extends StatelessWidget {
         curve: Curves.easeOutCubic,
         // First a count up from 0; after that a new value runs from the one
         // shown (points spent count down from where they were).
-        // (Held, like every score, while a 觀眾加油 celebration covers it.)
+        // (Held, like every score, while a 觀眾應援 celebration covers it.)
         builder: (context, t, _) => LiveScore(
           value: value,
           duration: const Duration(milliseconds: 900),

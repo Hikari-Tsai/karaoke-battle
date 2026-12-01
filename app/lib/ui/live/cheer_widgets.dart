@@ -1,10 +1,10 @@
-// 直播工具 › 觀眾加油: the on/off bar at the top of the page, the dialog that
+// 直播工具 › 觀眾應援: the on/off bar at the top of the page, the dialog that
 // sets up the payment services (綠界, 歐付寶), the cheer badge on a take and
 // the settings.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,6 +13,7 @@ import '../../services/dev_mode.dart';
 import '../../services/ecpay_alert.dart';
 import '../../services/opay_alert.dart';
 import '../../services/settings.dart';
+import '../../services/youtube_chat.dart' show checkYoutubeChat;
 import '../../services/song_library.dart';
 import '../../state/i18n.dart';
 import '../../state/stream_privacy.dart';
@@ -28,12 +29,19 @@ String _providerName(String p) => tr('cheer.provider.$p');
 String _providerNames(CheerService cheer) => cheer.providers.map(_providerName).join('、');
 
 /// An example of [provider]'s alert URL, for hints.
-String _example(String provider) => provider == 'opay' ? 'https://payment.opay.tw/Broadcaster/AlertBox/…' : 'https://payment.ecpay.com.tw/Broadcaster/AlertBox/…';
+String _example(String provider) => switch (provider) {
+      'opay' => 'https://payment.opay.tw/Broadcaster/AlertBox/…',
+      'youtube' => 'https://www.youtube.com/watch?v=…',
+      _ => 'https://payment.ecpay.com.tw/Broadcaster/AlertBox/…',
+    };
+
+/// The field's name: a service's 贊助成功動畫網址, or YouTube's live video.
+String _urlLabel(String p) => p == 'youtube' ? tr('cheer.urlOf.youtube') : tr('cheer.urlOf', {'provider': _providerName(p)});
 
 /// The test 贊助成功動畫網址 filled in in 開發模式, per service ('' = none).
-String _devTestUrl(String provider) => provider == 'opay' ? kOpayStageTestAlertUrl : kEcpayStageTestAlertUrl;
+String _devTestUrl(String provider) => switch (provider) { 'opay' => kOpayStageTestAlertUrl, 'ecpay' => kEcpayStageTestAlertUrl, _ => '' };
 
-/// Turns 觀眾加油 on or off; with no payment service set up, asks for one
+/// Turns 觀眾應援 on or off; with no payment service set up, asks for one
 /// first. Returns whether it is on afterwards.
 Future<bool> toggleCheer(BuildContext context, bool on) async {
   final settings = context.read<AppSettings>();
@@ -68,16 +76,32 @@ class CheerBar extends StatelessWidget {
         AlertStatus.off => (tr('cheer.status.off'), cs.onSurfaceVariant),
         AlertStatus.connecting => (tr('cheer.status.connecting'), cs.tertiary),
         AlertStatus.connected => (tr('cheer.status.connected'), Colors.green),
+        AlertStatus.waiting => (tr('cheer.status.waiting'), Colors.amber),
+        AlertStatus.unverified => (tr('cheer.status.unverified'), Colors.amber),
         AlertStatus.error => (tr('cheer.status.error'), cs.error),
       };
+      final chip = Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.circle, size: 10, color: color),
+        const SizedBox(width: 5),
+        Text(cheer.providers.length > 1 ? '${_providerName(p)} $text' : text, style: theme.textTheme.labelLarge?.copyWith(color: color)),
+      ]);
+      // YouTube waiting for the channel check: opens it.
+      if (cheer.statusOf(p) == AlertStatus.unverified) {
+        return Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Tooltip(
+            message: tr('cheer.ytCheckTip'),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => showYoutubeCheckDialog(context),
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Row(mainAxisSize: MainAxisSize.min, children: [chip, const SizedBox(width: 4), Icon(Icons.verified_user_outlined, size: 16, color: color)])),
+            ),
+          ),
+        );
+      }
       return Tooltip(
         message: cheer.lastErrorOf(p) ?? '',
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.circle, size: 10, color: color),
-          const SizedBox(width: 5),
-          Text(cheer.providers.length > 1 ? '${_providerName(p)} $text' : text, style: theme.textTheme.labelLarge?.copyWith(color: color)),
-          const SizedBox(width: 12),
-        ]),
+        child: Padding(padding: const EdgeInsets.only(right: 12), child: chip),
       );
     }
 
@@ -115,8 +139,13 @@ class CheerBar extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
         ),
-        // (Set up with 設定觀眾加油 at the top right of the page.)
         if (dev) _DevTools(cheer: cheer),
+        // 設定觀眾應援: the services' URLs.
+        IconButton(
+          tooltip: tr('cheer.setupTitle'),
+          onPressed: () => showCheerSetupDialog(context),
+          icon: const Icon(Icons.settings_outlined),
+        ),
       ]),
     );
   }
@@ -162,7 +191,7 @@ class _DevTools extends StatelessWidget {
 }
 
 /// Sets up the services' 贊助成功動畫網址 (綠界 and 歐付寶, either or both).
-/// With [turnOn], saving also turns 觀眾加油 on. In 開發模式 an empty field
+/// With [turnOn], saving also turns 觀眾應援 on. In 開發模式 an empty field
 /// starts with that service's test URL. Returns whether something was saved.
 Future<bool> showCheerSetupDialog(BuildContext context, {bool turnOn = false}) async {
   final saved = await showDialog<bool>(context: context, builder: (_) => _CheerSetupDialog(turnOn: turnOn));
@@ -223,10 +252,13 @@ class _CheerSetupDialogState extends State<_CheerSetupDialog> {
     });
     (String, bool) result;
     try {
-      if (p == 'opay') {
-        await fetchOpayPage(box);
-      } else {
-        await fetchAlertPage(box);
+      switch (p) {
+        case 'opay':
+          await fetchOpayPage(box);
+        case 'youtube':
+          await checkYoutubeChat(box);
+        default:
+          await fetchAlertPage(box);
       }
       result = (tr('cheer.testOk', {'provider': _providerName(p)}), true);
     } catch (e) {
@@ -253,7 +285,8 @@ class _CheerSetupDialogState extends State<_CheerSetupDialog> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final name = _providerName(p);
-    final other = _providerName(p == 'opay' ? 'ecpay' : 'opay');
+    // The service the pasted URL belongs to, when it is another one.
+    final other = _providerName(AlertBox.parse(_url[p]!.text)?.provider ?? (p == 'opay' ? 'ecpay' : 'opay'));
     final result = _testResult[p];
     final testing = _testing.contains(p);
     final saved = context.watch<AppSettings>().alertUrlOf(p).isNotEmpty;
@@ -263,15 +296,17 @@ class _CheerSetupDialogState extends State<_CheerSetupDialog> {
       TextField(
         controller: _url[p],
         autofocus: first,
-        obscureText: live,
+        // (A YouTube video is public: no need to hide it.)
+        obscureText: live && p != 'youtube',
         decoration: InputDecoration(
-          labelText: tr('cheer.urlOf', {'provider': name}),
+          labelText: _urlLabel(p),
           hintText: _example(p),
           border: const OutlineInputBorder(),
           // Says what was pasted instead, a HashKey / HashIV above all.
           errorText: switch (_problem(p)) {
             null || AlertInputProblem.empty => null,
-            final e => tr('cheer.err.${e.name}', {'provider': name, 'other': other, 'example': _example(p)}),
+            // (YouTube's own wording where it has one.)
+            final e => tr(trHas('cheer.err.${e.name}.$p') ? 'cheer.err.${e.name}.$p' : 'cheer.err.${e.name}', {'provider': name, 'other': other, 'example': _example(p)}),
           },
           errorMaxLines: 3,
         ),
@@ -279,6 +314,15 @@ class _CheerSetupDialogState extends State<_CheerSetupDialog> {
       ),
       const SizedBox(height: 6),
       Text(tr('cheer.where.$p'), style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+      if (p == 'youtube') ...[
+        const SizedBox(height: 4),
+        // Members-only streams cannot be read; each stream needs its own URL.
+        Text(tr('cheer.ytNote'), style: theme.textTheme.bodySmall?.copyWith(color: cs.tertiary, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(tr('cheer.fxNote'), style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        const YoutubeChannelLine(),
+      ],
       if (_devFilled.contains(p)) ...[
         const SizedBox(height: 4),
         Text(tr('cheer.devFilled', {'provider': name}), style: theme.textTheme.bodySmall?.copyWith(color: cs.tertiary, fontWeight: FontWeight.w600)),
@@ -291,7 +335,7 @@ class _CheerSetupDialogState extends State<_CheerSetupDialog> {
           label: Text(testing ? tr('cheer.testing') : tr('cheer.test')),
         ),
         const SizedBox(width: 8),
-        // Removes this service's URL now (and turns 觀眾加油 off when none
+        // Removes this service's URL now (and turns 觀眾應援 off when none
         // is left).
         TextButton.icon(
           onPressed: saved || _url[p]!.text.isNotEmpty ? () => _delete(p) : null,
@@ -330,7 +374,7 @@ class _CheerSetupDialogState extends State<_CheerSetupDialog> {
       content: SizedBox(
         width: 580,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (widget.turnOn) ...[Text(tr('cheer.setupBody')), const SizedBox(height: 16)],
+          if (widget.turnOn) ...[Text(tr('cheer.setupBody', {'rate': context.watch<AppSettings>().cheerTwdPerPoint})), const SizedBox(height: 16)],
           for (final (i, p) in kCheerProviders.indexed) ...[
             if (i > 0) const Divider(height: 32),
             _field(context, p, first: i == 0),
@@ -405,7 +449,7 @@ class _CheerBadgeState extends State<CheerBadge> {
   }
 }
 
-/// Settings › 直播工具：觀眾加油: the switch, each service's URL (set up,
+/// Settings › 直播工具：觀眾應援: the switch, each service's URL (set up,
 /// change, remove) and the rate.
 class CheerSettings extends StatelessWidget {
   const CheerSettings({super.key});
@@ -423,11 +467,12 @@ class CheerSettings extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('cheer.urlOf', {'provider': _providerName(p)}), style: theme.textTheme.bodyLarge),
+              Text(_urlLabel(p), style: theme.textTheme.bodyLarge),
               const SizedBox(height: 2),
               box == null
                   ? Text(tr('cheer.notSet'), style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant))
                   : PrivateText(box.alertUrl, selectable: true, style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              if (p == 'youtube') ...[const SizedBox(height: 4), const YoutubeChannelLine()],
             ]),
           ),
           const SizedBox(width: 12),
@@ -532,6 +577,132 @@ class _RateFieldState extends State<_RateField> {
         if (n != null && n >= _min) widget.onChanged(n);
         setState(() {});
       },
+    );
+  }
+}
+
+/// The YouTube channel whose streams count: the one kept (with 解除綁定),
+/// or none yet (the first stream asks for the check). In 開發模式, the
+/// switch that skips the check.
+class YoutubeChannelLine extends StatelessWidget {
+  const YoutubeChannelLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final settings = context.watch<AppSettings>();
+    final kept = settings.youtubeChannelId.isNotEmpty;
+    final small = theme.textTheme.bodySmall;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        Icon(kept ? Icons.verified_user : Icons.shield_outlined, size: 16, color: kept ? Colors.green : cs.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            kept ? tr('cheer.ytChannel', {'name': settings.youtubeChannelName.isEmpty ? settings.youtubeChannelId : settings.youtubeChannelName}) : tr('cheer.ytChannelNone'),
+            style: small?.copyWith(color: kept ? cs.onSurface : cs.onSurfaceVariant),
+          ),
+        ),
+        if (kept)
+          TextButton(
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: cs.error),
+            onPressed: () => settings.setYoutubeChannel('', ''),
+            child: Text(tr('cheer.ytUnbind')),
+          ),
+      ]),
+      if (devFeatures(settings))
+        Row(children: [
+          Icon(Icons.science_outlined, size: 16, color: cs.tertiary),
+          const SizedBox(width: 6),
+          Expanded(child: Text(tr('cheer.ytSkip'), style: small?.copyWith(color: cs.tertiary, fontWeight: FontWeight.w600))),
+          Switch(value: settings.youtubeSkipVerify, onChanged: settings.setYoutubeSkipVerify),
+        ]),
+    ]);
+  }
+}
+
+/// The channel check for the YouTube stream being followed: the code to
+/// type in its live chat with the stream's own channel (or to put in its
+/// title), and the Super Chats waiting for it. Closes itself once passed.
+Future<void> showYoutubeCheckDialog(BuildContext context) => showDialog<void>(context: context, builder: (_) => const _YoutubeCheckDialog());
+
+class _YoutubeCheckDialog extends StatefulWidget {
+  const _YoutubeCheckDialog();
+
+  @override
+  State<_YoutubeCheckDialog> createState() => _YoutubeCheckDialogState();
+}
+
+class _YoutubeCheckDialogState extends State<_YoutubeCheckDialog> {
+  bool _closing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final cheer = context.watch<CheerService>();
+    final settings = context.watch<AppSettings>();
+    final yt = cheer.youtube;
+    final passed = yt == null || yt.verified;
+    if (passed && !_closing) {
+      _closing = true;
+      final nav = Navigator.of(context);
+      Future<void>.delayed(const Duration(milliseconds: 1600), () {
+        if (mounted) nav.maybePop();
+      });
+    }
+    final channel = yt?.channelName ?? '';
+    final code = yt?.code ?? '';
+    // Passed without keeping the channel: 開發模式's skip.
+    final skipped = passed && yt != null && yt.channelId != settings.youtubeChannelId;
+    return AppDialog(
+      icon: Icon(passed ? Icons.verified_user : Icons.shield_outlined, color: passed ? Colors.green : null),
+      title: Text(passed ? (skipped ? tr('cheer.ytCheckSkipped') : tr('cheer.ytCheckDone')) : tr('cheer.ytCheckTitle')),
+      content: SizedBox(
+        width: 460,
+        child: passed
+            ? Text(skipped ? tr('cheer.ytCheckSkippedBody') : tr('cheer.ytCheckDoneBody', {'name': settings.youtubeChannelName.isEmpty ? channel : settings.youtubeChannelName}))
+            : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('cheer.ytCheckWhy')),
+                const SizedBox(height: 14),
+                Text(channel.isEmpty ? tr('cheer.ytCheckStepAny') : tr('cheer.ytCheckStep', {'name': channel}), style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: cs.primaryContainer.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(10), border: Border.all(color: cs.primary.withValues(alpha: 0.5))),
+                      child: SelectableText(code, style: theme.textTheme.headlineMedium?.copyWith(fontFamily: 'monospace', fontWeight: FontWeight.w800, letterSpacing: 3, color: cs.primary)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  FilledButton.icon(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: code));
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('cheer.ytCodeCopied'))));
+                    },
+                    icon: const Icon(Icons.copy, size: 18),
+                    label: Text(tr('setlist.copy')),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Text(tr('cheer.ytCheckTitleAlt'), style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                const SizedBox(height: 10),
+                Row(children: [
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(tr('cheer.ytCheckWaiting'), style: theme.textTheme.bodySmall)),
+                ]),
+                if (yt.pendingCount > 0) ...[
+                  const SizedBox(height: 8),
+                  Text(tr('cheer.ytPending', {'n': yt.pendingCount}), style: theme.textTheme.bodySmall?.copyWith(color: Colors.amber.shade700, fontWeight: FontWeight.w600)),
+                ],
+                if (devFeatures(settings)) ...[const SizedBox(height: 8), const YoutubeChannelLine()],
+              ]),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(passed ? tr('close') : tr('cheer.ytCheckLater')))],
     );
   }
 }

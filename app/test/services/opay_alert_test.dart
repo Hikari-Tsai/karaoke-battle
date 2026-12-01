@@ -74,7 +74,7 @@ void main() {
             'data': {
               'settings': {'MsgTemplate': '感謝 {name} 贊助 {amount} 元'},
               'lstDonate': [
-                {'donateid': 'D9', 'name': '小明', 'amount': 300, 'msg': '加油！'},
+                {'donateid': 'D9', 'name': '小明', 'amount': 300, 'msg': '應援！'},
               ],
             },
           },
@@ -83,7 +83,7 @@ void main() {
     socket!.add('42/web/live/OTHER,["notify",{"data":{"lstDonate":[{"donateid":"X","name":"x","amount":1}]}}]');
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(sent, contains('3'), reason: 'pong');
-    expect([for (final d in got) '${d.source} ${d.id} ${d.name} ${d.amount} ${d.message}'], ['opay D9 小明 300 加油！']);
+    expect([for (final d in got) '${d.source} ${d.id} ${d.name} ${d.amount} ${d.message}'], ['opay D9 小明 300 應援！']);
 
     await client.dispose();
     expect(client.status.value, AlertStatus.off);

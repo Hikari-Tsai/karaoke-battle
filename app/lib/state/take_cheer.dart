@@ -1,4 +1,4 @@
-// 觀眾加油 on one take: the donations credited to it (cheer.json in the take
+// 觀眾應援 on one take: the donations credited to it (cheer.json in the take
 // folder) and their points, which are added to the take's score.json
 // total (up to 100). The score as sung stays in score.json under 'cheer'
 // ('base_total', 'base_rank'), so re-scoring the take (an item, a newer

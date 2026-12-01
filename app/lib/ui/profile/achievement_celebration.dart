@@ -225,7 +225,7 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
 
     final u = widget.unlocks.isEmpty ? null : widget.unlocks.first;
     final title = u == null ? tr('ach.firstRun', {'n': widget.summaryCount}) : tr('ach.${u.def.id}.name');
-    final desc = u == null ? null : tr('ach.${u.def.id}.desc', {'n': _number(u.def, u.def.thresholds[u.tier - 1])});
+    final desc = u == null ? null : tr('ach.${u.def.id}.desc', {'n': achievementNumber(u.def, u.def.thresholds[u.tier - 1])});
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -293,7 +293,6 @@ class _AchievementCelebrationState extends State<AchievementCelebration> with Ti
     );
   }
 
-  static String _number(AchievementDef a, num v) => a.id == 'hours' ? (v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1)) : '${v.floor()}';
 
   /// Before a secret's medal: a padlocked disc in the dark that trembles
   /// harder and harder, then breaks open (at [t] 0) and is gone.

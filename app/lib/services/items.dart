@@ -224,7 +224,7 @@ class ItemService extends ChangeNotifier {
     return true;
   }
 
-  /// Points given for something other than achievements (觀眾加油: one per
+  /// Points given for something other than achievements (觀眾應援: one per
   /// NT\$10 of a viewer's donation); they add to the balance like the
   /// daily bonus.
   Future<void> addBonus(int points) async {

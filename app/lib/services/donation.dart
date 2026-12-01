@@ -1,22 +1,27 @@
-// What every payment service's live donations share (觀眾加油): a donation,
+// What every payment service's live donations share (觀眾應援): a donation,
 // the alert URL the streamer pastes (the OBS browser source of 綠界 or 歐付寶
 // 實況主收款) and its checks, and the listener each service implements.
 // Plain Dart, so it can be tested and run without Flutter.
 import 'dart:async';
 
-/// The payment services 觀眾加油 can listen to, in the order shown.
-const kCheerProviders = ['ecpay', 'opay'];
+/// The services 觀眾應援 can listen to, in the order shown.
+const kCheerProviders = ['ecpay', 'opay', 'youtube'];
 
 /// One donation: who, how much (NT$) and what they wrote; [id] when the
 /// service numbers them (歐付寶 does), to tell a repeat from a new one.
 class Donation {
-  const Donation({required this.source, required this.name, required this.amount, required this.message, required this.receivedAt, this.id});
+  const Donation({required this.source, required this.name, required this.amount, required this.message, required this.receivedAt, this.id, this.original});
   final String source;
   final String name;
+
+  /// NT$ (a Super Chat in another currency, converted).
   final int amount;
   final String message;
   final DateTime receivedAt;
   final String? id;
+
+  /// What was paid as YouTube shows it ("US$1.99") when not in NT$.
+  final String? original;
 
   Map<String, dynamic> toJson() => {
         'source': source,
@@ -25,6 +30,7 @@ class Donation {
         'msg': message,
         'at': receivedAt.toUtc().toIso8601String(),
         'id': ?id,
+        'orig': ?original,
       };
 
   static Donation? fromJson(Object? j) {
@@ -38,6 +44,7 @@ class Donation {
       message: '${j['msg'] ?? ''}',
       receivedAt: DateTime.tryParse('${j['at']}')?.toLocal() ?? DateTime.now(),
       id: j['id'] == null ? null : '${j['id']}',
+      original: j['orig'] == null ? null : '${j['orig']}',
     );
   }
 }
@@ -50,14 +57,15 @@ int? parseAmount(Object? v) => v is num ? v.round() : num.tryParse('$v'.trim())?
 class AlertBox {
   const AlertBox(this.provider, this.host, this.id);
 
-  /// 'ecpay' or 'opay'.
+  /// 'ecpay', 'opay' or 'youtube' (then [id] is the live video's ID).
   final String provider;
   final String host; // e.g. https://payment.ecpay.com.tw, https://payment-stage.opay.tw
   final String id;
 
+  bool get isYoutube => provider == 'youtube';
   bool get isStage => host.contains('-stage');
-  String get alertUrl => '$host/Broadcaster/AlertBox/$id';
-  String get donateUrl => '$host/Broadcaster/Donate/$id';
+  String get alertUrl => isYoutube ? 'https://www.youtube.com/watch?v=$id' : '$host/Broadcaster/AlertBox/$id';
+  String get donateUrl => isYoutube ? alertUrl : '$host/Broadcaster/Donate/$id';
 
   static final _patterns = {
     'ecpay': RegExp(r'^https?://(payment(?:-stage)?\.ecpay\.com\.tw)/Broadcaster/(?:AlertBox|Donate)/([0-9A-Fa-f]{32})/?(?:[?#].*)?$'),
@@ -66,11 +74,17 @@ class AlertBox {
 
   /// Accepts `.../Broadcaster/AlertBox/ID` or `.../Broadcaster/Donate/ID` on
   /// [provider]'s payment host (live or stage); any service when null.
+  /// For YouTube: the live video's URL (watch, youtu.be, /live/, Studio,
+  /// the chat pop-out) or its 11-character ID.
   static AlertBox? parse(String input, {String? provider}) {
     for (final e in _patterns.entries) {
       if (provider != null && e.key != provider) continue;
       final m = e.value.firstMatch(input.trim());
       if (m != null) return AlertBox(e.key, 'https://${m[1]}', m[2]!.toUpperCase());
+    }
+    if (provider == null || provider == 'youtube') {
+      final id = youtubeVideoId(input);
+      if (id != null) return AlertBox('youtube', 'https://www.youtube.com', id);
     }
     return null;
   }
@@ -79,6 +93,29 @@ class AlertBox {
   bool operator ==(Object other) => other is AlertBox && other.alertUrl == alertUrl;
   @override
   int get hashCode => alertUrl.hashCode;
+}
+
+/// The video ID in a YouTube URL (watch?v=, youtu.be/, /live/, /shorts/,
+/// Studio's /video/ID/, live_chat?v=) or an ID typed alone.
+String? youtubeVideoId(String input) {
+  final s = input.trim();
+  // Alone: 11 characters, not a plain word (an ID has digits, - or _, or
+  // mixed case).
+  if (RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(s) && RegExp(r'[0-9_-]|[A-Z].*[a-z]|[a-z].*[A-Z]').hasMatch(s)) return s;
+  final u = Uri.tryParse(s.contains('://') ? s : 'https://$s');
+  if (u == null) return null;
+  final host = u.host.toLowerCase().replaceFirst(RegExp(r'^(www|m|studio)\.'), '');
+  String? ok(String? id) => id != null && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id) ? id : null;
+  if (host == 'youtu.be') return ok(u.pathSegments.firstOrNull);
+  if (host != 'youtube.com' && host != 'youtube-nocookie.com') return null;
+  final v = ok(u.queryParameters['v']);
+  if (v != null) return v;
+  final seg = u.pathSegments;
+  for (final k in ['live', 'shorts', 'embed', 'video', 'v']) {
+    final i = seg.indexOf(k);
+    if (i >= 0 && i + 1 < seg.length) return ok(seg[i + 1]);
+  }
+  return null;
 }
 
 /// What is wrong with what was typed where an alert URL goes.
@@ -114,6 +151,16 @@ AlertInputProblem? alertInputProblem(String input, String provider) {
   final s = input.trim();
   if (s.isEmpty) return AlertInputProblem.empty;
   if (AlertBox.parse(s, provider: provider) != null) return null;
+  if (provider == 'youtube') {
+    if (AlertBox.parse(s) != null) return AlertInputProblem.otherProvider;
+    final lower = s.toLowerCase();
+    // A Google API key, or a payment service's keys.
+    if (RegExp(r'^AIza[0-9A-Za-z_-]{30,}$').hasMatch(s) || lower.contains('hashkey') || lower.contains('hashiv')) return AlertInputProblem.secretKey;
+    final host = Uri.tryParse(lower.contains('://') ? lower : 'https://$lower')?.host ?? '';
+    if (host.endsWith('youtube.com') || host == 'youtu.be') return AlertInputProblem.otherPage;
+    if (host.endsWith('ecpay.com.tw') || host.endsWith('opay.tw')) return AlertInputProblem.otherProvider;
+    return AlertInputProblem.notProvider;
+  }
   if (AlertBox.parse(s) != null) return AlertInputProblem.otherProvider;
   final lower = s.toLowerCase();
   if (RegExp(r'^[0-9a-f]{32}$').hasMatch(lower)) return AlertInputProblem.bareId;
@@ -128,11 +175,14 @@ AlertInputProblem? alertInputProblem(String input, String provider) {
   if (host == 'p.$domain' || host == 'p-stage.$domain') return AlertInputProblem.shortLink;
   if (host == domain || host.endsWith('.$domain')) return AlertInputProblem.otherPage;
   final other = provider == 'opay' ? 'ecpay.com.tw' : 'opay.tw';
-  if (host == other || host.endsWith('.$other')) return AlertInputProblem.otherProvider;
+  if (host == other || host.endsWith('.$other') || host.endsWith('youtube.com') || host == 'youtu.be') return AlertInputProblem.otherProvider;
   return AlertInputProblem.notProvider;
 }
 
-enum AlertStatus { off, connecting, connected, error }
+/// [waiting]: set up but not readable yet (a YouTube stream not started).
+/// [unverified]: YouTube only, connected to a stream whose channel is not
+/// yet proven to be the streamer's (its Super Chats wait).
+enum AlertStatus { off, connecting, connected, waiting, unverified, error }
 
 /// A live connection to one service's donations.
 abstract class DonationSource {

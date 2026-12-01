@@ -1,7 +1,7 @@
 // 直播模式: while a streaming app (OBS, Streamlabs, XSplit, …) is running,
 // what the screen shows may be on stream, so private details are masked:
 // file paths (the home folder and the account / computer name in them)
-// and the 觀眾加油 alert URLs' IDs. [StreamPrivacy.live] is set by
+// and the 觀眾應援 alert URLs' IDs. [StreamPrivacy.live] is set by
 // StreamingWatch (services/streaming_apps.dart); tr() masks its arguments
 // with [StreamPrivacy.mask], and PrivateText masks what it shows.
 import 'dart:io';
@@ -38,7 +38,7 @@ String maskPrivate(String s, {String? home, String? user, String? host}) {
       out = out.replaceAll(RegExp(RegExp.escape(name), caseSensitive: false), '•••');
     }
   }
-  // 觀眾加油: an alert URL's ID lets anyone follow the donations.
+  // 觀眾應援: an alert URL's ID lets anyone follow the donations.
   out = out.replaceAllMapped(RegExp(r'(Broadcaster/(?:AlertBox|Donate)/)[0-9A-Fa-f]{32}'), (m) => '${m[1]}••••••••');
   return out;
 }

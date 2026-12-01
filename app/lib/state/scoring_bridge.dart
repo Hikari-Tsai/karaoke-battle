@@ -234,7 +234,7 @@ class ScoringBridge {
       result['rank'] = rankForTotal(total);
       result['wand_normalized'] = true;
     }
-    // 觀眾加油: donations credited to this take stay added when it is re-scored.
+    // 觀眾應援: donations credited to this take stay added when it is re-scored.
     final cheer = await TakeCheer.load(p.dirname(scoreJsonPath));
     if (!cheer.isEmpty) result = withCheer(result, cheer.points);
     if (preview) return ScoreData.fromJson(result);

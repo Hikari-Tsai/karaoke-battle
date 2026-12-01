@@ -295,7 +295,7 @@ void main() {
         reason: 'every trade undone, the day\'s allowance held');
   });
 
-  test('觀眾加油 item points add to the balance and stay through a reset', () async {
+  test('觀眾應援 item points add to the balance and stay through a reset', () async {
     final dir = await Directory.systemTemp.createTemp('items_cheer');
     addTearDown(() => dir.delete(recursive: true));
     final earned = ValueNotifier(0);

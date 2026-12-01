@@ -386,7 +386,7 @@ class _ResultsScreenState extends State<ResultsScreen> with TickerProviderStateM
 
   SongLibrary? _library;
 
-  /// The take's score changed on disk (觀眾加油 added points): show the new
+  /// The take's score changed on disk (觀眾應援 added points): show the new
   /// total, which counts up to it (see LiveScore).
   Future<void> _onTakesChanged() async {
     if (_library?.takesChanged.value?.songId != widget.song.id || _score == null) return;
@@ -846,7 +846,7 @@ class _ResultsScreenState extends State<ResultsScreen> with TickerProviderStateM
   Widget _totalRow(ThemeData theme, ScoreData score) {
     final style = theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary) ?? const TextStyle(fontSize: 57);
     final roll = _roll, stamp = _stamp;
-    // A total that changes while shown (觀眾加油) counts up to the new one.
+    // A total that changes while shown (觀眾應援) counts up to the new one.
     if (roll == null || stamp == null) {
       return LiveScore(
         value: score.total,
@@ -893,7 +893,7 @@ class _ResultsScreenState extends State<ResultsScreen> with TickerProviderStateM
   }
 
   /// "Best 85.2" under the spinning total, turning gold once it is passed.
-  /// (觀眾加油 that lifts the total past the best breaks it too.)
+  /// (觀眾應援 that lifts the total past the best breaks it too.)
   Widget _bestMarker(ThemeData theme, ScoreData score) {
     final best = widget.previousBest!;
     return LiveScore(
