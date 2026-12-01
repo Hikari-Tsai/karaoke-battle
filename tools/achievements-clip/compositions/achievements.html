@@ -1,0 +1,1410 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 400;
+      src: local("PingFangTC-Regular"), local("PingFang TC");
+    }
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 600;
+      src: local("PingFangTC-Semibold"), local("PingFang TC Semibold");
+    }
+    @font-face {
+      font-family: "KB Heavy";
+      font-weight: 900;
+      src: local("Arial Black"), local("Arial-Black");
+    }
+    /* The app's own icon font (Flutter's Material Icons), for the same glyphs. */
+    @font-face {
+      font-family: "KB Icons";
+      src: url("assets/fonts/MaterialIcons-Regular.otf") format("opentype");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0c10;
+      font-family: "KB Sans", sans-serif;
+      color: #f3f1f8;
+      --line: rgba(255, 255, 255, 0.1);
+      --muted: #aaa6ba;
+      --soft: #c9c4d8;
+      --lav: #c8befa;
+      --card: #201e26;
+      --gold: #e5a823;
+      --silver: #8c9aae;
+      --bronze: #c9824e;
+      --secret: #f08a3c;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+    }
+    .mi {
+      font-family: "KB Icons";
+      font-weight: 400;
+      font-style: normal;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .win {
+      position: absolute;
+      left: 80px;
+      top: 48px;
+      width: 1760px;
+      height: 930px;
+      background: #131317;
+      border: 2px solid var(--line);
+      border-radius: 28px;
+      overflow: hidden;
+    }
+    .bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 84px;
+      border-bottom: 2px solid var(--line);
+      background: #131317;
+    }
+    .brand-icon {
+      position: absolute;
+      left: 34px;
+      top: 18px;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      box-shadow: 0 0 16px rgba(255, 79, 163, 0.35);
+    }
+    .brand-word {
+      position: absolute;
+      left: 98px;
+      top: 22px;
+      font-family: "KB Heavy", sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 25px;
+      line-height: 40px;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
+    .brand-k {
+      background: linear-gradient(90deg, #b48cff, #ff4fa3);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .bar-div {
+      position: absolute;
+      left: 404px;
+      top: 26px;
+      width: 2px;
+      height: 34px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .bar-title {
+      position: absolute;
+      left: 434px;
+      top: 18px;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 48px;
+    }
+    #view {
+      position: absolute;
+      left: 0;
+      top: 86px;
+      width: 1760px;
+      height: 844px;
+      overflow: hidden;
+    }
+    #scroll {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1760px;
+      height: 2200px;
+    }
+    .gcard {
+      position: absolute;
+      border-radius: 36px;
+      background: linear-gradient(135deg, #3d1546 0%, #241640 50%, #16141f 100%);
+      border: 2px solid rgba(200, 190, 250, 0.2);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.27);
+      overflow: hidden;
+    }
+    .pcard {
+      position: absolute;
+      border-radius: 28px;
+      background: var(--card);
+      border: 2px solid rgba(255, 255, 255, 0.09);
+    }
+    /* ---- profile card ---- */
+    #av {
+      position: absolute;
+      left: 130px;
+      top: 30px;
+      width: 330px;
+      height: 330px;
+    }
+    #sticker {
+      position: absolute;
+      left: 352px;
+      top: 250px;
+      padding: 8px;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 3px 6px 16px rgba(0, 0, 0, 0.4);
+    }
+    .chip {
+      position: relative;
+      border-radius: 10px;
+      color: #000;
+      font-weight: 600;
+      text-align: center;
+      overflow: hidden;
+    }
+    #sticker .chip {
+      width: 104px;
+      height: 62px;
+      font-size: 42px;
+      line-height: 62px;
+      background: #bf5af2;
+      box-shadow: 0 0 22px rgba(191, 90, 242, 0.45);
+    }
+    .name {
+      position: absolute;
+      left: 0;
+      top: 376px;
+      width: 100%;
+      height: 80px;
+      text-align: center;
+      font-size: 62px;
+      font-weight: 600;
+      line-height: 80px;
+      color: #fff;
+      text-shadow: 0 0 28px rgba(191, 90, 242, 0.5);
+    }
+    .pen {
+      position: absolute;
+      left: 362px;
+      top: 400px;
+      font-size: 32px;
+      color: var(--lav);
+    }
+    .look-label {
+      position: absolute;
+      left: 0;
+      top: 470px;
+      width: 100%;
+      text-align: center;
+      font-size: 24px;
+      line-height: 34px;
+      color: var(--soft);
+    }
+    .look {
+      position: absolute;
+      width: 112px;
+      height: 120px;
+      border-radius: 22px;
+      border: 2px solid transparent;
+    }
+    .look img {
+      position: absolute;
+      left: 16px;
+      top: 8px;
+      width: 76px;
+      height: 76px;
+    }
+    .look div {
+      position: absolute;
+      left: 0;
+      top: 86px;
+      width: 100%;
+      text-align: center;
+      font-size: 20px;
+      line-height: 26px;
+      color: var(--soft);
+    }
+    .look.on {
+      background: rgba(200, 190, 250, 0.18);
+      border-color: var(--lav);
+    }
+    .look.on div {
+      color: #fff;
+      font-weight: 600;
+    }
+    /* ---- stats cards (library and achievements) ---- */
+    .sc-title {
+      position: absolute;
+      left: 30px;
+      top: 22px;
+      font-size: 29px;
+      font-weight: 600;
+      line-height: 44px;
+      white-space: nowrap;
+    }
+    .sc-title .mi {
+      position: relative;
+      top: 5px;
+      font-size: 32px;
+      margin-right: 12px;
+      color: var(--lav);
+    }
+    .tile {
+      position: absolute;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+    }
+    .t-ic {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 19px;
+      color: #111;
+      font-size: 23px;
+      line-height: 38px;
+    }
+    .t-label {
+      position: absolute;
+      left: 64px;
+      top: 16px;
+      font-size: 21px;
+      line-height: 38px;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+    .t-val {
+      position: absolute;
+      left: 16px;
+      top: 62px;
+      font-size: 42px;
+      font-weight: 600;
+      line-height: 52px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .t-strip {
+      position: absolute;
+      left: 16px;
+      top: 122px;
+      height: 9px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .t-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 9px;
+      border-radius: 5px;
+    }
+    .t-note {
+      position: absolute;
+      left: 16px;
+      top: 134px;
+      font-size: 19px;
+      line-height: 26px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    /* ---- section headings ---- */
+    .h-dot {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 29px;
+      color: #fff;
+      font-size: 32px;
+      line-height: 58px;
+    }
+    .h-text {
+      position: absolute;
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 58px;
+    }
+    .cat {
+      position: absolute;
+      left: 36px;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 36px;
+      color: var(--soft);
+    }
+    /* ---- achievement cards: a deck of three, one per tier ---- */
+    .deck {
+      position: absolute;
+      width: 546px;
+      height: 196px;
+    }
+    .back {
+      position: absolute;
+      width: 522px;
+      height: 172px;
+      border-radius: 26px;
+      border: 3px solid;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+      transform-origin: 50% 100%;
+    }
+    .face {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 522px;
+      height: 172px;
+      border-radius: 26px;
+      background: var(--card);
+      border: 2px solid;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+    .medal {
+      position: absolute;
+      border-radius: 50%;
+      color: #fff;
+      overflow: hidden;
+    }
+    .face .medal {
+      left: 22px;
+      top: 22px;
+      width: 80px;
+      height: 80px;
+      font-size: 38px;
+      line-height: 80px;
+    }
+    .shine {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0) 70%);
+      opacity: 0;
+    }
+    .f-name {
+      position: absolute;
+      left: 122px;
+      top: 18px;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 38px;
+      white-space: nowrap;
+    }
+    .f-badge {
+      position: absolute;
+      left: 468px;
+      top: 18px;
+      width: 30px;
+      height: 38px;
+    }
+    .f-desc {
+      position: absolute;
+      left: 122px;
+      top: 58px;
+      font-size: 21px;
+      line-height: 30px;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+    .f-bar {
+      position: absolute;
+      left: 122px;
+      top: 104px;
+      height: 10px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .f-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 10px;
+      border-radius: 5px;
+    }
+    .f-count {
+      position: absolute;
+      top: 94px;
+      right: 22px;
+      font-size: 20px;
+      line-height: 30px;
+      color: var(--soft);
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .f-arrow {
+      position: absolute;
+      top: 128px;
+      font-size: 30px;
+      color: var(--soft);
+    }
+    .f-dot {
+      position: absolute;
+      top: 132px;
+      width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .f-dot.ring {
+      box-shadow: 0 0 0 3px #e6e1f2;
+    }
+    .f-pts {
+      position: absolute;
+      right: 22px;
+      top: 126px;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 30px;
+      color: var(--gold);
+    }
+    /* ---- the unlock celebration ---- */
+    .dim {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+    }
+    .burst {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1760px;
+      height: 930px;
+    }
+    .c-body {
+      position: absolute;
+      inset: 0;
+      transform-origin: 880px 465px;
+    }
+    .c-medal {
+      position: absolute;
+      left: 747px;
+      top: 167px;
+      width: 266px;
+      height: 266px;
+    }
+    .c-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .c-medal .medal {
+      left: 13px;
+      top: 13px;
+      width: 240px;
+      height: 240px;
+      font-size: 115px;
+      line-height: 240px;
+    }
+    .c-kicker {
+      position: absolute;
+      left: 0;
+      top: 560px;
+      width: 1760px;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 44px;
+      white-space: nowrap;
+    }
+    .c-title {
+      position: absolute;
+      left: 0;
+      top: 616px;
+      width: 1760px;
+      text-align: center;
+      font-size: 64px;
+      font-weight: 600;
+      line-height: 80px;
+      color: #fff;
+    }
+    .c-desc {
+      position: absolute;
+      left: 0;
+      top: 708px;
+      width: 1760px;
+      text-align: center;
+      font-size: 30px;
+      line-height: 42px;
+      color: var(--soft);
+    }
+    .c-reward {
+      position: absolute;
+      left: 0;
+      top: 778px;
+      width: 1760px;
+      height: 62px;
+      text-align: center;
+    }
+    .c-reward svg {
+      display: inline-block;
+      vertical-align: middle;
+      width: 48px;
+      height: 60px;
+      margin-right: 18px;
+    }
+    .pill {
+      display: inline-block;
+      vertical-align: middle;
+      height: 58px;
+      padding: 0 30px 0 24px;
+      border-radius: 29px;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 58px;
+      white-space: nowrap;
+    }
+    .pill .mi {
+      position: relative;
+      top: 5px;
+      font-size: 32px;
+      margin-right: 12px;
+    }
+    .c-tap {
+      position: absolute;
+      left: 0;
+      top: 868px;
+      width: 1760px;
+      text-align: center;
+      font-size: 21px;
+      line-height: 30px;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.7);
+      opacity: 0;
+    }
+    /* the secret's own moment */
+    #c2-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle 840px at 880px 465px, rgba(240, 138, 60, 0.32) 0%, rgba(240, 138, 60, 0.08) 55%, rgba(240, 138, 60, 0) 100%);
+      opacity: 0;
+    }
+    #c2-lock {
+      position: absolute;
+      left: 747px;
+      top: 167px;
+      width: 266px;
+      height: 266px;
+      border-radius: 50%;
+      background: #221b2e;
+      border: 6px solid var(--secret);
+      color: var(--secret);
+      font-size: 110px;
+      line-height: 254px;
+      opacity: 0;
+    }
+    #c2-banner {
+      position: absolute;
+      left: 0;
+      top: 560px;
+      width: 1760px;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 44px;
+      letter-spacing: 6px;
+      color: var(--secret);
+      opacity: 0;
+    }
+    #c2-tag {
+      position: absolute;
+      left: 640px;
+      top: 552px;
+      width: 480px;
+      height: 60px;
+      border-radius: 30px;
+      background: var(--secret);
+      box-shadow: 0 0 38px rgba(240, 138, 60, 0.5);
+      color: #fff;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 60px;
+      white-space: nowrap;
+    }
+    #c2-tag .mi {
+      position: relative;
+      top: 6px;
+      font-size: 35px;
+      margin-right: 12px;
+    }
+    #c2-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+    }
+    /* ---- step bar ---- */
+    .step {
+      position: absolute;
+      top: 1014px;
+      height: 72px;
+      border-radius: 36px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 68px;
+      text-align: center;
+      color: #b9b5c8;
+      background-color: #0c0c10;
+    }
+    .step-arrow {
+      position: absolute;
+      top: 1030px;
+      font-size: 34px;
+      line-height: 40px;
+      color: #8a8699;
+    }
+  </style>
+
+  <div id="root" data-composition-id="achievements" data-width="1920" data-height="1164">
+    <!-- 1. The profile page of the app (drawn, in the app's colours); it scrolls down to the achievements -->
+    <div id="a-app" class="clip layer" data-start="0" data-duration="13.6" data-track-index="1">
+      <div class="win">
+        <div id="view">
+          <div id="page" class="layer">
+            <div id="scroll" data-layout-allow-overflow>
+              <!-- ===== the singer, the name and the look ===== -->
+              <div class="gcard" style="left: 36px; top: 30px; width: 590px; height: 800px">
+                <svg id="av" viewBox="0 0 200 200">
+                  <defs>
+                    <radialGradient id="av-stage" cx="100" cy="45" r="125" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-color="#6A3796" />
+                      <stop offset="0.55" stop-color="#2A1646" />
+                      <stop offset="1" stop-color="#140B22" />
+                    </radialGradient>
+                    <linearGradient id="av-beam" x1="0" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18" />
+                      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="av-ring" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#64D2FF" />
+                      <stop offset="0.5" stop-color="#5AB0FF" />
+                      <stop offset="1" stop-color="#BF5AF2" />
+                    </linearGradient>
+                    <clipPath id="av-c1"><circle cx="100" cy="100" r="100" /></clipPath>
+                    <clipPath id="av-c2"><path d="M100,33 C142,33 160,56 160,86 C160,118 136,135 100,135 C64,135 40,118 40,86 C40,56 58,33 100,33 Z" /></clipPath>
+                    <clipPath id="av-c3"><path id="av-mouth-clip" d="M91,108 Q100,106 109,108 Q109,120 100,120 Q91,120 91,108 Z" /></clipPath>
+                  </defs>
+                  <g clip-path="url(#av-c1)">
+                    <rect x="0" y="0" width="200" height="200" fill="url(#av-stage)" />
+                    <path d="M82,0 L118,0 L176,200 L24,200 Z" fill="url(#av-beam)" />
+                    <path class="av-star" d="M30,108.6 Q30.748,111.252 33.4,112 Q30.748,112.748 30,115.4 Q29.252,112.748 26.6,112 Q29.252,111.252 30,108.6 Z" fill="#FFFFFF" opacity="0.6" />
+                    <path class="av-star" d="M172,123 Q172.66,125.34 175,126 Q172.66,126.66 172,129 Q171.34,126.66 169,126 Q171.34,125.34 172,123 Z" fill="#FFFFFF" opacity="0.5" />
+                    <path class="av-star" d="M40,33.6 Q40.528,35.472 42.4,36 Q40.528,36.528 40,38.4 Q39.472,36.528 37.6,36 Q39.472,35.472 40,33.6 Z" fill="#FFFFFF" opacity="0.5" />
+                    <path class="av-star" d="M164,23.8 Q164.484,25.516 166.2,26 Q164.484,26.484 164,28.2 Q163.516,26.484 161.8,26 Q163.516,25.516 164,23.8 Z" fill="#FFFFFF" opacity="0.45" />
+                    <!-- the body sways -->
+                    <g id="av-torso">
+                      <path d="M63,148 C63,130 137,130 137,148 C126,156 74,156 63,148 Z" fill="#3A8CE6" stroke="#3B2140" stroke-width="3.4" stroke-linejoin="round" />
+                      <path d="M72,138 L128,138 C136,160 140,182 142,206 L58,206 C60,182 64,160 72,138 Z" fill="#5AB0FF" stroke="#3B2140" stroke-width="3.4" stroke-linejoin="round" />
+                      <path d="M124,150 C130,168 134,186 136,206 L142,206 C140,182 136,160 128,138 Z" fill="#3A8CE6" />
+                      <path d="M86,140 L85,150 M114,140 L115,150" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+                      <path d="M81,179 L74,189 L78.5,189 L76.5,197 L84,186 L79.5,186 Z" fill="#FFFFFF" opacity="0.9" />
+                      <path d="M74,150 Q70,163 87,162" fill="none" stroke="#3B2140" stroke-width="17.8" stroke-linecap="round" />
+                      <path d="M74,150 Q70,163 87,162" fill="none" stroke="#5AB0FF" stroke-width="11" stroke-linecap="round" />
+                      <path d="M126,148 Q130,161 112,160" fill="none" stroke="#3B2140" stroke-width="17.8" stroke-linecap="round" />
+                      <path d="M126,148 Q130,161 112,160" fill="none" stroke="#5AB0FF" stroke-width="11" stroke-linecap="round" />
+                    </g>
+                    <!-- the head bobs and tilts about the neck -->
+                    <g id="av-head">
+                      <path d="M100,33 C142,33 160,56 160,86 C160,118 136,135 100,135 C64,135 40,118 40,86 C40,56 58,33 100,33 Z" fill="#FFE3CF" />
+                      <g clip-path="url(#av-c2)">
+                        <path d="M34,98 C27,46 54,15 100,15 C146,15 173,46 166,98 L158,108 C157,96 154,86 150,77 C148,81 144,84 139,86 C138,79 135,72 130,66 C128,74 123,80 116,84 C114,77 111,70 106,63 C104,73 99,80 91,84 C89,77 85,70 80,65 C78,73 73,81 65,86 C63,81 60,77 56,73 C50,84 45,96 42,108 Z" transform="translate(0,6)" fill="#F6C5AB" opacity="0.75" />
+                      </g>
+                      <path d="M100,33 C142,33 160,56 160,86 C160,118 136,135 100,135 C64,135 40,118 40,86 C40,56 58,33 100,33 Z" fill="none" stroke="#3B2140" stroke-width="3.4" stroke-linejoin="round" />
+                      <path d="M95,18 C96,9 105,3 116,4 C110,8 108,13 110,18 Z" fill="#3D4877" stroke="#3B2140" stroke-width="3.4" stroke-linejoin="round" />
+                      <path d="M34,98 C27,46 54,15 100,15 C146,15 173,46 166,98 L158,108 C157,96 154,86 150,77 C148,81 144,84 139,86 C138,79 135,72 130,66 C128,74 123,80 116,84 C114,77 111,70 106,63 C104,73 99,80 91,84 C89,77 85,70 80,65 C78,73 73,81 65,86 C63,81 60,77 56,73 C50,84 45,96 42,108 Z" fill="#3D4877" stroke="#3B2140" stroke-width="3.4" stroke-linejoin="round" />
+                      <path d="M54,42 C66,29 88,22 108,24 C94,30 76,36 62,50 C58,52 52,48 54,42 Z" fill="#6474B0" />
+                      <ellipse cx="58" cy="111" rx="8.5" ry="5.4" fill="#FF9DB0" opacity="0.85" />
+                      <ellipse cx="142" cy="111" rx="8.5" ry="5.4" fill="#FF9DB0" opacity="0.85" />
+                      <g id="av-eyes">
+                        <ellipse cx="74" cy="100" rx="6.6" ry="8.8" fill="#3B2140" />
+                        <path d="M69,103.4 C71,108 77,108 79,103.4 C76,105.4 72,105.4 69,103.4 Z" fill="#6FB0FF" />
+                        <circle cx="72" cy="96.6" r="2.9" fill="#FFFFFF" />
+                        <circle cx="76.4" cy="101.2" r="1.2" fill="#FFFFFF" />
+                        <ellipse cx="126" cy="100" rx="6.6" ry="8.8" fill="#3B2140" />
+                        <path d="M121,103.4 C123,108 129,108 131,103.4 C128,105.4 124,105.4 121,103.4 Z" fill="#6FB0FF" />
+                        <circle cx="124" cy="96.6" r="2.9" fill="#FFFFFF" />
+                        <circle cx="128.4" cy="101.2" r="1.2" fill="#FFFFFF" />
+                      </g>
+                      <path id="av-blink" d="M67.5,103 Q74,95 80.5,103 M119.5,103 Q126,95 132.5,103" fill="none" stroke="#3B2140" stroke-width="3" stroke-linecap="round" opacity="0" />
+                      <path id="av-mouth" d="M91,108 Q100,106 109,108 Q109,120 100,120 Q91,120 91,108 Z" fill="#A82848" />
+                      <g clip-path="url(#av-c3)"><ellipse id="av-tongue" cx="100" cy="119" rx="6" ry="4" fill="#FF8FA3" /></g>
+                      <path id="av-mouth-line" d="M91,108 Q100,106 109,108 Q109,120 100,120 Q91,120 91,108 Z" fill="none" stroke="#3B2140" stroke-width="2.8" stroke-linejoin="round" />
+                    </g>
+                    <!-- the microphone, held in both hands under the chin -->
+                    <g id="av-mic">
+                      <g transform="rotate(-7 100 150)">
+                        <rect x="95.4" y="140" width="9.2" height="40" rx="3" fill="#4A4658" stroke="#3B2140" stroke-width="3.4" />
+                        <rect x="95.4" y="146" width="9.2" height="5" fill="#64D2FF" stroke="#3B2140" stroke-width="2" />
+                        <circle cx="100" cy="133" r="10.5" fill="#C9C9D6" stroke="#3B2140" stroke-width="3.4" />
+                        <path d="M93,130 Q100,126 107,130 M92.4,135.6 Q100,132 107.6,135.6" fill="none" stroke="#3B2140" stroke-width="1.4" opacity="0.45" />
+                        <circle cx="96.4" cy="128.6" r="2.4" fill="#FFFFFF" />
+                      </g>
+                      <circle cx="89.5" cy="161" r="8.4" fill="#FFE3CF" stroke="#3B2140" stroke-width="3.4" />
+                      <circle cx="109.5" cy="159" r="8.4" fill="#FFE3CF" stroke="#3B2140" stroke-width="3.4" />
+                      <circle cx="87.4" cy="158.6" r="2.2" fill="#FFFFFF" opacity="0.7" />
+                      <circle cx="107.4" cy="156.6" r="2.2" fill="#FFFFFF" opacity="0.7" />
+                    </g>
+                    <!-- notes floating up either side -->
+                    <g id="av-n0" fill="#FFD60A" stroke="#3B2140" stroke-width="1.6" stroke-linejoin="round"><path d="M1.2,-17 L1.2,-0.5 C1.2,3.4 -7,4.4 -7.6,0.6 C-8,-2.6 -3.6,-4 -1.2,-2.6 L-1.2,-20 C5,-19 9,-15 7.4,-8 C6.6,-12 4.6,-14.6 1.2,-15.4 Z" /></g>
+                    <g id="av-n1" fill="#64D2FF" stroke="#3B2140" stroke-width="1.6" stroke-linejoin="round"><path d="M1.2,-17 L1.2,-0.5 C1.2,3.4 -7,4.4 -7.6,0.6 C-8,-2.6 -3.6,-4 -1.2,-2.6 L-1.2,-20 C5,-19 9,-15 7.4,-8 C6.6,-12 4.6,-14.6 1.2,-15.4 Z" /></g>
+                    <g id="av-n2" fill="#FF4FA3" stroke="#3B2140" stroke-width="1.6" stroke-linejoin="round"><path d="M1.2,-17 L1.2,-0.5 C1.2,3.4 -7,4.4 -7.6,0.6 C-8,-2.6 -3.6,-4 -1.2,-2.6 L-1.2,-20 C5,-19 9,-15 7.4,-8 C6.6,-12 4.6,-14.6 1.2,-15.4 Z" /></g>
+                  </g>
+                  <circle cx="100" cy="100" r="98.3" fill="none" stroke="url(#av-ring)" stroke-width="3.4" />
+                </svg>
+                <!-- the best rank so far, stuck on like a sticker -->
+                <div id="sticker" data-layout-allow-overlap><div class="chip" data-layout-allow-overflow>SS<div class="shine" id="sticker-shine"></div></div></div>
+                <div class="name">小明</div>
+                <div class="mi pen">&#xf00d;</div>
+                <div class="look-label">頭像</div>
+                <div class="look" style="left: 53px; top: 516px"><img src="assets/avatars/female_128.png" alt="" /><div>女生</div></div>
+                <div class="look on" style="left: 177px; top: 516px"><img src="assets/avatars/male_128.png" alt="" /><div>男生</div></div>
+                <div class="look" style="left: 301px; top: 516px"><img src="assets/avatars/neutral_128.png" alt="" /><div>中性</div></div>
+                <div class="look" style="left: 425px; top: 516px"><img src="assets/avatars/cat_128.png" alt="" /><div>貓咪</div></div>
+                <div class="look" style="left: 115px; top: 648px"><img src="assets/avatars/dog_128.png" alt="" /><div>狗狗</div></div>
+                <div class="look" style="left: 239px; top: 648px"><img src="assets/avatars/rabbit_128.png" alt="" /><div>兔兔</div></div>
+                <div class="look" style="left: 363px; top: 648px"><img src="assets/avatars/bear_128.png" alt="" /><div>熊熊</div></div>
+              </div>
+
+              <!-- ===== library overview ===== -->
+              <div class="gcard" style="left: 652px; top: 30px; width: 1072px; height: 432px">
+                <div class="sc-title"><span class="mi">&#xf161;</span>曲庫總覽</div>
+                <div class="tile lib" style="left: 30px; top: 92px; width: 326px; height: 148px">
+                  <div class="t-ic mi" style="background: linear-gradient(135deg, #bf5af2, rgba(191, 90, 242, 0.5)); box-shadow: 0 0 16px rgba(191, 90, 242, 0.35)">&#xf161;</div>
+                  <div class="t-label">歌曲數</div>
+                  <div class="t-val" id="lib0">0</div>
+                </div>
+                <div class="tile lib" style="left: 372px; top: 92px; width: 326px; height: 148px">
+                  <div class="t-ic mi" style="background: linear-gradient(135deg, #30d158, rgba(48, 209, 88, 0.5)); box-shadow: 0 0 16px rgba(48, 209, 88, 0.35)">&#xe15a;</div>
+                  <div class="t-label">可演唱</div>
+                  <div class="t-val" id="lib1">0</div>
+                </div>
+                <div class="tile lib" style="left: 714px; top: 92px; width: 326px; height: 148px">
+                  <div class="t-ic mi" style="background: linear-gradient(135deg, #ff4fa3, rgba(255, 79, 163, 0.5)); box-shadow: 0 0 16px rgba(255, 79, 163, 0.35)">&#xe3e4;</div>
+                  <div class="t-label">唱過的歌</div>
+                  <div class="t-val" id="lib2">0</div>
+                </div>
+                <div class="tile lib" style="left: 30px; top: 256px; width: 326px; height: 148px">
+                  <div class="t-ic mi" style="background: linear-gradient(135deg, #ff9f0a, rgba(255, 159, 10, 0.5)); box-shadow: 0 0 16px rgba(255, 159, 10, 0.35)">&#xe236;</div>
+                  <div class="t-label">演唱次數</div>
+                  <div class="t-val" id="lib3">0</div>
+                </div>
+                <div class="tile lib" style="left: 372px; top: 256px; width: 326px; height: 148px">
+                  <div class="t-ic mi" style="background: linear-gradient(135deg, #64d2ff, rgba(100, 210, 255, 0.5)); box-shadow: 0 0 16px rgba(100, 210, 255, 0.35)">&#xf44a;</div>
+                  <div class="t-label">演唱時間</div>
+                  <div class="t-val" id="lib4" style="font-size: 36px">0 分 0 秒</div>
+                </div>
+                <div class="tile lib" style="left: 714px; top: 256px; width: 326px; height: 148px; border-color: rgba(255, 193, 7, 0.55); box-shadow: 0 0 26px rgba(255, 193, 7, 0.15)">
+                  <div class="t-ic mi" style="background: linear-gradient(135deg, #ffc107, rgba(255, 193, 7, 0.5)); box-shadow: 0 0 16px rgba(255, 193, 7, 0.35)">&#xf01a;</div>
+                  <div class="t-label">最高分</div>
+                  <div class="t-val" id="lib5" style="color: #bf5af2; top: 56px">0.0</div>
+                  <div class="chip" style="position: absolute; left: 124px; top: 66px; width: 52px; height: 34px; font-size: 21px; line-height: 34px; background: #bf5af2">SS</div>
+                  <div class="t-note" style="top: 108px">示範曲</div>
+                </div>
+              </div>
+
+              <!-- ===== identity and devices ===== -->
+              <div class="pcard" style="left: 652px; top: 486px; width: 1072px; height: 238px">
+                <div class="sc-title" style="top: 20px"><span class="mi" style="color: var(--lav)">&#xe287;</span>身分與裝置 <span class="mi" style="font-size: 26px; color: var(--muted); margin-left: 6px">&#xe33d;</span></div>
+                <div style="position: absolute; left: 30px; top: 76px; font-size: 21px; line-height: 30px; color: var(--soft)">使用者 ID</div>
+                <div style="position: absolute; left: 30px; top: 106px; font-family: Menlo, monospace; font-size: 23px; font-weight: 600; line-height: 36px">5e1c07a2-93b4-4f6d-a8e0-27d4c9f1b356</div>
+                <div class="mi" style="position: absolute; left: 1000px; top: 110px; font-size: 26px; color: var(--soft)">&#xe190;</div>
+                <div style="position: absolute; left: 30px; top: 148px; font-size: 21px; line-height: 30px; color: var(--soft)">裝置（1）</div>
+                <div class="mi" style="position: absolute; left: 30px; top: 186px; font-size: 26px; color: var(--lav)">&#xe185;</div>
+                <div style="position: absolute; left: 70px; top: 180px; font-size: 21px; line-height: 36px; color: var(--soft); white-space: nowrap"><span style="font-family: Menlo, monospace; color: #e6e1f2">b7d2e0914c6a3f58</span>　(macOS 15.2)</div>
+                <div style="position: absolute; left: 520px; top: 184px; height: 30px; padding: 0 10px; border-radius: 7px; background: rgba(200, 190, 250, 0.16); color: var(--lav); font-size: 19px; font-weight: 600; line-height: 30px">這台</div>
+              </div>
+
+              <!-- ===== my bag (passed on the way down) ===== -->
+              <div class="h-dot mi" style="left: 36px; top: 880px; background: #b57cff">&#xe0c4;</div>
+              <div class="h-text" style="left: 112px; top: 880px">我的背包</div>
+              <div class="gcard" style="left: 36px; top: 966px; width: 590px; height: 270px">
+                <div class="sc-title">道具點數</div>
+                <div style="position: absolute; left: 30px; top: 84px; font-size: 76px; font-weight: 600; line-height: 92px; color: #ffd66b">385</div>
+                <div style="position: absolute; left: 30px; top: 190px; width: 520px; font-size: 20px; line-height: 30px; color: var(--soft)">點數可藉由遊戲成就、每日登入與直播的觀眾應援取得</div>
+              </div>
+              <div class="pcard" style="left: 652px; top: 966px; width: 1072px; height: 270px">
+                <div class="sc-title">我的道具</div>
+                <div class="tile" style="left: 30px; top: 92px; width: 230px; height: 146px">
+                  <div class="mi" style="position: absolute; left: 20px; top: 20px; width: 52px; height: 52px; border-radius: 26px; background: #b57cff; color: #fff; font-size: 30px; line-height: 52px">&#xe0bb;</div>
+                  <div style="position: absolute; left: 20px; top: 86px; font-size: 22px; font-weight: 600; line-height: 34px">修音魔杖 × 5</div>
+                </div>
+                <div class="tile" style="left: 276px; top: 92px; width: 230px; height: 146px">
+                  <div class="mi" style="position: absolute; left: 20px; top: 20px; width: 52px; height: 52px; border-radius: 26px; background: #3fc8de; color: #fff; font-size: 30px; line-height: 52px">&#xe6ed;</div>
+                  <div style="position: absolute; left: 20px; top: 86px; font-size: 22px; font-weight: 600; line-height: 34px">共鳴結界 × 2</div>
+                </div>
+                <div class="tile" style="left: 522px; top: 92px; width: 230px; height: 146px; opacity: 0.4"></div>
+                <div class="tile" style="left: 768px; top: 92px; width: 230px; height: 146px; opacity: 0.4"></div>
+              </div>
+
+              <!-- ===== achievements ===== -->
+              <div id="ach" class="layer" style="top: 1320px; height: 860px">
+                <div class="enter" id="ach-head">
+                  <div class="h-dot mi" style="left: 36px; top: 0; background: var(--gold)">&#xe22c;</div>
+                  <div class="h-text" style="left: 112px; top: 0">成就</div>
+                </div>
+                <div class="gcard enter" id="ach-stats" style="left: 36px; top: 80px; width: 1688px; height: 282px">
+                  <div class="sc-title"><span class="mi">&#xf01a;</span>成就統計</div>
+                  <div class="tile st" style="left: 30px; top: 86px; width: 258px; height: 172px">
+                    <div class="t-ic mi" style="background: linear-gradient(135deg, #bf5af2, rgba(191, 90, 242, 0.5)); box-shadow: 0 0 16px rgba(191, 90, 242, 0.35)">&#xe3e7;</div>
+                    <div class="t-label">已解鎖</div>
+                    <div class="t-val" id="st0">0 / 131</div>
+                    <div class="t-strip" style="width: 222px"><div class="t-fill st-fill" id="st0-fill" style="width: 100%; background: #bf5af2"></div></div>
+                    <div class="t-note" id="st0-note">完成度 35%</div>
+                  </div>
+                  <div class="tile st" style="left: 304px; top: 86px; width: 258px; height: 172px">
+                    <div class="t-ic mi" style="background: linear-gradient(135deg, #e5a823, rgba(229, 168, 35, 0.5)); box-shadow: 0 0 16px rgba(229, 168, 35, 0.35)">&#xe600;</div>
+                    <div class="t-label">成就點數</div>
+                    <div class="t-val" id="st1" style="color: #ffd66b">0</div>
+                    <div class="t-strip" style="width: 222px"><div class="t-fill st-fill" id="st1-fill" style="width: 100%; background: #e5a823"></div></div>
+                    <div class="t-note">滿分 8400 點</div>
+                  </div>
+                  <div class="tile st" style="left: 578px; top: 86px; width: 258px; height: 172px">
+                    <div class="t-ic mi" style="background: linear-gradient(135deg, #e5a823, rgba(229, 168, 35, 0.5)); box-shadow: 0 0 16px rgba(229, 168, 35, 0.35)">&#xf05ae;</div>
+                    <div class="t-label">金牌</div>
+                    <div class="t-val" id="st2">0 / 25</div>
+                    <div class="t-strip" style="width: 222px"><div class="t-fill st-fill" id="st2-fill" style="width: 100%; background: #e5a823"></div></div>
+                    <div class="t-note" id="st2-note">分階成就的 12%</div>
+                  </div>
+                  <div class="tile st" style="left: 852px; top: 86px; width: 258px; height: 172px">
+                    <div class="t-ic mi" style="background: linear-gradient(135deg, #8c9aae, rgba(140, 154, 174, 0.5)); box-shadow: 0 0 16px rgba(140, 154, 174, 0.35)">&#xf05ae;</div>
+                    <div class="t-label">銀牌</div>
+                    <div class="t-val" id="st3">0 / 25</div>
+                    <div class="t-strip" style="width: 222px"><div class="t-fill st-fill" id="st3-fill" style="width: 100%; background: #8c9aae"></div></div>
+                    <div class="t-note">分階成就的 32%</div>
+                  </div>
+                  <div class="tile st" style="left: 1126px; top: 86px; width: 258px; height: 172px">
+                    <div class="t-ic mi" style="background: linear-gradient(135deg, #c9824e, rgba(201, 130, 78, 0.5)); box-shadow: 0 0 16px rgba(201, 130, 78, 0.35)">&#xf05ae;</div>
+                    <div class="t-label">銅牌</div>
+                    <div class="t-val" id="st4">0 / 25</div>
+                    <div class="t-strip" style="width: 222px"><div class="t-fill st-fill" id="st4-fill" style="width: 100%; background: #c9824e"></div></div>
+                    <div class="t-note">分階成就的 60%</div>
+                  </div>
+                  <!-- the latest unlock (before, then after the celebration) -->
+                  <div class="tile st" id="st5" style="left: 1400px; top: 86px; width: 258px; height: 172px; border-color: rgba(140, 154, 174, 0.55); box-shadow: 0 0 26px rgba(140, 154, 174, 0.15)">
+                    <div class="t-ic mi" style="background: linear-gradient(135deg, #8c9aae, rgba(140, 154, 174, 0.5)); box-shadow: 0 0 16px rgba(140, 154, 174, 0.35)">&#xe3e1;</div>
+                    <div class="t-label">最新解鎖</div>
+                    <div class="t-val" id="st5-val">+0</div>
+                    <div class="medal mi" style="left: 116px; top: 66px; width: 42px; height: 42px; font-size: 20px; line-height: 42px; background: var(--silver)">&#xe3e1;</div>
+                    <div class="t-note" style="top: 116px; line-height: 25px">麥克風常客 · 銀<br />2026-11-29</div>
+                  </div>
+                  <div class="tile" id="st5b" style="left: 1400px; top: 86px; width: 258px; height: 172px; border-color: rgba(229, 168, 35, 0.55); box-shadow: 0 0 26px rgba(229, 168, 35, 0.15); opacity: 0">
+                    <div class="t-ic mi" style="background: linear-gradient(135deg, #e5a823, rgba(229, 168, 35, 0.5)); box-shadow: 0 0 16px rgba(229, 168, 35, 0.35)">&#xe392;</div>
+                    <div class="t-label">最新解鎖</div>
+                    <div class="t-val">+200</div>
+                    <div class="medal mi" style="left: 140px; top: 66px; width: 42px; height: 42px; font-size: 20px; line-height: 42px; background: var(--gold)">&#xe392;</div>
+                    <div class="t-note" style="top: 116px; line-height: 25px">每日一曲 · 金<br />2026-12-01</div>
+                  </div>
+                </div>
+
+                <div class="cat enter" id="ach-cat" style="top: 386px">累積</div>
+
+                <!-- 麥克風常客: silver reached, the gold card on top -->
+                <div class="deck enter" style="left: 36px; top: 430px">
+                  <div class="back" style="left: 24px; top: 24px; transform: rotate(2.06deg); background: #383047; border-color: rgba(140, 154, 174, 0.9)"></div>
+                  <div class="back" style="left: 12px; top: 12px; transform: rotate(1.03deg); background: #3d2d2d; border-color: rgba(201, 130, 78, 0.9)"></div>
+                  <div class="face" style="border-color: rgba(140, 154, 174, 0.5)">
+                    <div class="medal mi pop" style="background: var(--silver)">&#xe3e1;<div class="shine"></div></div>
+                    <div class="f-name">麥克風常客</div>
+                    <svg class="f-badge" viewBox="0 0 100 125"><path d="M30,55 L50,62 L42,124 L30,112 L16,120 Z M70,55 L50,62 L58,124 L70,112 L84,120 Z" fill="#656F7D" /><circle cx="50" cy="46" r="44" fill="#8C9AAE" /><circle cx="50" cy="46" r="33.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" /><path d="M50,27.52 L54.66,39.59 L67.58,40.29 L57.53,48.45 L60.86,60.95 L50,53.92 L39.14,60.95 L42.47,48.45 L32.42,40.29 L45.34,39.59 Z" fill="#fff" /></svg>
+                    <div class="f-desc">完成 500 次有評分的演唱</div>
+                    <div class="f-bar" style="width: 250px"><div class="f-fill pbar" data-to="0.372" style="background: var(--gold)"></div></div>
+                    <div class="f-count" id="d0-count">0 / 500</div>
+                    <div class="mi f-arrow" style="left: 112px">&#xe15e;</div>
+                    <div class="f-dot" style="left: 146px; background: var(--bronze)"></div>
+                    <div class="f-dot" style="left: 176px; background: var(--silver)"></div>
+                    <div class="f-dot ring" style="left: 206px"></div>
+                    <div class="mi f-arrow" style="left: 234px">&#xe15f;</div>
+                    <div class="f-pts">+200</div>
+                  </div>
+                </div>
+                <!-- 曲庫探險家: bronze reached, the silver card on top -->
+                <div class="deck enter" style="left: 607px; top: 430px">
+                  <div class="back" style="left: 24px; top: 24px; transform: rotate(2.06deg); background: #3d2d2d; border-color: rgba(201, 130, 78, 0.9)"></div>
+                  <div class="back" style="left: 12px; top: 12px; transform: rotate(1.03deg); background: #2b2724; border-color: rgba(229, 168, 35, 0.35)"></div>
+                  <div class="face" style="border-color: rgba(201, 130, 78, 0.5)">
+                    <div class="medal mi pop" style="background: var(--bronze)">&#xe378;<div class="shine"></div></div>
+                    <div class="f-name">曲庫探險家</div>
+                    <svg class="f-badge" viewBox="0 0 100 125"><path d="M30,55 L50,62 L42,124 L30,112 L16,120 Z M70,55 L50,62 L58,124 L70,112 L84,120 Z" fill="#915E38" /><circle cx="50" cy="46" r="44" fill="#C9824E" /><circle cx="50" cy="46" r="33.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" /><path d="M50,27.52 L54.66,39.59 L67.58,40.29 L57.53,48.45 L60.86,60.95 L50,53.92 L39.14,60.95 L42.47,48.45 L32.42,40.29 L45.34,39.59 Z" fill="#fff" /></svg>
+                    <div class="f-desc">唱過 30 首不同的歌</div>
+                    <div class="f-bar" style="width: 266px"><div class="f-fill pbar" data-to="0.567" style="background: var(--silver)"></div></div>
+                    <div class="f-count" id="d1-count">0 / 30</div>
+                    <div class="mi f-arrow" style="left: 112px">&#xe15e;</div>
+                    <div class="f-dot" style="left: 146px; background: var(--bronze)"></div>
+                    <div class="f-dot ring" style="left: 176px"></div>
+                    <div class="f-dot" style="left: 206px"></div>
+                    <div class="mi f-arrow" style="left: 234px">&#xe15f;</div>
+                    <div class="f-pts">+50</div>
+                  </div>
+                </div>
+                <!-- 歌唱時光: bronze reached, the silver card on top -->
+                <div class="deck enter" style="left: 1178px; top: 430px">
+                  <div class="back" style="left: 24px; top: 24px; transform: rotate(2.06deg); background: #3d2d2d; border-color: rgba(201, 130, 78, 0.9)"></div>
+                  <div class="back" style="left: 12px; top: 12px; transform: rotate(1.03deg); background: #2b2724; border-color: rgba(229, 168, 35, 0.35)"></div>
+                  <div class="face" style="border-color: rgba(201, 130, 78, 0.5)">
+                    <div class="medal mi pop" style="background: var(--bronze)">&#xe662;<div class="shine"></div></div>
+                    <div class="f-name">歌唱時光</div>
+                    <svg class="f-badge" viewBox="0 0 100 125"><path d="M30,55 L50,62 L42,124 L30,112 L16,120 Z M70,55 L50,62 L58,124 L70,112 L84,120 Z" fill="#915E38" /><circle cx="50" cy="46" r="44" fill="#C9824E" /><circle cx="50" cy="46" r="33.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" /><path d="M50,27.52 L54.66,39.59 L67.58,40.29 L57.53,48.45 L60.86,60.95 L50,53.92 L39.14,60.95 L42.47,48.45 L32.42,40.29 L45.34,39.59 Z" fill="#fff" /></svg>
+                    <div class="f-desc">累積演唱 10 小時</div>
+                    <div class="f-bar" style="width: 256px"><div class="f-fill pbar" data-to="0.92" style="background: var(--silver)"></div></div>
+                    <div class="f-count" id="d2-count">0 / 10</div>
+                    <div class="mi f-arrow" style="left: 112px">&#xe15e;</div>
+                    <div class="f-dot" style="left: 146px; background: var(--bronze)"></div>
+                    <div class="f-dot ring" style="left: 176px"></div>
+                    <div class="f-dot" style="left: 206px"></div>
+                    <div class="mi f-arrow" style="left: 234px">&#xe15f;</div>
+                    <div class="f-pts">+50</div>
+                  </div>
+                </div>
+                <!-- 每日一曲: silver reached, 29 of 30 days to gold; gold after the celebration -->
+                <div class="deck enter" id="streak" style="left: 36px; top: 636px">
+                  <div class="back" style="left: 24px; top: 24px; transform: rotate(2.06deg); background: #383047; border-color: rgba(140, 154, 174, 0.9)"></div>
+                  <div class="back" style="left: 12px; top: 12px; transform: rotate(1.03deg); background: #3d2d2d; border-color: rgba(201, 130, 78, 0.9)"></div>
+                  <div class="face" id="streak-a" style="border-color: rgba(140, 154, 174, 0.5)">
+                    <div class="medal mi pop" style="background: var(--silver)">&#xe392;<div class="shine"></div></div>
+                    <div class="f-name">每日一曲</div>
+                    <svg class="f-badge" viewBox="0 0 100 125"><path d="M30,55 L50,62 L42,124 L30,112 L16,120 Z M70,55 L50,62 L58,124 L70,112 L84,120 Z" fill="#656F7D" /><circle cx="50" cy="46" r="44" fill="#8C9AAE" /><circle cx="50" cy="46" r="33.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" /><path d="M50,27.52 L54.66,39.59 L67.58,40.29 L57.53,48.45 L60.86,60.95 L50,53.92 L39.14,60.95 L42.47,48.45 L32.42,40.29 L45.34,39.59 Z" fill="#fff" /></svg>
+                    <div class="f-desc">連續 30 天都有唱歌</div>
+                    <div class="f-bar" style="width: 266px"><div class="f-fill pbar" id="streak-fill" data-to="0.967" style="background: var(--gold)"></div></div>
+                    <div class="f-count" id="d3-count">0 / 30</div>
+                    <div class="mi f-arrow" style="left: 112px">&#xe15e;</div>
+                    <div class="f-dot" style="left: 146px; background: var(--bronze)"></div>
+                    <div class="f-dot" style="left: 176px; background: var(--silver)"></div>
+                    <div class="f-dot ring" style="left: 206px"></div>
+                    <div class="mi f-arrow" style="left: 234px">&#xe15f;</div>
+                    <div class="f-pts">+200</div>
+                  </div>
+                  <div class="face" id="streak-b" style="border-color: rgba(229, 168, 35, 0.5); opacity: 0">
+                    <div class="medal mi" style="background: var(--gold)">&#xe392;<div class="shine" id="streak-shine"></div></div>
+                    <div class="f-name">每日一曲</div>
+                    <svg class="f-badge" viewBox="0 0 100 125"><path d="M30,55 L50,62 L42,124 L30,112 L16,120 Z M70,55 L50,62 L58,124 L70,112 L84,120 Z" fill="#A57919" /><circle cx="50" cy="46" r="44" fill="#E5A823" /><circle cx="50" cy="46" r="33.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" /><path d="M50,27.52 L54.66,39.59 L67.58,40.29 L57.53,48.45 L60.86,60.95 L50,53.92 L39.14,60.95 L42.47,48.45 L32.42,40.29 L45.34,39.59 Z" fill="#fff" /></svg>
+                    <div class="f-desc">連續 30 天都有唱歌</div>
+                    <div class="f-bar" style="width: 196px"><div class="f-fill" style="background: var(--gold)"></div></div>
+                    <div class="f-count">2026-12-01 達成</div>
+                    <div class="mi f-arrow" style="left: 112px">&#xe15e;</div>
+                    <div class="f-dot" style="left: 146px; background: var(--bronze)"></div>
+                    <div class="f-dot" style="left: 176px; background: var(--silver)"></div>
+                    <div class="f-dot ring" style="left: 206px; background: var(--gold)"></div>
+                    <div class="mi f-arrow" style="left: 234px">&#xe15f;</div>
+                    <div class="f-pts">+200</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bar">
+          <img class="brand-icon" src="assets/app_icon.png" alt="" />
+          <div class="brand-word"><span class="brand-k">KARAOKE</span> BATTLE</div>
+          <div class="bar-div"></div>
+          <div class="bar-title">個人資料</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Unlocked: 每日一曲, gold (the full-screen celebration, over the window) -->
+    <div id="cel1" class="clip layer" data-start="5.9" data-duration="2.9" data-track-index="2" data-layout-allow-occlusion data-layout-allow-overlap>
+      <div class="win" style="background: transparent; border-color: transparent">
+        <div class="dim" id="c1-dim"></div>
+        <canvas class="burst" id="c1-burst" width="1760" height="930"></canvas>
+        <div class="c-body" id="c1-body">
+          <div class="c-medal" id="c1-medal"><div class="c-rim"></div><div class="medal mi" style="background: var(--gold)">&#xe392;<div class="shine" id="c1-shine"></div></div></div>
+          <div class="c-kicker" id="c1-kicker" style="color: var(--gold)">成就解鎖！</div>
+          <div class="c-title" id="c1-title">每日一曲</div>
+          <div class="c-desc" id="c1-desc">連續 30 天都有唱歌</div>
+          <div class="c-reward" id="c1-reward">
+            <svg viewBox="0 0 100 125"><path d="M30,55 L50,62 L42,124 L30,112 L16,120 Z M70,55 L50,62 L58,124 L70,112 L84,120 Z" fill="#A57919" /><circle cx="50" cy="46" r="44" fill="#E5A823" /><circle cx="50" cy="46" r="33.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" /><path d="M50,27.52 L54.66,39.59 L67.58,40.29 L57.53,48.45 L60.86,60.95 L50,53.92 L39.14,60.95 L42.47,48.45 L32.42,40.29 L45.34,39.59 Z" fill="#fff" /></svg><span class="pill" style="background: var(--gold)"><span class="mi">&#xe600;</span>+200 點</span>
+          </div>
+          <div class="c-tap" id="c1-tap">點一下任意處繼續</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Then a secret one: 夜貓子 (the padlock shakes, breaks open in a flash) -->
+    <div id="cel2" class="clip layer" data-start="8.95" data-duration="3.6" data-track-index="3" data-layout-allow-occlusion data-layout-allow-overlap>
+      <div class="win" style="background: transparent; border-color: transparent">
+        <div class="dim" id="c2-dim"></div>
+        <div id="c2-glow"></div>
+        <canvas class="burst" id="c2-burst" width="1760" height="930"></canvas>
+        <div class="c-body" id="c2-body">
+          <div class="c-medal" id="c2-medal"><div class="c-rim"></div><div class="medal mi" style="background: var(--secret)">&#xe42f;<div class="shine" id="c2-shine"></div></div></div>
+          <div class="mi" id="c2-lock">&#xf889;</div>
+          <div id="c2-banner">發現了什麼……</div>
+          <div id="c2-tag"><span class="mi">&#xf887;</span><span id="c2-tag-text">隱藏成就解鎖！</span></div>
+          <div class="c-title" id="c2-title">夜貓子</div>
+          <div class="c-desc" id="c2-desc">凌晨 0 點到 5 點唱完一首</div>
+          <div class="c-reward" id="c2-reward">
+            <svg viewBox="0 0 100 125"><path d="M30,55 L50,62 L42,124 L30,112 L16,120 Z M70,55 L50,62 L58,124 L70,112 L84,120 Z" fill="#AD632B" /><circle cx="50" cy="46" r="44" fill="#F08A3C" /><circle cx="50" cy="46" r="33.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="5" /><path d="M34.16,46.88 L45.6,58.32 L66.72,34.56" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="pill" style="background: var(--secret)"><span class="mi">&#xe600;</span>+50 點</span>
+          </div>
+          <div class="c-tap" id="c2-tap">點一下任意處繼續</div>
+        </div>
+        <div id="c2-flash"></div>
+      </div>
+    </div>
+
+    <!-- 4. Where we are -->
+    <div id="a-steps" class="clip layer" data-start="0" data-duration="13.6" data-track-index="4">
+      <div class="step" id="a-step1" style="left: 388px; width: 300px">1　個人資料</div>
+      <div class="step-arrow" style="left: 714px">›</div>
+      <div class="step" id="a-step2" style="left: 762px; width: 340px">2　成就統計</div>
+      <div class="step-arrow" style="left: 1128px">›</div>
+      <div class="step" id="a-step3" style="left: 1176px; width: 356px">3　解鎖成就</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+    const ON = { backgroundColor: "#c8befa", color: "#1a1030", borderColor: "#c8befa" };
+    const OFF = { backgroundColor: "#0c0c10", color: "#b9b5c8", borderColor: "rgba(255,255,255,0.16)" };
+    const D = 13.6;
+    const SCROLL = -1312;
+
+    // ---- Flutter's curves, for the parts drawn frame by frame ----
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+    const easeOut = (x) => 1 - Math.pow(1 - x, 2);
+    const easeIn = (x) => x * x * x;
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+    const elasticOut = (x) => {
+      const p = 0.4, s = p / 4;
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      return Math.pow(2, -10 * x) * Math.sin(((x - s) * (Math.PI * 2)) / p) + 1;
+    };
+    const appear = (t, start, len, curve = easeOutCubic) => curve(clamp((t - start) / len, 0, 1));
+
+    // ================= the singing avatar (as in singing_avatar.dart) =================
+    const avHead = $("#av-head"), avTorso = $("#av-torso"), avMic = $("#av-mic");
+    const avMouth = [$("#av-mouth"), $("#av-mouth-line"), $("#av-mouth-clip")];
+    const avTongue = $("#av-tongue"), avEyes = $("#av-eyes"), avBlink = $("#av-blink");
+    const avStars = $$(".av-star"), starBase = [0.6, 0.5, 0.5, 0.45];
+    const avNotes = [$("#av-n0"), $("#av-n1"), $("#av-n2")];
+    function drawAvatar(time) {
+      const t = time * (13.2 / D) + 0.8; // eleven beats in the loop, so the bob joins up
+      const beat = (2 * Math.PI * t) / 1.2;
+      const bob = 2.4 * Math.sin(beat);
+      const tilt = 0.06 * Math.sin(beat / 2);
+      const sway = 1.6 * Math.sin(beat / 2 + 0.6);
+      const phrase = t % 4.0;
+      const open = phrase < 3.4 ? 0.35 + 0.65 * Math.abs(Math.sin(2 * Math.PI * t * 2.2)) * (0.65 + 0.35 * Math.sin(2 * Math.PI * t * 0.7)) : 0.08;
+      const blink = t % 3.2 < 0.13;
+      avTorso.setAttribute("transform", `translate(${sway.toFixed(3)} 0)`);
+      avHead.setAttribute("transform", `translate(${sway.toFixed(3)} ${bob.toFixed(3)}) rotate(${((tilt * 180) / Math.PI).toFixed(3)} 100 136)`);
+      avMic.setAttribute("transform", `translate(${sway.toFixed(3)} ${(bob * 0.5).toFixed(3)})`);
+      const y = 112, hw = 7 + 2 * open, bottom = y + 1.5 + 6.5 * open;
+      const d = `M${100 - hw},${y - 4} Q100,${y - 4 - 2 * open} ${100 + hw},${y - 4} Q${100 + hw},${bottom} 100,${bottom} Q${100 - hw},${bottom} ${100 - hw},${y - 4} Z`;
+      avMouth.forEach((p) => p.setAttribute("d", d));
+      avTongue.setAttribute("cy", bottom - 1);
+      avTongue.setAttribute("opacity", open > 0.3 ? 1 : 0);
+      avEyes.setAttribute("opacity", blink ? 0 : 1);
+      avBlink.setAttribute("opacity", blink ? 1 : 0);
+      avStars.forEach((s, i) => s.setAttribute("opacity", (starBase[i] * (0.55 + 0.45 * Math.sin(t * 2.4 + i * 1.7))).toFixed(3)));
+      for (let i = 0; i < 3; i++) {
+        const p = ((t + i * 0.9) % 2.7) / 2.7;
+        const side = i % 2 === 0 ? 1 : -1;
+        const x = 100 + side * (73 + 8 * p) + 3 * Math.sin(p * 6 + i);
+        const ny = 118 - 76 * p;
+        const alpha = clamp(p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85, 0, 1);
+        const sc = 0.95 + 0.25 * Math.sin(i + p * 3);
+        const rot = side * -0.17 + 0.12 * Math.sin(p * 5 + i);
+        avNotes[i].setAttribute("transform", `translate(${x.toFixed(2)} ${ny.toFixed(2)}) rotate(${((rot * 180) / Math.PI).toFixed(2)}) scale(${sc.toFixed(3)})`);
+        avNotes[i].setAttribute("opacity", alpha.toFixed(3));
+      }
+    }
+    const avClock = { t: 0 };
+    drawAvatar(0);
+    tl.fromTo(avClock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => drawAvatar(avClock.t) }, 0);
+
+    // ================= the celebration (as in achievement_celebration.dart) =================
+    const K = 1.6; // app pixels to composition pixels
+    const CX = 880, CY = 300; // the medal's centre in the window
+    const CONFETTI = ["#F9D84A", "#FF4FA3", "#64D2FF", "#30D158", "#BF5AF2", "#FF9F0A"];
+    function mulberry32(a) {
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rnd = mulberry32(7);
+    const PIECES = Array.from({ length: 90 }, () => ({
+      angle: rnd() * Math.PI * 2,
+      speed: 380 + rnd() * 620,
+      size: 6 + rnd() * 8,
+      colorIndex: Math.floor(rnd() * (CONFETTI.length + 2)),
+      round: rnd() < 0.5 && rnd() < 0.5,
+      turn: (rnd() - 0.5) * 14,
+      delay: rnd() * 0.12,
+    }));
+    function rgba(hex, a) {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${clamp(a, 0, 1).toFixed(3)})`;
+    }
+    function drawBurst(ctx, t, spin, color) {
+      ctx.clearRect(0, 0, 1760, 930);
+      // rays: twelve flat wedges turning slowly, and the halo disc
+      const ray = appear(t, 0.15, 0.5);
+      if (ray > 0) {
+        ctx.fillStyle = rgba(color, 0.16 * ray);
+        const reach = 640 * K * ray, half = (Math.PI / 12) * 0.45;
+        for (let i = 0; i < 12; i++) {
+          const a = spin * Math.PI * 2 + (i * Math.PI * 2) / 12;
+          ctx.beginPath();
+          ctx.moveTo(CX, CY);
+          ctx.lineTo(CX + reach * Math.cos(a - half), CY + reach * Math.sin(a - half));
+          ctx.lineTo(CX + reach * Math.cos(a + half), CY + reach * Math.sin(a + half));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = rgba(color, 0.22 * ray);
+        ctx.beginPath();
+        ctx.arc(CX, CY, 120 * K * ray, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // two shock rings
+      [0.22, 0.42].forEach((start) => {
+        const p = clamp((t - start) / 0.8, 0, 1);
+        if (p <= 0 || p >= 1) return;
+        const e = easeOutCubic(p);
+        ctx.strokeStyle = start === 0.22 ? rgba(color, 0.9 * (1 - p)) : `rgba(255,255,255,${(0.9 * (1 - p)).toFixed(3)})`;
+        ctx.lineWidth = 12 * K * (1 - p);
+        ctx.beginPath();
+        ctx.arc(CX, CY, (70 + 340 * e) * K, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      // confetti: thrown out, slowed by the air, falling, then gone
+      const k = 2.2, g = 520;
+      PIECES.forEach((pc) => {
+        const tau = t - 0.25 - pc.delay;
+        if (tau <= 0) return;
+        const alpha = 1 - clamp((tau - 1.7) / 0.6, 0, 1);
+        if (alpha <= 0) return;
+        const travel = (pc.speed * (1 - Math.exp(-k * tau))) / k;
+        const x = CX + Math.cos(pc.angle) * travel * K;
+        const y = CY + (Math.sin(pc.angle) * travel + 0.5 * g * tau * tau * 0.55) * K;
+        const col = pc.colorIndex >= CONFETTI.length ? color : CONFETTI[pc.colorIndex];
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(pc.turn * tau);
+        ctx.fillStyle = rgba(col, alpha);
+        if (pc.round) {
+          ctx.beginPath();
+          ctx.arc(0, 0, pc.size * 0.45 * K, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const w = pc.size * (0.35 + 0.65 * Math.abs(Math.cos(pc.turn * tau * 0.7))) * K;
+          const h = pc.size * 0.55 * K;
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+        }
+        ctx.restore();
+      });
+      // sparks twinkling around the medal
+      const spark = appear(t, 0.6, 0.5);
+      if (spark > 0) {
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI * 2) / 10 + 0.3;
+          const r = (118 + (34 * ((i * 37) % 5)) / 4) * K;
+          const tw = 0.5 + 0.5 * Math.sin(spin * Math.PI * 2 * 10 + i * 1.7);
+          const px = CX + Math.cos(a) * r, py = CY + Math.sin(a) * r;
+          const rr = (5 + 5 * tw) * spark * K, w = rr * 0.28;
+          ctx.fillStyle = `rgba(255,255,255,${((0.35 + 0.65 * tw) * spark).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(px, py - rr);
+          ctx.quadraticCurveTo(px + w, py - w, px + rr, py);
+          ctx.quadraticCurveTo(px + w, py + w, px, py + rr);
+          ctx.quadraticCurveTo(px - w, py + w, px - rr, py);
+          ctx.quadraticCurveTo(px - w, py - w, px, py - rr);
+          ctx.fill();
+        }
+      }
+    }
+    function rise(el, t, start, dy = 24) {
+      const a = appear(t, start, 0.45);
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${(dy * K * (1 - a)).toFixed(2)}px)`;
+    }
+    // One celebration at [raw] seconds since it opened; [lead] is a secret's padlock moment.
+    function celebrate(p, raw, { color, lead, closeAt }) {
+      const t = raw - lead;
+      const out = easeIn(clamp((raw - closeAt) / 0.38, 0, 1));
+      const fade = easeOut(clamp(raw / 0.3, 0, 1)) * (1 - out);
+      const spin = (raw / 16) % 1;
+      $(`#${p}-dim`).style.opacity = (0.86 * fade).toFixed(3);
+      const body = $(`#${p}-body`);
+      body.style.opacity = (1 - out).toFixed(3);
+      body.style.transform = `scale(${(1 + 0.06 * out).toFixed(4)})`;
+      const canvas = $(`#${p}-burst`);
+      canvas.style.opacity = (1 - out).toFixed(3);
+      drawBurst(canvas.getContext("2d"), t, spin, color);
+      // the medal pops in with a spin, lands with a bounce, then a light sweeps across it
+      const pop = appear(t, 0.12, 0.6, elasticOut);
+      const turn = -0.9 * (1 - appear(t, 0.12, 0.5));
+      $(`#${p}-medal`).style.transform = `rotate(${((turn * 180) / Math.PI).toFixed(2)}deg) scale(${pop.toFixed(4)})`;
+      const sweep = clamp((t - 1.0) / 0.7, 0, 1);
+      const shine = $(`#${p}-shine`);
+      shine.style.opacity = sweep > 0 && sweep < 1 ? 1 : 0;
+      shine.style.transform = `translateX(${((-0.4 + 1.8 * sweep - 0.5) * 240).toFixed(1)}px)`;
+      // the words come in one after another
+      const kick = appear(t, 0.45, 0.6);
+      if (p === "c1") {
+        rise($("#c1-kicker"), t, 0.45);
+        $("#c1-kicker").style.letterSpacing = `${((6 + 6 * (1 - kick)) * K).toFixed(2)}px`;
+      } else {
+        rise($("#c2-tag"), t, 0.45);
+        $("#c2-tag-text").style.letterSpacing = `${((2 + 4 * (1 - kick)) * K).toFixed(2)}px`;
+      }
+      rise($(`#${p}-title`), t, 0.6, 32);
+      rise($(`#${p}-desc`), t, 0.78);
+      rise($(`#${p}-reward`), t, 0.95);
+      $(`#${p}-tap`).style.opacity = (appear(t, 1.6, 0.5) * 0.7 * (1 - out)).toFixed(3);
+      if (lead > 0) {
+        // the orange glow, the padlock that trembles and breaks open, the flash
+        $("#c2-glow").style.opacity = (fade * appear(raw, 0.2, 1.0)).toFixed(3);
+        const lock = $("#c2-lock");
+        if (t > 0.25) {
+          lock.style.opacity = 0;
+        } else {
+          const ap = appear(raw, 0.05, 0.4, easeOutBack);
+          const open = t > -0.2;
+          const shake = open ? 0 : Math.sin(raw * 42) * 0.12 * appear(raw, 0.3, 0.8);
+          const burst = t > 0 ? t / 0.25 : 0;
+          lock.textContent = open ? "" : "";
+          lock.style.opacity = clamp(1 - burst, 0, 1).toFixed(3);
+          lock.style.transform = `rotate(${((shake * 180) / Math.PI).toFixed(2)}deg) scale(${(ap * (1 + 0.6 * burst)).toFixed(4)})`;
+          lock.style.boxShadow = `0 0 64px 6px ${rgba("#F08A3C", 0.5 * appear(raw, 0.4, 0.8))}`;
+        }
+        const ban = appear(raw, 0.25, 0.4) * (1 - appear(t, -0.1, 0.25));
+        $("#c2-banner").style.opacity = ban.toFixed(3);
+        const flash = t >= 0 && t < 0.4 ? 0.7 * (1 - t / 0.4) * (1 - out) : 0;
+        $("#c2-flash").style.opacity = flash.toFixed(3);
+      }
+    }
+    const C1 = { color: "#E5A823", lead: 0, closeAt: 2.5 };
+    const C2 = { color: "#F08A3C", lead: 1.3, closeAt: 3.2 };
+    const c1 = { t: 0 }, c2 = { t: 0 };
+    celebrate("c1", 0, C1);
+    celebrate("c2", 0, C2);
+    tl.fromTo(c1, { t: 0 }, { t: 2.9, duration: 2.9, ease: "none", onUpdate: () => celebrate("c1", c1.t, C1) }, 5.9);
+    tl.fromTo(c2, { t: 0 }, { t: 3.6, duration: 3.6, ease: "none", onUpdate: () => celebrate("c2", c2.t, C2) }, 8.95);
+
+    // ================= the profile page =================
+    const counter = (el, to, fmt, at, dur = 1.4) => {
+      const o = { v: 0 };
+      tl.fromTo(o, { v: 0 }, { v: to, duration: dur, ease: "power3.out", onUpdate: () => (el.textContent = fmt(o.v)) }, at);
+    };
+    const whole = (v) => `${Math.round(v)}`;
+    const sung = (v) => {
+      const s = Math.round(v);
+      return s >= 3600 ? `${Math.floor(s / 3600)} 小時 ${Math.floor(s / 60) % 60} 分` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+    };
+    const LIB = [
+      ["#lib0", 24, whole],
+      ["#lib1", 21, whole],
+      ["#lib2", 17, whole],
+      ["#lib3", 186, whole],
+      ["#lib4", 33120, sung],
+      ["#lib5", 94.6, (v) => v.toFixed(1)],
+    ];
+
+    // ---- start state (also the loop point) ----
+    gsap.set("#page", { opacity: 1 });
+    gsap.set("#scroll", { y: 0 });
+    gsap.set("#a-step1", ON);
+    gsap.set("#a-step2, #a-step3", OFF);
+    gsap.set("#sticker", { scale: 0, rotation: -40.6, transformOrigin: "50% 50%" });
+    gsap.set(".enter", { opacity: 0, y: 28 });
+    gsap.set(".tile.st", { opacity: 0, y: 18 });
+    gsap.set(".pop", { opacity: 0, scale: 0.6, transformOrigin: "50% 50%" });
+    gsap.set(".pbar, .st-fill", { scaleX: 0, transformOrigin: "0% 50%" });
+
+    // ---- 1. the profile: the singer, the sticker, the library counting up (0 - 2.6 s) ----
+    LIB.forEach(([id, to, fmt], i) => counter($(id), to, fmt, 0.2 + 0.07 * i));
+    tl.to("#sticker", { scale: 1, rotation: -12, duration: 0.9, ease: "elastic.out(1, 0.4)" }, 0.75);
+    tl.fromTo("#sticker-shine", { opacity: 1, xPercent: -110 }, { xPercent: 110, duration: 0.6, ease: "power1.inOut", immediateRender: false }, 1.9);
+    tl.set("#sticker-shine", { opacity: 0 }, 2.5);
+
+    // ---- 2. down to the achievements; the stats count up and the cards come in (2.6 - 5.8 s) ----
+    tl.to("#scroll", { y: SCROLL, duration: 1.0, ease: "power3.inOut" }, 2.6);
+    tl.to("#a-step1", { ...OFF, duration: 0.3 }, 2.8);
+    tl.to("#a-step2", { ...ON, duration: 0.3 }, 2.8);
+    tl.to("#ach-head", { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 3.15);
+    tl.to("#ach-stats", { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 3.25);
+    tl.to(".tile.st", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.07 }, 3.35);
+    counter($("#st0"), 46, (v) => `${Math.round(v)} / 131`, 3.45);
+    counter($("#st1"), 1780, whole, 3.5);
+    counter($("#st2"), 3, (v) => `${Math.round(v)} / 25`, 3.55);
+    counter($("#st3"), 8, (v) => `${Math.round(v)} / 25`, 3.6);
+    counter($("#st4"), 15, (v) => `${Math.round(v)} / 25`, 3.65);
+    counter($("#st5-val"), 50, (v) => `+${Math.round(v)}`, 3.7);
+    [0.351, 0.212, 0.12, 0.32, 0.6].forEach((v, i) => tl.to(`#st${i}-fill`, { scaleX: v, duration: 1.4, ease: "power3.out" }, 3.45 + 0.05 * i));
+    tl.to("#ach-cat", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 3.5);
+    $$(".deck.enter").forEach((deck, i) => {
+      const at = 3.6 + 0.08 * i;
+      tl.to(deck, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, at);
+      tl.to(deck.querySelector(".pop"), { opacity: 1, scale: 1, duration: 0.65, ease: "back.out(1.7)" }, at + 0.12);
+      const bar = deck.querySelector(".pbar");
+      tl.to(bar, { scaleX: Number(bar.dataset.to), duration: 1.1, ease: "power3.out" }, at + 0.12);
+    });
+    counter($("#d0-count"), 186, (v) => `${Math.floor(v)} / 500`, 3.72, 1.1);
+    counter($("#d1-count"), 17, (v) => `${Math.floor(v)} / 30`, 3.8, 1.1);
+    counter($("#d2-count"), 9.2, (v) => `${v.toFixed(1)} / 10`, 3.88, 1.1);
+    counter($("#d3-count"), 29, (v) => `${Math.floor(v)} / 30`, 3.96, 1.1);
+    // the last day ticks over
+    tl.to("#streak-fill", { scaleX: 1, duration: 0.35, ease: "power2.out" }, 5.4);
+    tl.set("#d3-count", { textContent: "30 / 30" }, 5.45);
+
+    // ---- 3. the celebrations (5.9 - 12.55 s); the page catches up underneath ----
+    tl.to("#a-step2", { ...OFF, duration: 0.3 }, 5.9);
+    tl.to("#a-step3", { ...ON, duration: 0.3 }, 5.9);
+    tl.set("#streak-a", { opacity: 0 }, 7.5);
+    tl.set("#streak-b", { opacity: 1 }, 7.5);
+    tl.set("#st5", { opacity: 0 }, 7.5);
+    tl.set("#st5b", { opacity: 1 }, 7.5);
+    tl.set("#st0", { textContent: "48 / 131" }, 7.5);
+    tl.set("#st0-note", { textContent: "完成度 36%" }, 7.5);
+    tl.set("#st1", { textContent: "2030" }, 7.5);
+    tl.set("#st2", { textContent: "4 / 25" }, 7.5);
+    tl.set("#st2-note", { textContent: "分階成就的 16%" }, 7.5);
+    tl.set("#st0-fill", { scaleX: 0.366 }, 7.5);
+    tl.set("#st1-fill", { scaleX: 0.242 }, 7.5);
+    tl.set("#st2-fill", { scaleX: 0.16 }, 7.5);
+    // back on the page: the new gold medal catches the light
+    tl.fromTo("#streak-shine", { opacity: 1, xPercent: -110 }, { xPercent: 110, duration: 0.55, ease: "power1.inOut", immediateRender: false }, 12.55);
+    tl.set("#streak-shine", { opacity: 0 }, 13.1);
+
+    // ---- back to the start so the clip loops ----
+    tl.to("#page", { opacity: 0, duration: 0.25, ease: "power2.in" }, 13.0);
+    tl.to("#a-step3", { ...OFF, duration: 0.25 }, 13.05);
+    tl.to("#a-step1", { ...ON, duration: 0.25 }, 13.1);
+    tl.set("#scroll", { y: 0 }, 13.26);
+    tl.set(".enter", { opacity: 0, y: 28 }, 13.26);
+    tl.set(".tile.st", { opacity: 0, y: 18 }, 13.26);
+    tl.set(".pop", { opacity: 0, scale: 0.6 }, 13.26);
+    tl.set(".pbar, .st-fill", { scaleX: 0 }, 13.26);
+    tl.set("#sticker", { scale: 0, rotation: -40.6 }, 13.26);
+    tl.set("#streak-a", { opacity: 1 }, 13.26);
+    tl.set("#streak-b", { opacity: 0 }, 13.26);
+    tl.set("#st5", { opacity: 1 }, 13.26);
+    tl.set("#st5b", { opacity: 0 }, 13.26);
+    LIB.forEach(([id, , fmt]) => tl.set(id, { textContent: fmt(0) }, 13.26));
+    tl.to("#page", { opacity: 1, duration: 0.25, ease: "power2.out" }, 13.3);
+
+    window.__timelines["achievements"] = tl;
+  </script>
+</template>

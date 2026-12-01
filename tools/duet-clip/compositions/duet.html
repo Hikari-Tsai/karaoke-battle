@@ -1,0 +1,1142 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 400;
+      src: local("PingFangTC-Regular"), local("PingFang TC");
+    }
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 600;
+      src: local("PingFangTC-Semibold"), local("PingFang TC Semibold");
+    }
+    @font-face {
+      font-family: "KB Heavy";
+      font-weight: 900;
+      src: local("Arial Black"), local("Arial-Black");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0c10;
+      font-family: "KB Sans", "Noto Sans JP", sans-serif;
+      color: #f3f1f8;
+      --surface: #1d1c20;
+      --surface2: #2a292e;
+      --line: rgba(255, 255, 255, 0.1);
+      --muted: #aaa6ba;
+      --lav: #c8befa;
+      --note: #8f84d8;
+      --ink: #1a1030;
+      /* the duet colours of the app (PianoRollPainter.duetYou / duetPartner / duetTogether) */
+      --you: #ffd60a;
+      --partner: #6ec6ff;
+      --together: #3ddc97;
+      --rec: #e5484d;
+      --pink: #ff4fa3;
+      --green: #7fd88f;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+    }
+    .win {
+      position: absolute;
+      left: 80px;
+      top: 48px;
+      width: 1760px;
+      height: 930px;
+      background: #131317;
+      border: 2px solid var(--line);
+      border-radius: 28px;
+      overflow: hidden;
+    }
+    .bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 84px;
+      border-bottom: 2px solid var(--line);
+    }
+    .bar-title {
+      position: absolute;
+      left: 36px;
+      top: 18px;
+      font-size: 34px;
+      font-weight: 600;
+      line-height: 48px;
+    }
+    .bar-pill {
+      position: absolute;
+      left: 1290px;
+      top: 16px;
+      width: 180px;
+      height: 52px;
+      border-radius: 26px;
+      background: var(--surface2);
+      font-size: 27px;
+      line-height: 52px;
+      text-align: center;
+      color: #e4e0f0;
+    }
+    .icon-btn {
+      position: absolute;
+      top: 14px;
+      width: 56px;
+      height: 56px;
+      border-radius: 28px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+    }
+    .icon-btn svg {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      width: 32px;
+      height: 32px;
+    }
+    .card {
+      position: absolute;
+      background: var(--surface);
+      border-radius: 20px;
+    }
+    /* ---- piano roll: one semitone is 26 px ---- */
+    .keys {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 84px;
+      height: 600px;
+      background: repeating-linear-gradient(to bottom, #e9e6f2 0px, #e9e6f2 24px, #8d899c 24px, #8d899c 26px);
+    }
+    .keys-black {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 52px;
+      height: 600px;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 26px,
+        #17161c 26px,
+        #17161c 52px,
+        rgba(0, 0, 0, 0) 52px,
+        rgba(0, 0, 0, 0) 78px,
+        #17161c 78px,
+        #17161c 104px,
+        rgba(0, 0, 0, 0) 104px,
+        rgba(0, 0, 0, 0) 156px,
+        #17161c 156px,
+        #17161c 182px,
+        rgba(0, 0, 0, 0) 182px,
+        rgba(0, 0, 0, 0) 208px,
+        #17161c 208px,
+        #17161c 234px,
+        rgba(0, 0, 0, 0) 234px,
+        rgba(0, 0, 0, 0) 260px,
+        #17161c 260px,
+        #17161c 286px,
+        rgba(0, 0, 0, 0) 286px,
+        rgba(0, 0, 0, 0) 312px
+      );
+    }
+    .gridline {
+      position: absolute;
+      left: 84px;
+      width: 1620px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    #s-roll {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 3400px;
+      height: 600px;
+    }
+    .note {
+      position: absolute;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--note);
+    }
+    /* the other part's stretch: rests, its notes dimmed */
+    .dim {
+      position: absolute;
+      top: 0;
+      height: 600px;
+      background: rgba(12, 12, 16, 0.62);
+    }
+    .band {
+      position: absolute;
+      top: 0;
+      height: 8px;
+    }
+    .band-label {
+      position: absolute;
+      top: 12px;
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 30px;
+      white-space: nowrap;
+    }
+    #s-sung {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 3400px;
+      height: 600px;
+    }
+    #s-sung svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 3400px;
+      height: 600px;
+    }
+    .playhead {
+      position: absolute;
+      left: 500px;
+      top: 0;
+      width: 4px;
+      height: 600px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+    /* ---- judgement pop-ups, on their notes ---- */
+    .judge {
+      position: absolute;
+      width: 444px;
+      height: 70px;
+      opacity: 0;
+    }
+    .j-word {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 444px;
+      font-family: "KB Heavy", "Arial Black", sans-serif;
+      font-style: italic;
+      font-weight: 900;
+      font-size: 52px;
+      line-height: 62px;
+      text-align: center;
+      letter-spacing: 1px;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .j-perfect .j-word {
+      background-image: linear-gradient(to bottom, #fff7b8 10%, #ffcc1a 55%, #ff8a00 95%);
+      filter: drop-shadow(0 3px 0 rgba(30, 16, 0, 0.9)) drop-shadow(0 0 14px rgba(255, 179, 0, 0.75));
+    }
+    .j-great .j-word {
+      background-image: linear-gradient(to bottom, #ffd6ee 10%, #ff5cad 55%, #d81b7a 95%);
+      filter: drop-shadow(0 3px 0 rgba(40, 0, 20, 0.9)) drop-shadow(0 0 14px rgba(255, 79, 163, 0.75));
+    }
+    .j-good .j-word {
+      background-image: linear-gradient(to bottom, #d9ffe0 10%, #3ddb64 55%, #13a044 95%);
+      filter: drop-shadow(0 3px 0 rgba(0, 30, 10, 0.9)) drop-shadow(0 0 14px rgba(48, 209, 88, 0.75));
+    }
+    /* ---- lyrics overlay ---- */
+    .ly-shade {
+      position: absolute;
+      left: 0;
+      top: 360px;
+      width: 1704px;
+      height: 240px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.69));
+    }
+    .ly {
+      position: absolute;
+      left: 84px;
+      top: 410px;
+      width: 1620px;
+      height: 170px;
+    }
+    .ly-row {
+      position: absolute;
+      left: 0;
+      width: 1620px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .ly-main {
+      top: 0;
+      height: 86px;
+    }
+    .ly-next {
+      top: 96px;
+      height: 52px;
+    }
+    .wipe {
+      position: relative;
+      font-size: 62px;
+      font-weight: 600;
+      line-height: 86px;
+      white-space: nowrap;
+    }
+    .wipe-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      white-space: nowrap;
+    }
+    .nx {
+      font-size: 36px;
+      line-height: 52px;
+      color: rgba(255, 255, 255, 0.38);
+      white-space: nowrap;
+    }
+    .tag {
+      margin-right: 20px;
+      border-radius: 40px;
+      border: 2px solid;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tag-big {
+      padding: 2px 22px;
+      font-size: 27px;
+      line-height: 34px;
+    }
+    .tag-small {
+      margin-right: 12px;
+      padding: 1px 14px;
+      font-size: 22px;
+      line-height: 28px;
+    }
+    .t-you {
+      color: var(--you);
+      border-color: var(--you);
+      background: rgba(255, 214, 10, 0.22);
+    }
+    .t-partner {
+      color: var(--partner);
+      border-color: var(--partner);
+      background: rgba(110, 198, 255, 0.22);
+    }
+    .t-together {
+      color: var(--together);
+      border-color: var(--together);
+      background: rgba(61, 220, 151, 0.22);
+    }
+    /* ---- transport ---- */
+    .t-time {
+      position: absolute;
+      left: 32px;
+      top: 18px;
+      width: 180px;
+      font-size: 27px;
+      line-height: 40px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .t-track {
+      position: absolute;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .t-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--lav);
+    }
+    .t-play {
+      position: absolute;
+      left: 32px;
+      top: 88px;
+      width: 68px;
+      height: 68px;
+      border-radius: 34px;
+      background: #3a3846;
+    }
+    .t-seg {
+      position: absolute;
+      left: 130px;
+      top: 92px;
+      width: 240px;
+      height: 60px;
+      border-radius: 30px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+    .t-seg div {
+      position: absolute;
+      top: 0;
+      width: 120px;
+      height: 56px;
+      font-size: 27px;
+      line-height: 56px;
+      text-align: center;
+      color: #e4e0f0;
+    }
+    .btn {
+      position: absolute;
+      top: 92px;
+      height: 60px;
+      border-radius: 30px;
+      border: 2px solid;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 56px;
+      white-space: nowrap;
+    }
+    .btn svg {
+      position: absolute;
+      left: 18px;
+      top: 13px;
+      width: 30px;
+      height: 30px;
+    }
+    .btn span {
+      position: absolute;
+      left: 56px;
+      top: 0;
+    }
+    #s-duet-on {
+      position: absolute;
+      inset: -2px;
+      border-radius: 30px;
+      background: #1fa971;
+      opacity: 0;
+    }
+    #s-rec-btn {
+      position: absolute;
+      left: 1410px;
+      top: 88px;
+      width: 262px;
+      height: 68px;
+      border-radius: 34px;
+      background: var(--lav);
+    }
+    #s-rec-red {
+      position: absolute;
+      inset: 0;
+      border-radius: 34px;
+      background: var(--rec);
+      opacity: 0;
+    }
+    .rec-label {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 262px;
+      font-size: 29px;
+      font-weight: 600;
+      line-height: 68px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    #s-recording {
+      position: absolute;
+      left: 660px;
+      top: 100px;
+      font-size: 27px;
+      line-height: 44px;
+      color: #e4e0f0;
+      opacity: 0;
+      white-space: nowrap;
+    }
+    /* ---- the duet popup menu ---- */
+    #s-menu-in {
+      position: absolute;
+      left: 830px;
+      top: 462px;
+      width: 520px;
+      height: 402px;
+      border-radius: 14px;
+      background: #2b2a31;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+    }
+    .m-title {
+      position: absolute;
+      left: 32px;
+      top: 18px;
+      font-size: 25px;
+      font-weight: 600;
+      line-height: 44px;
+      color: var(--muted);
+    }
+    .m-item {
+      position: absolute;
+      left: 0;
+      width: 520px;
+      height: 72px;
+    }
+    .m-hover {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.08);
+      opacity: 0;
+    }
+    .m-check {
+      position: absolute;
+      left: 30px;
+      top: 20px;
+      width: 32px;
+      height: 32px;
+    }
+    .m-text {
+      position: absolute;
+      left: 92px;
+      top: 0;
+      font-size: 29px;
+      line-height: 72px;
+      white-space: nowrap;
+    }
+    .m-div {
+      position: absolute;
+      left: 0;
+      top: 307px;
+      width: 520px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    /* ---- results screen ---- */
+    .r-btn {
+      position: absolute;
+      top: 16px;
+      height: 52px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 26px;
+      font-size: 27px;
+      line-height: 48px;
+      text-align: center;
+      color: #e4e0f0;
+    }
+    .score-label {
+      position: absolute;
+      left: 32px;
+      top: 26px;
+      font-size: 26px;
+      color: var(--muted);
+    }
+    #r-score {
+      position: absolute;
+      left: 30px;
+      top: 54px;
+      width: 280px;
+      font-size: 116px;
+      font-weight: 600;
+      line-height: 130px;
+      color: var(--lav);
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+    }
+    #r-rank {
+      position: absolute;
+      left: 318px;
+      top: 92px;
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      background: var(--pink);
+      color: #16101c;
+      font-size: 38px;
+      font-weight: 600;
+      line-height: 62px;
+      text-align: center;
+    }
+    #r-badge {
+      position: absolute;
+      left: 22px;
+      top: 188px;
+      width: 260px;
+      height: 50px;
+      border-radius: 25px;
+    }
+    #r-badge-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: 25px;
+      background: rgba(61, 220, 151, 0.2);
+      opacity: 0;
+    }
+    #r-badge svg {
+      position: absolute;
+      left: 10px;
+      top: 11px;
+      width: 28px;
+      height: 28px;
+    }
+    #r-badge span {
+      position: absolute;
+      left: 46px;
+      top: 0;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 50px;
+      color: var(--together);
+      white-space: nowrap;
+    }
+    .sub {
+      position: absolute;
+      left: 32px;
+      width: 356px;
+      height: 78px;
+    }
+    .sub-name {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 27px;
+      line-height: 40px;
+    }
+    .sub-val {
+      position: absolute;
+      right: 0;
+      top: 0;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 40px;
+    }
+    .sub-track {
+      position: absolute;
+      left: 0;
+      top: 50px;
+      width: 100%;
+      height: 10px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .sub-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 10px;
+      border-radius: 5px;
+      background: #8f84d8;
+    }
+    .r-note {
+      position: absolute;
+      height: 16px;
+      border-radius: 8px;
+      background: #8f84d8;
+    }
+    .r-grid {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .row {
+      position: absolute;
+      left: 32px;
+      width: 1196px;
+      height: 52px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.06);
+    }
+    .sk {
+      position: absolute;
+      top: 18px;
+      height: 14px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .ok {
+      position: absolute;
+      right: 70px;
+      top: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 14px;
+      background: var(--green);
+    }
+    /* ---- step bar ---- */
+    .step {
+      position: absolute;
+      top: 1014px;
+      height: 72px;
+      border-radius: 36px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 68px;
+      text-align: center;
+      color: #b9b5c8;
+      background-color: #0c0c10;
+    }
+    .step-arrow {
+      position: absolute;
+      top: 1030px;
+      font-size: 34px;
+      line-height: 40px;
+      color: #8a8699;
+    }
+    #s-cursor-in {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="duet" data-width="1920" data-height="1164">
+    <!-- 1. The sing screen of the app (drawn, in the app's colours) -->
+    <div id="s-app" class="clip layer" data-start="0" data-duration="15.5" data-track-index="1">
+      <div id="s-app-in" class="layer">
+        <div class="win">
+          <div class="bar">
+            <div class="bar-title">‹　示範曲 — 預覽</div>
+            <div class="bar-pill">♩ 96 · 4/4</div>
+            <div class="icon-btn" style="left: 1500px">
+              <svg viewBox="0 0 40 40"><rect x="14" y="4" width="12" height="20" rx="6" fill="#e4e0f0" /><path d="M8 18 A12 12 0 0 0 32 18 M20 30 V36" fill="none" stroke="#e4e0f0" stroke-width="3.5" stroke-linecap="round" /></svg>
+            </div>
+            <div class="icon-btn" style="left: 1572px">
+              <svg viewBox="0 0 40 40"><path d="M20 4 L24.7 14.2 L35.8 15.4 L27.5 22.9 L29.8 33.8 L20 28.2 L10.2 33.8 L12.5 22.9 L4.2 15.4 L15.3 14.2 Z" fill="#f9d84a" /></svg>
+            </div>
+            <div class="icon-btn" style="left: 1644px">
+              <svg viewBox="0 0 40 40"><rect x="4" y="9" width="32" height="22" rx="4" fill="none" stroke="#e4e0f0" stroke-width="3.5" /><path d="M14 9 V22 M20 9 V22 M26 9 V22" fill="none" stroke="#e4e0f0" stroke-width="3.5" /></svg>
+            </div>
+          </div>
+
+          <div class="card" style="left: 28px; top: 108px; width: 1704px; height: 600px; overflow: hidden">
+            <div class="gridline" style="top: 128px"></div>
+            <div class="gridline" style="top: 232px"></div>
+            <div class="gridline" style="top: 336px"></div>
+            <div class="gridline" style="top: 440px"></div>
+            <!-- roll coordinates: a note at left x crosses the playhead (x = 500) at 4 + (x - 500) / 200 s -->
+            <div id="s-roll" data-layout-ignore>
+              <!-- A (you) 540-980 -->
+              <div class="note" style="left: 550px; top: 288px; width: 95px"></div>
+              <div class="note" style="left: 660px; top: 262px; width: 85px"></div>
+              <div class="note" style="left: 760px; top: 210px; width: 100px"></div>
+              <div class="note" style="left: 875px; top: 236px; width: 100px"></div>
+              <!-- B (partner) 1000-1440 -->
+              <div class="note" style="left: 1010px; top: 236px; width: 90px"></div>
+              <div class="note" style="left: 1115px; top: 210px; width: 80px"></div>
+              <div class="note" style="left: 1210px; top: 184px; width: 110px"></div>
+              <div class="note" style="left: 1335px; top: 236px; width: 95px"></div>
+              <!-- together 1460-2000 -->
+              <div class="note" style="left: 1470px; top: 210px; width: 100px"></div>
+              <div class="note" style="left: 1585px; top: 184px; width: 90px"></div>
+              <div class="note" style="left: 1690px; top: 158px; width: 120px"></div>
+              <div class="note" style="left: 1825px; top: 184px; width: 170px"></div>
+              <!-- A 2020-2460 -->
+              <div class="note" style="left: 2030px; top: 262px; width: 100px"></div>
+              <div class="note" style="left: 2145px; top: 236px; width: 90px"></div>
+              <div class="note" style="left: 2250px; top: 288px; width: 110px"></div>
+              <div class="note" style="left: 2375px; top: 262px; width: 80px"></div>
+              <!-- B 2480-2920 -->
+              <div class="note" style="left: 2490px; top: 236px; width: 100px"></div>
+              <div class="note" style="left: 2605px; top: 262px; width: 90px"></div>
+              <div class="note" style="left: 2710px; top: 210px; width: 120px"></div>
+              <div class="note" style="left: 2845px; top: 236px; width: 70px"></div>
+              <!-- A 2940-3380 -->
+              <div class="note" style="left: 2950px; top: 210px; width: 100px"></div>
+              <div class="note" style="left: 3065px; top: 184px; width: 110px"></div>
+              <div class="note" style="left: 3190px; top: 210px; width: 90px"></div>
+
+              <!-- duet: the partner's stretches dimmed, a coloured band with its tag over each -->
+              <div class="duet-mark">
+                <div class="dim" style="left: 1000px; width: 440px"></div>
+                <div class="dim" style="left: 2480px; width: 440px"></div>
+              </div>
+              <div class="duet-mark">
+                <div class="band" style="left: 540px; width: 440px; background: #ffd60a"></div>
+                <div class="band-label" style="left: 548px; color: #ffd60a">你</div>
+              </div>
+              <div class="duet-mark">
+                <div class="band" style="left: 1000px; width: 440px; background: #6ec6ff"></div>
+                <div class="band-label" style="left: 1008px; color: #6ec6ff">對方</div>
+              </div>
+              <div class="duet-mark">
+                <div class="band" style="left: 1460px; width: 540px; background: #3ddc97"></div>
+                <div class="band-label" style="left: 1468px; color: #3ddc97">合唱</div>
+              </div>
+              <div class="duet-mark">
+                <div class="band" style="left: 2020px; width: 440px; background: #ffd60a"></div>
+                <div class="band-label" style="left: 2028px; color: #ffd60a">你</div>
+              </div>
+              <div class="duet-mark">
+                <div class="band" style="left: 2480px; width: 440px; background: #6ec6ff"></div>
+                <div class="band-label" style="left: 2488px; color: #6ec6ff">對方</div>
+              </div>
+              <div class="duet-mark">
+                <div class="band" style="left: 2940px; width: 440px; background: #ffd60a"></div>
+                <div class="band-label" style="left: 2948px; color: #ffd60a">你</div>
+              </div>
+
+              <!-- the pitch you sing, drawn up to the playhead; none on the partner's lines -->
+              <div id="s-sung">
+                <svg viewBox="0 0 3400 600">
+                  <path id="s-sung-good" d="" fill="none" stroke="#4cd964" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path id="s-sung-near" d="" fill="none" stroke="#ffcc00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+
+              <!-- live judgement pop-ups on your notes and the together notes (left = note centre - 222) -->
+              <div class="judge j-perfect" id="s-j1" style="left: 375px; top: 212px"><div class="j-word">PERFECT</div></div>
+              <div class="judge j-great" id="s-j2" style="left: 480px; top: 186px"><div class="j-word">GREAT</div></div>
+              <div class="judge j-perfect" id="s-j3" style="left: 588px; top: 134px"><div class="j-word">PERFECT</div></div>
+              <div class="judge j-perfect" id="s-j4" style="left: 703px; top: 160px"><div class="j-word">PERFECT</div></div>
+              <div class="judge j-perfect" id="s-j5" style="left: 1298px; top: 134px"><div class="j-word">PERFECT</div></div>
+              <div class="judge j-good" id="s-j6" style="left: 1408px; top: 108px"><div class="j-word">GOOD</div></div>
+              <div class="judge j-great" id="s-j7" style="left: 1528px; top: 82px"><div class="j-word">GREAT</div></div>
+              <div class="judge j-perfect" id="s-j8" style="left: 1688px; top: 108px"><div class="j-word">PERFECT</div></div>
+            </div>
+            <div class="playhead"></div>
+            <div class="keys"></div>
+            <div class="keys-black"></div>
+
+            <!-- lyrics: the line being sung, the next one under it -->
+            <div class="ly-shade"></div>
+            <div class="ly" id="s-ly0">
+              <div class="ly-row ly-main"><div class="wipe" style="color: rgba(255, 255, 255, 0.6)">我們沿著海岸線出發</div></div>
+              <div class="ly-row ly-next"><div class="nx">把地圖折進口袋裡</div></div>
+            </div>
+            <div class="ly" id="s-ly1" data-layout-allow-overlap>
+              <div class="ly-row ly-main">
+                <div class="tag tag-big t-you">你</div>
+                <div class="wipe" id="s-w1" style="color: #ffffff">我們沿著海岸線出發<div class="wipe-fill" id="s-w1f" style="color: #ffd60a">我們沿著海岸線出發</div></div>
+              </div>
+              <div class="ly-row ly-next"><div class="tag tag-small t-partner">對方</div><div class="nx">把地圖折進口袋裡</div></div>
+            </div>
+            <div class="ly" id="s-ly2" data-layout-allow-overlap>
+              <div class="ly-row ly-main">
+                <div class="tag tag-big t-partner">對方</div>
+                <div class="wipe" style="color: rgba(255, 255, 255, 0.6)">把地圖折進口袋裡<div class="wipe-fill" id="s-w2f" style="color: #6ec6ff">把地圖折進口袋裡</div></div>
+              </div>
+              <div class="ly-row ly-next"><div class="tag tag-small t-together">合唱</div><div class="nx">一起唱到天亮吧</div></div>
+            </div>
+            <div class="ly" id="s-ly3" data-layout-allow-overlap>
+              <div class="ly-row ly-main">
+                <div class="tag tag-big t-together">合唱</div>
+                <div class="wipe" style="color: #ffffff">一起唱到天亮吧<div class="wipe-fill" id="s-w3f" style="color: #3ddc97">一起唱到天亮吧</div></div>
+              </div>
+              <div class="ly-row ly-next"><div class="tag tag-small t-you">你</div><div class="nx">風會記得我們的歌</div></div>
+            </div>
+          </div>
+
+          <div class="card" style="left: 28px; top: 732px; width: 1704px; height: 170px">
+            <div class="t-time"><span id="s-now">0:24</span> / 3:56</div>
+            <div class="t-track" style="left: 230px; top: 36px; width: 1442px"><div class="t-fill" id="s-pos" style="width: 1442px"></div></div>
+            <div class="t-play">
+              <svg id="s-play-icon" viewBox="0 0 68 68" width="68" height="68" style="position: absolute; left: 0; top: 0"><path d="M27 20 L48 34 L27 48 Z" fill="#f3f1f8" /></svg>
+              <svg id="s-pause-icon" viewBox="0 0 68 68" width="68" height="68" style="position: absolute; left: 0; top: 0; opacity: 0"><rect x="24" y="21" width="7" height="26" rx="2" fill="#f3f1f8" /><rect x="37" y="21" width="7" height="26" rx="2" fill="#f3f1f8" /></svg>
+            </div>
+            <div class="t-seg"><div style="left: 0; background: #3a3846">伴奏</div><div style="left: 118px">導唱</div></div>
+
+            <div id="s-recording"><span style="color: #e5484d">●</span> 錄製中</div>
+            <!-- 合唱: outlined in green, filled once a part is picked -->
+            <div class="btn" id="s-duet" style="left: 838px; width: 164px; border-color: rgba(61, 220, 151, 0.6); color: #3ddc97">
+              <div id="s-duet-on"></div>
+              <svg viewBox="0 0 30 30"><circle class="s-ic" cx="10.5" cy="9" r="4.5" fill="#3ddc97" /><path class="s-ic" d="M2 25 C2 18 6 16 10.5 16 C15 16 19 18 19 25 Z" fill="#3ddc97" /><circle class="s-ic" cx="21" cy="10" r="3.8" fill="#3ddc97" /><path class="s-ic" d="M17 17.2 C18.3 16.6 19.6 16.4 21 16.4 C25 16.4 28 18.4 28 25 H21.5" fill="#3ddc97" /></svg>
+              <span id="s-duet-t0">合唱</span>
+              <span id="s-duet-t1" style="color: #ffffff; opacity: 0">合唱 A</span>
+            </div>
+            <div class="btn" style="left: 1016px; width: 154px; border-color: rgba(255, 255, 255, 0.12); color: rgba(243, 241, 248, 0.38)">
+              <svg viewBox="0 0 30 30"><circle cx="8" cy="6" r="3.5" fill="rgba(243,241,248,0.38)" /><circle cx="22" cy="6" r="3.5" fill="rgba(243,241,248,0.38)" /><path d="M8 11 V20 L4 28 M8 20 L12 28 M8 13 L15 16 L22 13 M22 11 V20 L18 28 M22 20 L26 28" fill="none" stroke="rgba(243,241,248,0.38)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <span>對戰</span>
+            </div>
+            <div class="btn" style="left: 1184px; width: 210px; border-color: rgba(63, 200, 222, 0.6); color: #3fc8de">
+              <svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="3" fill="#3fc8de" /><path d="M9.3 20.7 A8 8 0 0 1 9.3 9.3 M20.7 9.3 A8 8 0 0 1 20.7 20.7 M5.1 24.9 A14 14 0 0 1 5.1 5.1 M24.9 5.1 A14 14 0 0 1 24.9 24.9" fill="none" stroke="#3fc8de" stroke-width="2.6" stroke-linecap="round" /></svg>
+              <span>共鳴結界</span>
+            </div>
+            <div id="s-rec-btn">
+              <div id="s-rec-red"></div>
+              <div class="rec-label" id="s-rec-go" style="color: #1a1030">● 開始錄製</div>
+              <div class="rec-label" id="s-rec-stop" style="color: #ffffff; opacity: 0">■ 停止並評分</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. The 合唱 menu over the record row -->
+    <div id="s-menu" class="clip layer" data-start="0" data-duration="15.5" data-track-index="2" data-layout-allow-overlap>
+      <div id="s-menu-in" data-layout-allow-occlusion>
+        <div class="m-title">你要唱哪個分部？</div>
+        <div class="m-item" style="top: 80px">
+          <div class="m-hover" id="s-mh-a"></div>
+          <svg class="m-check" id="s-ck-a" viewBox="0 0 32 32" style="opacity: 0"><path d="M6 17 L13 24 L27 9" fill="none" stroke="#f3f1f8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <div class="m-text">我唱 A 分部</div>
+        </div>
+        <div class="m-item" style="top: 152px">
+          <div class="m-text">我唱 B 分部</div>
+        </div>
+        <div class="m-item" style="top: 224px">
+          <svg class="m-check" id="s-ck-off" viewBox="0 0 32 32"><path d="M6 17 L13 24 L27 9" fill="none" stroke="#f3f1f8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <div class="m-text">不分部（唱整首）</div>
+        </div>
+        <div class="m-div"></div>
+        <div class="m-item" style="top: 318px">
+          <div class="m-hover" id="s-mh-v"></div>
+          <svg class="m-check" viewBox="0 0 32 32"><path d="M6 17 L13 24 L27 9" fill="none" stroke="#f3f1f8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <div class="m-text">對方由原唱演唱</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. The results screen with the part that was sung -->
+    <div id="r-res" class="clip layer" data-start="0" data-duration="15.5" data-track-index="3" data-layout-allow-overlap>
+      <div id="r-res-in" class="layer" data-layout-allow-occlusion>
+        <div class="win">
+          <div class="bar">
+            <div class="bar-title">‹　演唱結果 — 示範曲</div>
+            <div class="r-btn" style="left: 824px; width: 126px">回放</div>
+            <div class="r-btn" style="left: 964px; width: 244px">✦ AI演唱建議</div>
+            <div class="r-btn" style="left: 1222px; width: 172px">匯出重播</div>
+            <div class="r-btn" style="left: 1408px; width: 172px">匯出影片</div>
+            <div class="r-btn" style="left: 1594px; width: 138px; background: #3a3846; border-color: transparent">分享</div>
+          </div>
+          <div class="card" style="left: 28px; top: 108px; width: 420px; height: 794px">
+            <div class="score-label">總分</div>
+            <div id="r-score">0.0</div>
+            <div id="r-rank">S</div>
+            <div id="r-badge">
+              <div id="r-badge-glow"></div>
+              <svg viewBox="0 0 30 30"><circle cx="10.5" cy="9" r="4.5" fill="#3ddc97" /><path d="M2 25 C2 18 6 16 10.5 16 C15 16 19 18 19 25 Z" fill="#3ddc97" /><circle cx="21" cy="10" r="3.8" fill="#3ddc97" /><path d="M17 17.2 C18.3 16.6 19.6 16.4 21 16.4 C25 16.4 28 18.4 28 25 H21.5" fill="#3ddc97" /></svg>
+              <span>合唱・A 分部</span>
+            </div>
+            <div class="sub" style="top: 262px"><div class="sub-name">音準</div><div class="sub-val">95</div><div class="sub-track"><div class="sub-fill" style="width: 95%"></div></div></div>
+            <div class="sub" style="top: 346px"><div class="sub-name">節奏</div><div class="sub-val">90</div><div class="sub-track"><div class="sub-fill" style="width: 90%"></div></div></div>
+            <div class="sub" style="top: 430px"><div class="sub-name">穩定度</div><div class="sub-val">93</div><div class="sub-track"><div class="sub-fill" style="width: 93%"></div></div></div>
+            <div class="sub" style="top: 514px"><div class="sub-name">顫音</div><div class="sub-val">—</div><div class="sub-track"></div></div>
+            <div class="sub" style="top: 598px"><div class="sub-name">表現力</div><div class="sub-val">78</div><div class="sub-track"><div class="sub-fill" style="width: 78%"></div></div></div>
+            <div class="sub" style="top: 682px"><div class="sub-name">長音</div><div class="sub-val">92</div><div class="sub-track"><div class="sub-fill" style="width: 92%"></div></div></div>
+          </div>
+          <div class="card" style="left: 472px; top: 108px; width: 1260px; height: 380px; overflow: hidden">
+            <div class="r-grid" style="top: 76px"></div>
+            <div class="r-grid" style="top: 152px"></div>
+            <div class="r-grid" style="top: 228px"></div>
+            <div class="r-grid" style="top: 304px"></div>
+            <div class="r-note" style="left: 60px; top: 220px; width: 120px"></div>
+            <div class="r-note" style="left: 196px; top: 182px; width: 90px"></div>
+            <div class="r-note" style="left: 300px; top: 144px; width: 170px"></div>
+            <div class="r-note" style="left: 500px; top: 182px; width: 80px"></div>
+            <div class="r-note" style="left: 596px; top: 106px; width: 210px"></div>
+            <div class="r-note" style="left: 840px; top: 144px; width: 100px"></div>
+            <div class="r-note" style="left: 956px; top: 220px; width: 130px"></div>
+            <div class="r-note" style="left: 1100px; top: 258px; width: 120px"></div>
+            <svg width="1260" height="380" viewBox="0 0 1260 380" style="position: absolute; left: 0; top: 0">
+              <path class="r-curve" pathLength="1" d="M60 236 C100 222 150 226 180 228 L196 192 C230 186 260 190 286 190 L300 154 C360 146 420 152 470 152 L500 190 C530 186 560 190 580 190" fill="none" stroke="#7fd88f" stroke-width="5" stroke-linecap="round" stroke-dasharray="1" />
+              <path class="r-curve" pathLength="1" d="M596 132 C660 118 740 112 806 116" fill="none" stroke="#f9d84a" stroke-width="5" stroke-linecap="round" stroke-dasharray="1" />
+              <path class="r-curve" pathLength="1" d="M840 152 C870 150 910 154 940 152 L956 230 C1000 226 1050 228 1086 228 L1100 280 C1140 270 1180 268 1220 266" fill="none" stroke="#7fd88f" stroke-width="5" stroke-linecap="round" stroke-dasharray="1" />
+            </svg>
+          </div>
+          <div class="card" style="left: 472px; top: 512px; width: 1260px; height: 390px; overflow: hidden">
+            <div class="row" style="top: 14px"><div class="sk" style="left: 0; width: 60px; background: rgba(255,255,255,0.3)"></div><div class="sk" style="left: 220px; width: 120px; background: rgba(255,255,255,0.3)"></div><div class="sk" style="left: 520px; width: 150px; background: rgba(255,255,255,0.3)"></div><div class="sk" style="left: 860px; width: 150px; background: rgba(255,255,255,0.3)"></div></div>
+            <div class="row" style="top: 66px"><div class="sk" style="left: 0; width: 30px"></div><div class="sk" style="left: 220px; width: 90px"></div><div class="sk" style="left: 520px; width: 70px"></div><div class="sk" style="left: 860px; width: 60px"></div><div class="ok"></div></div>
+            <div class="row" style="top: 118px"><div class="sk" style="left: 0; width: 30px"></div><div class="sk" style="left: 220px; width: 90px"></div><div class="sk" style="left: 520px; width: 70px"></div><div class="sk" style="left: 860px; width: 80px"></div><div class="ok"></div></div>
+            <div class="row" style="top: 170px"><div class="sk" style="left: 0; width: 30px"></div><div class="sk" style="left: 220px; width: 90px"></div><div class="sk" style="left: 520px; width: 70px"></div><div class="sk" style="left: 860px; width: 50px"></div><div class="ok"></div></div>
+            <div class="row" style="top: 222px"><div class="sk" style="left: 0; width: 30px"></div><div class="sk" style="left: 220px; width: 90px"></div><div class="sk" style="left: 520px; width: 70px"></div><div class="sk" style="left: 860px; width: 70px"></div><div class="ok" style="background: #f9d84a"></div></div>
+            <div class="row" style="top: 274px"><div class="sk" style="left: 0; width: 30px"></div><div class="sk" style="left: 220px; width: 90px"></div><div class="sk" style="left: 520px; width: 70px"></div><div class="sk" style="left: 860px; width: 60px"></div><div class="ok"></div></div>
+            <div class="row" style="top: 326px"><div class="sk" style="left: 0; width: 30px"></div><div class="sk" style="left: 220px; width: 90px"></div><div class="sk" style="left: 520px; width: 70px"></div><div class="sk" style="left: 860px; width: 80px"></div><div class="ok"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Where we are in the three steps -->
+    <div id="s-steps" class="clip layer" data-start="0" data-duration="15.5" data-track-index="4">
+      <div class="step" id="s-step1" style="left: 296px; width: 370px">1　選擇合唱分部</div>
+      <div class="step-arrow" style="left: 692px">›</div>
+      <div class="step" id="s-step2" style="left: 740px; width: 440px">2　只判定你和合唱的句子</div>
+      <div class="step-arrow" style="left: 1206px">›</div>
+      <div class="step" id="s-step3" style="left: 1254px; width: 370px">3　結果標示分部</div>
+    </div>
+
+    <!-- 5. Pointer -->
+    <div id="s-cursor" class="clip layer" data-start="0" data-duration="15.5" data-track-index="5" data-layout-ignore>
+      <svg id="s-cursor-in" viewBox="0 0 44 44">
+        <path d="M6 3 L6 35 L15 27 L21 41 L27 38 L21 25 L33 25 Z" fill="#ffffff" stroke="#111" stroke-width="2.5" stroke-linejoin="round" />
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    // ---- the pitch you sing: a slide into each of your notes, then a slight wobble ----
+    // [left, width, top, flat?] in roll coordinates; the flat one is drawn yellow (near).
+    const SUNG = [
+      [550, 95, 288],
+      [660, 85, 262],
+      [760, 100, 210],
+      [875, 100, 236],
+      [1470, 100, 210],
+      [1585, 90, 184, 1],
+      [1690, 120, 158],
+      [1825, 170, 184],
+    ];
+    const good = [];
+    const near = [];
+    SUNG.forEach(([l, w, top, flat], n) => {
+      const yc = top + 11 + (flat ? 13 : 0);
+      const pts = [];
+      for (let x = l - 4; x <= l + w; x += 4) {
+        const k = Math.min(1, (x - l + 4) / 18);
+        const y = yc + (1 - k) * (n % 2 ? -12 : 14) + 2.4 * Math.sin(x * 0.11 + n) * k;
+        pts.push((pts.length ? "L" : "M") + x + " " + y.toFixed(1));
+      }
+      (flat ? near : good).push(pts.join(" "));
+    });
+    document.querySelector("#s-sung-good").setAttribute("d", good.join(" "));
+    document.querySelector("#s-sung-near").setAttribute("d", near.join(" "));
+
+    const tl = gsap.timeline({ paused: true });
+    const ON = { backgroundColor: "#c8befa", color: "#1a1030", borderColor: "#c8befa" };
+    const OFF = { backgroundColor: "#0c0c10", color: "#b9b5c8", borderColor: "rgba(255,255,255,0.16)" };
+    const click = (at) =>
+      tl.fromTo("#s-cursor-in", { scale: 1 }, { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: "20% 10%" }, at);
+
+    // The roll scrolls 200 px a second from T0 until the take is stopped.
+    const T0 = 4.0;
+    const STOP = 11.75;
+    const SPEED = 200;
+    const W = 3400;
+    const head = (t) => 500 + SPEED * (t - T0); // the playhead in roll coordinates
+
+    const now = { v: 24 };
+    const nowEl = document.querySelector("#s-now");
+    const showNow = () => {
+      const s = Math.floor(now.v);
+      nowEl.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    };
+    const score = { v: 0 };
+    const scoreEl = document.querySelector("#r-score");
+    const showScore = () => {
+      scoreEl.textContent = score.v.toFixed(1);
+    };
+
+    // ---- start state (also the loop point) ----
+    gsap.set("#s-step1", ON);
+    gsap.set("#s-step2, #s-step3", OFF);
+    gsap.set("#s-ly1, #s-ly2, #s-ly3", { opacity: 0 });
+    gsap.set(".wipe-fill", { clipPath: "inset(0% 100% 0% 0%)" });
+    gsap.set(".duet-mark", { opacity: 0 });
+    gsap.set("#s-sung", { clipPath: `inset(0px ${W - head(T0)}px 0px 0px)` });
+    gsap.set("#s-pos", { scaleX: 0.1, transformOrigin: "0% 50%" });
+    gsap.set("#s-cursor-in", { x: 1300, y: 640 });
+    gsap.set("#r-res-in", { opacity: 0 });
+    gsap.set(".sub-fill", { scaleX: 0, transformOrigin: "0% 50%" });
+    gsap.set(".sub-val", { opacity: 0 });
+    gsap.set("#r-rank", { opacity: 0, scale: 0.4, transformOrigin: "50% 50%" });
+    gsap.set("#r-badge", { opacity: 0, x: -16 });
+    gsap.set(".r-curve", { strokeDashoffset: 1 });
+    gsap.set(".ok", { scale: 0, transformOrigin: "50% 50%" });
+
+    // ---- step 1: press 合唱, pick part A; the original sings the other part (0 - 4 s) ----
+    tl.fromTo("#s-cursor-in", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.3);
+    tl.to("#s-cursor-in", { x: 900, y: 902, duration: 0.85, ease: "power3.inOut" }, 0.35);
+    click(1.3);
+    tl.fromTo("#s-menu-in", { opacity: 0, scale: 0.92, transformOrigin: "30% 100%" }, { opacity: 1, scale: 1, duration: 0.3, ease: "expo.out" }, 1.36);
+    // over 對方由原唱演唱 (ticked by default), then up to 我唱 A 分部
+    tl.to("#s-cursor-in", { x: 1080, y: 814, duration: 0.5, ease: "power3.inOut" }, 1.6);
+    tl.to("#s-mh-v", { opacity: 1, duration: 0.12 }, 2.05);
+    tl.to("#s-mh-v", { opacity: 0, duration: 0.12 }, 2.5);
+    tl.to("#s-cursor-in", { x: 1010, y: 564, duration: 0.45, ease: "power3.inOut" }, 2.5);
+    tl.to("#s-mh-a", { opacity: 1, duration: 0.12 }, 2.85);
+    click(3.05);
+    tl.set("#s-ck-off", { opacity: 0 }, 3.1);
+    tl.set("#s-ck-a", { opacity: 1 }, 3.1);
+    tl.to("#s-menu-in", { opacity: 0, scale: 0.96, duration: 0.2, ease: "power2.in" }, 3.25);
+    // the button lights up as 合唱 A; tags, colours and bands appear
+    tl.to("#s-duet-on", { opacity: 1, duration: 0.2 }, 3.3);
+    tl.to("#s-duet", { borderColor: "rgba(31,169,113,0)", duration: 0.2 }, 3.3);
+    tl.to(".s-ic", { fill: "#ffffff", duration: 0.2 }, 3.3);
+    tl.to("#s-duet-t0", { opacity: 0, duration: 0.15 }, 3.3);
+    tl.to("#s-duet-t1", { opacity: 1, duration: 0.2 }, 3.32);
+    tl.fromTo("#s-duet", { scale: 1 }, { scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, transformOrigin: "50% 50%" }, 3.3);
+    tl.to("#s-ly0", { opacity: 0, duration: 0.2 }, 3.35);
+    tl.fromTo("#s-ly1", { opacity: 0, scale: 0.96, transformOrigin: "50% 30%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 3.4);
+    tl.to(".duet-mark", { opacity: 1, duration: 0.3, stagger: 0.07 }, 3.4);
+
+    // ---- step 2: record; only your lines and the together lines are judged (4 - 11.9 s) ----
+    tl.to("#s-cursor-in", { x: 1626, y: 900, duration: 0.5, ease: "power3.inOut" }, 3.45);
+    click(3.98);
+    tl.to("#s-step1", { ...OFF, duration: 0.3 }, 4.0);
+    tl.to("#s-step2", { ...ON, duration: 0.3 }, 4.0);
+    tl.to("#s-rec-red", { opacity: 1, duration: 0.2 }, 4.02);
+    tl.to("#s-rec-go", { opacity: 0, duration: 0.15 }, 4.02);
+    tl.to("#s-rec-stop", { opacity: 1, duration: 0.2 }, 4.05);
+    tl.to("#s-recording", { opacity: 1, duration: 0.2 }, 4.05);
+    tl.to("#s-duet", { opacity: 0.45, duration: 0.2 }, 4.05);
+    tl.to("#s-play-icon", { opacity: 0, duration: 0.1 }, 4.02);
+    tl.to("#s-pause-icon", { opacity: 1, duration: 0.1 }, 4.02);
+    tl.to("#s-cursor-in", { opacity: 0, duration: 0.25 }, 4.4);
+
+    tl.to("#s-roll", { x: -SPEED * (STOP - T0), duration: STOP - T0, ease: "none" }, T0);
+    tl.to("#s-sung", { clipPath: `inset(0px ${W - head(STOP)}px 0px 0px)`, duration: STOP - T0, ease: "none" }, T0);
+    tl.to("#s-pos", { scaleX: 0.133, duration: STOP - T0, ease: "none" }, T0);
+    tl.to(now, { v: 24 + (STOP - T0), duration: STOP - T0, ease: "none", onUpdate: showNow }, T0);
+
+    // lyric lines: 你 (gold), 對方 (blue, fainter), 合唱 (green); each wipes as it is sung
+    tl.to("#s-w1f", { clipPath: "inset(0% 0% 0% 0%)", duration: 2.15, ease: "none" }, 4.25);
+    tl.to("#s-ly1", { opacity: 0, y: -30, duration: 0.25, ease: "power2.in" }, 6.45);
+    tl.fromTo("#s-ly2", { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 6.5);
+    tl.to("#s-w2f", { clipPath: "inset(0% 0% 0% 0%)", duration: 2.15, ease: "none" }, 6.55);
+    tl.to("#s-ly2", { opacity: 0, y: -30, duration: 0.25, ease: "power2.in" }, 8.75);
+    tl.fromTo("#s-ly3", { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 8.8);
+    tl.to("#s-w3f", { clipPath: "inset(0% 0% 0% 0%)", duration: 2.65, ease: "none" }, 8.85);
+
+    // a pop-up as each of your notes ends; none on the partner's notes (6.5 - 8.7 s)
+    [
+      [1, 4.73],
+      [2, 5.23],
+      [3, 5.8],
+      [4, 6.38],
+      [5, 9.35],
+      [6, 9.88],
+      [7, 10.55],
+      [8, 11.36],
+    ].forEach(([id, at]) => {
+      const sel = `#s-j${id}`;
+      tl.fromTo(sel, { opacity: 0, y: 0, scale: 1.55, transformOrigin: "50% 60%" }, { opacity: 1, scale: 1, duration: 0.16, ease: "back.out(2.4)" }, at);
+      tl.to(sel, { opacity: 0, y: -26, duration: 0.25, ease: "power1.in" }, at + 0.45);
+    });
+
+    // stop and score
+    tl.to("#s-cursor-in", { opacity: 1, duration: 0.2 }, 11.0);
+    click(STOP);
+
+    // ---- step 3: the results say which part was sung (11.9 - 15 s) ----
+    tl.to("#s-cursor-in", { opacity: 0, duration: 0.2 }, 11.85);
+    tl.to("#s-step2", { ...OFF, duration: 0.3 }, 11.9);
+    tl.to("#s-step3", { ...ON, duration: 0.3 }, 11.9);
+    tl.to("#s-app-in", { opacity: 0, duration: 0.3 }, 11.9);
+    tl.fromTo("#r-res-in", { opacity: 0, scale: 0.98, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, 11.95);
+    tl.fromTo(score, { v: 0 }, { v: 91.6, duration: 1.2, ease: "power2.out", onUpdate: showScore }, 12.1);
+    tl.to(".sub-fill", { scaleX: 1, duration: 0.8, ease: "power3.out", stagger: 0.08 }, 12.2);
+    tl.to(".sub-val", { opacity: 1, duration: 0.3, stagger: 0.08 }, 12.4);
+    tl.to(".r-curve", { strokeDashoffset: 0, duration: 0.6, ease: "power1.inOut", stagger: 0.3 }, 12.2);
+    tl.to(".ok", { scale: 1, duration: 0.3, ease: "back.out(2)", stagger: 0.08 }, 12.5);
+    tl.to("#r-rank", { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.4)" }, 13.2);
+    tl.to("#r-badge", { opacity: 1, x: 0, duration: 0.4, ease: "expo.out" }, 13.4);
+    tl.fromTo("#r-badge-glow", { opacity: 0 }, { opacity: 1, duration: 0.25, yoyo: true, repeat: 3 }, 13.55);
+
+    // ---- back to the start so the clip loops (the sing screen is reset while hidden) ----
+    tl.set("#s-roll", { x: 0 }, 12.4);
+    tl.set("#s-sung", { clipPath: `inset(0px ${W - head(T0)}px 0px 0px)` }, 12.4);
+    tl.set("#s-pos", { scaleX: 0.1 }, 12.4);
+    tl.to(now, { v: 24, duration: 0.01, onUpdate: showNow }, 12.4);
+    tl.set(".wipe-fill", { clipPath: "inset(0% 100% 0% 0%)" }, 12.4);
+    tl.set("#s-ly3", { opacity: 0 }, 12.4);
+    tl.set("#s-ly0", { opacity: 1 }, 12.4);
+    tl.set(".duet-mark", { opacity: 0 }, 12.4);
+    tl.set("#s-rec-red, #s-rec-stop, #s-recording, #s-pause-icon, #s-duet-on, #s-duet-t1", { opacity: 0 }, 12.4);
+    tl.set("#s-rec-go, #s-play-icon, #s-duet, #s-duet-t0", { opacity: 1 }, 12.4);
+    tl.set("#s-duet", { borderColor: "rgba(61,220,151,0.6)" }, 12.4);
+    tl.set(".s-ic", { fill: "#3ddc97" }, 12.4);
+    tl.set("#s-ck-off", { opacity: 1 }, 12.4);
+    tl.set("#s-ck-a, #s-mh-a", { opacity: 0 }, 12.4);
+    tl.set("#s-cursor-in", { x: 1300, y: 640 }, 12.4);
+
+    tl.to("#r-res-in", { opacity: 0, duration: 0.35, ease: "power2.in" }, 14.95);
+    tl.to("#s-app-in", { opacity: 1, duration: 0.35 }, 15.05);
+    tl.to("#s-step3", { ...OFF, duration: 0.25 }, 15.05);
+    tl.to("#s-step1", { ...ON, duration: 0.25 }, 15.1);
+
+    window.__timelines["duet"] = tl;
+  </script>
+</template>

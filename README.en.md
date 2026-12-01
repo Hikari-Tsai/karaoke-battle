@@ -83,9 +83,53 @@ Right after you sing you get a 0–100 score, a rank from D to SSS and six sub-s
 
 ### Rhythm-game style judgements
 
-While you sing and in the replay, PERFECT / GREAT / GOOD / MISS judgements pop up at the playhead, rhythm-game style. While you sing they judge timing only, so they pop up the moment you come in, tagged FAST / LATE; in the replay they weigh timing and pitch together and add HIGH / LOW, so you can see at a glance whether a note was early, late, sharp or flat. Export a replay as a zip (the score data plus your vocal recording) and send it to a friend; they import it and watch your take. If you tick "Accept challenges" when exporting, they can also press "Battle" to sing against it: your pitch runs along as a light blue line, the two of you are compared live while recording, and the final scores decide who wins. In the replay you can switch the reverb and its mix live, and the MIX slider balances your voice against the music.
+While you sing and in the replay, PERFECT / GREAT / GOOD / MISS judgements pop up at the playhead, rhythm-game style. While you sing they judge timing only, so they pop up the moment you come in, tagged FAST / LATE; in the replay they weigh timing and pitch together and add HIGH / LOW, so you can see at a glance whether a note was early, late, sharp or flat. Export a replay as a zip (the score data plus your vocal recording) and send it to a friend; they import it and watch your take. In the replay you can switch the reverb and its mix live, and the MIX slider balances your voice against the music.
 
 <p align="center"><img src="docs/media/replay.gif" width="720" alt="Replay with PERFECT, GREAT, GOOD and MISS judgements on the playhead, FAST / LATE and HIGH / LOW tags showing whether the timing or the pitch was off, then switching the reverb and moving MIX live"></p>
+
+<p align="center"><sub>This clip is an illustration, not a recording of the app.</sub></p>
+
+### Duet mode
+
+On the sing screen, press "Duet" next to the record button and choose "I sing part A" or "I sing part B". The app splits the song from its lyrics: the verses alternate line by line, and each chorus goes A, then B, then both together. Each lyric line is tagged "You" (gold), "Partner" (blue) or "Together" (green), a band in the same colours runs above the piano roll, and the partner's stretches are darkened. With "The original sings the other part" ticked, the original song plays on the partner's lines, so you sing a duet with the original singer. Only your lines and the together lines are judged and scored, so the partner's lines never show a MISS; the results page is labelled "Duet · part A".
+
+<p align="center"><img src="docs/media/duet.gif" width="720" alt="Pressing Duet and choosing I sing part A: the lyrics get gold You, blue Partner and green Together tags, a band appears over the piano roll and the partner's stretch darkens; while recording only your lines and the together line show judgements, and the results page is labelled Duet · part A"></p>
+
+<p align="center"><sub>This clip is an illustration, not a recording of the app.</sub></p>
+
+### Battles (coming soon)
+
+Sing against a replay a friend sent you: press "Battle" on its card on the Replays / Battles page. The opponent's pitch runs along the piano roll as a light blue line, moved to your key; the battle board above the roll compares your in-tune percentages live, shows who is ahead and by how much, and swings a tug-of-war bar. After you sing, the results page adds a battle result card: the final totals decide the win, loss or draw, the six sub-scores sit side by side, and "Rematch" starts the next round. You can only battle a replay whose owner ticked "Accept challenges" when exporting it; in duet mode the opponent sings the other part. In the released 2.0.0 the battle buttons are still greyed out.
+
+<p align="center"><img src="docs/media/battle.gif" width="720" alt="Pressing Battle on a friend's replay on the Replays / Battles page; while recording your pitch line and the opponent's light blue line run on the same piano roll, the battle board shows who is ahead with a tug-of-war bar, and the battle result card shows the win, 91.2 : 88.6 and the six sub-scores side by side"></p>
+
+<p align="center"><sub>This clip is an illustration, not a recording of the app.</sub></p>
+
+### Items
+
+Achievements, the daily login bonus and viewer cheers on stream all earn item points, which you redeem for items under "My bag" on your profile; the basic items are also topped up free every day at 05:00.
+
+* **Tuning Wand** (topped up to 5 a day): on the results page, tick the notes that went wrong and press "Use wand"; you see the estimated score and rank change before you confirm. The tuned notes turn gold and glow, their pitch and timing become perfect and the take is rescored. The original score is kept and you can reset it.
+* **Resonance Field** (topped up to 2 a day): cast it before you record, and the pitch range and the timing windows of that take are twice as wide; every note gets a cyan halo.
+* **Weakness Glasses** (permanent): the note analysis gets a "Wand +" column that shows which notes are worth tuning.
+
+<p align="center"><img src="docs/media/items.gif" width="720" alt="My bag shows the item points and the Tuning Wand, Resonance Field and Weakness Glasses; on the sing screen the Resonance Field puts a cyan halo around every note; on the results page three notes are picked for the wand, the estimate shows 88.6 → 91.4 and A → S, and the notes turn gold"></p>
+
+<p align="center"><sub>This clip is an illustration, not a recording of the app.</sub></p>
+
+### Viewer cheers and the OBS setlist
+
+Turn on "Viewer cheers" on the Live tools page and connect ECPay, O'Pay or a YouTube live stream (it reads Super Chats with no API key; the first time, you type a code in the chat from your own channel). When a viewer donates, the last song you sang gains 1 point for every full NT$150: a full-screen cheer animation counts the score up, the rank updates and the song is tagged "Cheers +N"; you also earn item points. Add a Browser source in OBS with the setlist web page's address, and today's songs, scores and cheer effects show on your stream. While a streaming app is running, addresses and file paths on screen are masked automatically.
+
+<p align="center"><img src="docs/media/cheer.gif" width="720" alt="The Live tools page receives a NT$489 YouTube Super Chat; a full-screen cheer animation raises the last song from 88.6 A to 91.6 S, and the page and the OBS setlist web page both show Cheers +3"></p>
+
+<p align="center"><sub>This clip is an illustration, not a recording of the app.</sub></p>
+
+### Achievements and profile
+
+"Profile" at the top of the sidebar has a chibi avatar that sings along to the beat, with a sticker of your best rank. Below it, the achievements come in categories such as Getting started, Totals, Skill, Ranks, Live, Battles and Secret, most with bronze, silver and gold tiers. Each unlock plays a full-screen animation, and secret achievements show only "???" until you earn them. The points you earn buy items.
+
+<p align="center"><img src="docs/media/achievements.gif" width="720" alt="The profile page: a singing chibi avatar with an SS rank sticker, the achievement stats and the bronze, silver and gold card decks, then a full-screen gold unlock of Daily singer and a secret unlock of Night owl"></p>
 
 <p align="center"><sub>This clip is an illustration, not a recording of the app.</sub></p>
 

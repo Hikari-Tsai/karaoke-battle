@@ -1,0 +1,1974 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 400;
+      src: local("PingFangTC-Regular"), local("PingFang TC");
+    }
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 600;
+      src: local("PingFangTC-Semibold"), local("PingFang TC Semibold");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0c10;
+      font-family: "KB Sans", "Noto Sans JP", sans-serif;
+      color: #f3f1f8;
+      --surface: #1d1c20;
+      --line: rgba(255, 255, 255, 0.1);
+      --muted: #aaa6ba;
+      --lav: #c8befa;
+      --note: #8f84d8;
+      --wand: #b57cff;
+      --cyan: #3fc8de;
+      --gold: #ffd66b;
+      --good: #4cd964;
+      --near: #ffcc00;
+      --bad: #ff3b30;
+      --great: #64d2ff;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+    }
+    .ico {
+      display: block;
+      fill: currentColor;
+    }
+    .win {
+      position: absolute;
+      left: 80px;
+      top: 48px;
+      width: 1760px;
+      height: 930px;
+      background: #131317;
+      border: 2px solid var(--line);
+      border-radius: 28px;
+      overflow: hidden;
+    }
+    .page {
+      position: absolute;
+      inset: 0;
+    }
+    .bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 84px;
+      border-bottom: 2px solid var(--line);
+    }
+    .bar-title {
+      position: absolute;
+      left: 36px;
+      top: 18px;
+      font-size: 34px;
+      font-weight: 600;
+      line-height: 48px;
+      white-space: nowrap;
+    }
+    .btn {
+      position: absolute;
+      top: 16px;
+      height: 52px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 26px;
+      font-size: 27px;
+      line-height: 48px;
+      text-align: center;
+      color: #e4e0f0;
+    }
+    .card {
+      position: absolute;
+      background: var(--surface);
+      border-radius: 20px;
+    }
+    .tip {
+      position: absolute;
+      padding: 14px 22px;
+      border-radius: 10px;
+      background: #e9e6f2;
+      color: #1a1030;
+      font-size: 24px;
+      line-height: 36px;
+      white-space: nowrap;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+    }
+    /* ---- item medals ---- */
+    .medal {
+      position: absolute;
+    }
+    .md-disc {
+      position: absolute;
+      left: 11%;
+      top: 11%;
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+    }
+    .md-glyph {
+      position: absolute;
+      left: 29%;
+      top: 29%;
+      width: 42%;
+      height: 42%;
+      color: #fff;
+    }
+    .md-wand .md-disc {
+      background: linear-gradient(135deg, #d9a8ff 0%, #b57cff 50%, #6b3fd6 100%);
+      box-shadow: 0 0 18px rgba(181, 124, 255, 0.5);
+    }
+    .md-field .md-disc {
+      background: linear-gradient(135deg, #a8f4ff 0%, #3fc8de 50%, #1f7fa8 100%);
+      box-shadow: 0 0 18px rgba(63, 200, 222, 0.5);
+    }
+    .md-ticket .md-disc {
+      background: linear-gradient(135deg, #ffe3a3 0%, #e9a93a 50%, #a86e12 100%);
+      box-shadow: 0 0 18px rgba(233, 169, 58, 0.45);
+    }
+    .md-glasses .md-disc {
+      background: linear-gradient(135deg, #ffb3b8 0%, #ff5a6a 50%, #b8283a 100%);
+      box-shadow: 0 0 18px rgba(255, 90, 106, 0.5);
+    }
+    .md-spin {
+      position: absolute;
+      inset: 0;
+    }
+    .sp {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+    }
+    /* ---- page 1: the bag on the profile ---- */
+    .b-head {
+      position: absolute;
+      left: 40px;
+      top: 110px;
+      height: 72px;
+      width: 600px;
+    }
+    .b-headicon {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 64px;
+      height: 64px;
+      border-radius: 32px;
+      background: var(--wand);
+      color: #fff;
+    }
+    .b-headicon svg {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: 36px;
+      height: 36px;
+    }
+    .b-headtext {
+      position: absolute;
+      left: 88px;
+      top: 6px;
+      font-size: 44px;
+      font-weight: 600;
+      line-height: 60px;
+    }
+    #b-wallet {
+      position: absolute;
+      left: 40px;
+      top: 200px;
+      width: 600px;
+      height: 280px;
+      border-radius: 40px;
+      background: linear-gradient(135deg, #3d1546 0%, #241640 50%, #16141f 100%);
+      border: 2px solid rgba(200, 190, 250, 0.2);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+    .w-art {
+      position: absolute;
+      left: 36px;
+      top: 62px;
+      width: 180px;
+      height: 144px;
+    }
+    .w-title {
+      position: absolute;
+      left: 252px;
+      top: 30px;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 44px;
+      color: #fff;
+    }
+    .w-sub {
+      position: absolute;
+      left: 252px;
+      top: 78px;
+      font-size: 24px;
+      line-height: 34px;
+      color: #c9c4d8;
+    }
+    .w-points {
+      position: absolute;
+      left: 252px;
+      top: 110px;
+      height: 84px;
+      width: 320px;
+    }
+    .w-star {
+      position: absolute;
+      left: 0;
+      top: 18px;
+      width: 52px;
+      height: 52px;
+      color: #e5a823;
+    }
+    #b-points {
+      position: absolute;
+      left: 66px;
+      top: 0;
+      font-size: 68px;
+      font-weight: 600;
+      line-height: 84px;
+      color: #ffd66b;
+      text-shadow: 0 0 24px rgba(229, 168, 35, 0.55);
+      font-variant-numeric: tabular-nums;
+    }
+    .w-line {
+      position: absolute;
+      left: 252px;
+      top: 198px;
+      width: 316px;
+      font-size: 22px;
+      font-weight: 600;
+      font-style: italic;
+      line-height: 32px;
+      color: #e8b9ff;
+    }
+    #b-bag {
+      position: absolute;
+      left: 664px;
+      top: 200px;
+      width: 1056px;
+      height: 280px;
+      border-radius: 40px;
+      background: #1d1c22;
+      border: 2px solid rgba(200, 190, 250, 0.2);
+    }
+    .bag-art {
+      position: absolute;
+      left: 26px;
+      top: 50px;
+      width: 150px;
+      height: 162px;
+    }
+    .bag-title {
+      position: absolute;
+      left: 200px;
+      top: 30px;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 44px;
+    }
+    #b-daily {
+      position: absolute;
+      right: 36px;
+      top: 34px;
+      height: 40px;
+      padding-left: 36px;
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 40px;
+      color: #8fe6f2;
+      white-space: nowrap;
+    }
+    #b-daily svg {
+      position: absolute;
+      left: 0;
+      top: 6px;
+      width: 28px;
+      height: 28px;
+    }
+    .chips {
+      position: absolute;
+      left: 200px;
+      top: 104px;
+      width: 830px;
+      height: 112px;
+      display: flex;
+      gap: 22px;
+    }
+    .chip {
+      position: relative;
+      height: 112px;
+      width: 262px;
+      border-radius: 32px;
+      border: 2px solid;
+      flex: none;
+    }
+    .chip .medal {
+      left: 12px;
+      top: 14px;
+      width: 84px;
+      height: 84px;
+    }
+    .chip-name {
+      position: absolute;
+      left: 110px;
+      top: 14px;
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 40px;
+      white-space: nowrap;
+    }
+    .chip-n {
+      position: absolute;
+      left: 110px;
+      top: 52px;
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 48px;
+      font-variant-numeric: tabular-nums;
+    }
+    #b-shop {
+      position: absolute;
+      left: 40px;
+      top: 510px;
+      width: 1680px;
+      height: 620px;
+      border-radius: 44px;
+      background: linear-gradient(135deg, #221a33 0%, #17141f 100%);
+      border: 2px solid rgba(200, 190, 250, 0.2);
+    }
+    .shop-art {
+      position: absolute;
+      left: 36px;
+      top: 26px;
+      width: 144px;
+      height: 120px;
+    }
+    .shop-title {
+      position: absolute;
+      left: 208px;
+      top: 36px;
+      font-size: 38px;
+      font-weight: 600;
+      line-height: 52px;
+      color: #fff;
+    }
+    .shop-note {
+      position: absolute;
+      left: 208px;
+      top: 92px;
+      font-size: 24px;
+      line-height: 34px;
+      color: #c9c4d8;
+    }
+    .shop-slots {
+      position: absolute;
+      right: 40px;
+      top: 64px;
+      font-size: 24px;
+      line-height: 34px;
+      color: var(--muted);
+    }
+    .slot {
+      position: absolute;
+      top: 168px;
+      width: 393px;
+      height: 420px;
+      border-radius: 36px;
+      background: #1d1c22;
+      border: 2px solid;
+    }
+    .slot .medal {
+      left: 26px;
+      top: 26px;
+      width: 112px;
+      height: 112px;
+    }
+    .s-count {
+      position: absolute;
+      right: 26px;
+      top: 28px;
+      height: 48px;
+      padding: 0 20px;
+      border-radius: 24px;
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 48px;
+      color: #e3ccff;
+      white-space: nowrap;
+    }
+    .s-name {
+      position: absolute;
+      left: 28px;
+      top: 156px;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 44px;
+      white-space: nowrap;
+    }
+    .s-chip {
+      position: absolute;
+      top: 162px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 16px;
+      border: 2px solid;
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 30px;
+      white-space: nowrap;
+    }
+    .s-desc {
+      position: absolute;
+      left: 28px;
+      top: 212px;
+      width: 352px;
+      letter-spacing: -0.5px;
+      font-size: 23px;
+      line-height: 34px;
+      color: #e4e0f0;
+      max-height: 68px;
+      overflow: hidden;
+    }
+    .p1-fade {
+      position: absolute;
+      left: 0;
+      top: 830px;
+      width: 100%;
+      height: 100px;
+      background: linear-gradient(to bottom, rgba(19, 19, 23, 0) 0%, rgba(19, 19, 23, 0.95) 100%);
+    }
+    /* ---- page 2: the sing screen ---- */
+    #s-roll {
+      position: absolute;
+      left: 28px;
+      top: 108px;
+      width: 1704px;
+      height: 572px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: repeating-linear-gradient(to bottom, #14161c 0px, #14161c 26px, #1a1d25 26px, #1a1d25 52px);
+    }
+    .keys {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 84px;
+      height: 572px;
+      background: repeating-linear-gradient(to bottom, #e9e6f2 0px, #e9e6f2 24px, #8d899c 24px, #8d899c 26px);
+    }
+    .keys-black {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 52px;
+      height: 572px;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 26px,
+        #17161c 26px,
+        #17161c 52px,
+        rgba(0, 0, 0, 0) 52px,
+        rgba(0, 0, 0, 0) 78px,
+        #17161c 78px,
+        #17161c 104px,
+        rgba(0, 0, 0, 0) 104px,
+        rgba(0, 0, 0, 0) 156px,
+        #17161c 156px,
+        #17161c 182px,
+        rgba(0, 0, 0, 0) 182px,
+        rgba(0, 0, 0, 0) 208px,
+        #17161c 208px,
+        #17161c 234px,
+        rgba(0, 0, 0, 0) 234px,
+        rgba(0, 0, 0, 0) 260px,
+        #17161c 260px,
+        #17161c 286px,
+        rgba(0, 0, 0, 0) 286px,
+        rgba(0, 0, 0, 0) 312px
+      );
+    }
+    .note {
+      position: absolute;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--note);
+    }
+    .halo {
+      position: absolute;
+      height: 52px;
+      border-radius: 26px;
+      background: rgba(63, 200, 222, 0.18);
+      border: 2px solid rgba(63, 200, 222, 0.5);
+      box-shadow: 0 0 16px rgba(63, 200, 222, 0.35);
+    }
+    #s-playhead {
+      position: absolute;
+      left: 570px;
+      top: 0;
+      width: 3px;
+      height: 572px;
+      background: rgba(232, 121, 138, 0.85);
+    }
+    #s-pulse {
+      position: absolute;
+      left: 1102px;
+      top: 300px;
+      width: 1600px;
+      height: 1600px;
+      margin: -800px 0 0 -800px;
+      border-radius: 50%;
+      border: 6px solid rgba(63, 200, 222, 0.55);
+      box-shadow: 0 0 40px rgba(63, 200, 222, 0.45), inset 0 0 40px rgba(63, 200, 222, 0.35);
+      opacity: 0;
+    }
+    .s-lyric {
+      position: absolute;
+      left: 84px;
+      top: 410px;
+      width: 1620px;
+      font-size: 60px;
+      font-weight: 600;
+      line-height: 80px;
+      text-align: center;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    }
+    .s-next {
+      position: absolute;
+      left: 84px;
+      top: 494px;
+      width: 1620px;
+      font-size: 32px;
+      line-height: 46px;
+      text-align: center;
+      color: #9a96aa;
+    }
+    .s-time {
+      position: absolute;
+      left: 40px;
+      top: 704px;
+      font-size: 24px;
+      line-height: 36px;
+      color: #d6d2e2;
+      font-variant-numeric: tabular-nums;
+    }
+    .s-track {
+      position: absolute;
+      left: 220px;
+      top: 718px;
+      width: 1500px;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .s-thumb {
+      position: absolute;
+      left: 210px;
+      top: 708px;
+      width: 28px;
+      height: 28px;
+      border-radius: 14px;
+      background: var(--lav);
+    }
+    .ctl {
+      position: absolute;
+      top: 790px;
+      height: 64px;
+      border-radius: 32px;
+      font-size: 25px;
+      line-height: 60px;
+      color: #c9c5d6;
+      white-space: nowrap;
+    }
+    .ctl-o {
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      text-align: center;
+    }
+    .ctl svg {
+      display: inline-block;
+      vertical-align: middle;
+      margin: -4px 8px 0 0;
+      width: 30px;
+      height: 30px;
+    }
+    #s-field {
+      left: 1270px;
+      width: 162px;
+      border: 2px solid rgba(63, 200, 222, 0.6);
+      color: var(--cyan);
+      text-align: center;
+      font-weight: 600;
+    }
+    #s-field-on {
+      position: absolute;
+      inset: -2px;
+      border-radius: 32px;
+      background: var(--cyan);
+      color: #fff;
+      text-align: center;
+      line-height: 64px;
+      opacity: 0;
+    }
+    #s-rec {
+      left: 1452px;
+      width: 252px;
+      background: var(--lav);
+      color: #1a1030;
+      text-align: center;
+      font-weight: 600;
+      line-height: 64px;
+    }
+    #s-tip {
+      left: 900px;
+      top: 638px;
+    }
+    /* ---- page 3: the results ---- */
+    .score-label {
+      position: absolute;
+      left: 32px;
+      top: 26px;
+      font-size: 26px;
+      color: var(--muted);
+    }
+    #r-score {
+      position: absolute;
+      left: 30px;
+      top: 54px;
+      width: 270px;
+      font-size: 116px;
+      font-weight: 600;
+      line-height: 130px;
+      color: var(--lav);
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .rank {
+      position: absolute;
+      left: 300px;
+      top: 92px;
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      color: #000;
+      font-size: 38px;
+      font-weight: 600;
+      line-height: 62px;
+      text-align: center;
+    }
+    #r-rank-a {
+      background: #ff9f0a;
+    }
+    #r-rank-s {
+      background: #ff375f;
+      box-shadow: 0 0 22px rgba(255, 55, 95, 0.6);
+      opacity: 0;
+    }
+    #r-orig {
+      position: absolute;
+      left: 32px;
+      top: 196px;
+      width: 400px;
+      height: 40px;
+      opacity: 0;
+    }
+    .orig-ico {
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 26px;
+      height: 26px;
+      color: var(--wand);
+    }
+    .orig-text {
+      position: absolute;
+      left: 34px;
+      top: 0;
+      font-size: 22px;
+      line-height: 40px;
+      color: #d9bdff;
+      white-space: nowrap;
+    }
+    .orig-reset {
+      position: absolute;
+      left: 338px;
+      top: 0;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 40px;
+      color: var(--lav);
+      white-space: nowrap;
+    }
+    .orig-reset svg {
+      display: inline-block;
+      vertical-align: middle;
+      margin: -4px 4px 0 0;
+      width: 24px;
+      height: 24px;
+    }
+    #r-lower {
+      position: absolute;
+      left: 0;
+      top: 196px;
+      width: 460px;
+      height: 560px;
+    }
+    .shift {
+      position: absolute;
+      left: 32px;
+      top: 0;
+      font-size: 21px;
+      line-height: 32px;
+      color: var(--muted);
+    }
+    .sub {
+      position: absolute;
+      left: 32px;
+      width: 396px;
+      height: 70px;
+    }
+    .sub-name {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 27px;
+      line-height: 40px;
+    }
+    .sub-val {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 80px;
+      height: 40px;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 40px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .sub-track {
+      position: absolute;
+      left: 0;
+      top: 50px;
+      width: 100%;
+      height: 10px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .sub-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 10px;
+      border-radius: 5px;
+      background: var(--note);
+    }
+    .wbar {
+      position: absolute;
+      left: 512px;
+      top: 108px;
+      width: 1220px;
+      height: 60px;
+    }
+    .wstate {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+    }
+    .wstate .w-ico {
+      width: 32px;
+      height: 32px;
+      margin-right: 12px;
+      flex: none;
+    }
+    .w-text {
+      flex: 1;
+      font-size: 25px;
+      line-height: 40px;
+      white-space: nowrap;
+    }
+    .w-close {
+      width: 30px;
+      height: 30px;
+      margin-right: 22px;
+      color: #d6d2e2;
+      flex: none;
+    }
+    .w-btn {
+      height: 60px;
+      padding: 0 32px 0 26px;
+      border-radius: 30px;
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 60px;
+      white-space: nowrap;
+      flex: none;
+      display: flex;
+      align-items: center;
+    }
+    .w-btn svg {
+      width: 32px;
+      height: 32px;
+      margin-right: 10px;
+    }
+    .w-btn.off {
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.38);
+    }
+    .w-btn.on {
+      background: var(--wand);
+      color: #fff;
+    }
+    #r-roll {
+      position: absolute;
+      left: 512px;
+      top: 180px;
+      width: 1220px;
+      height: 296px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: repeating-linear-gradient(to bottom, #14161c 0px, #14161c 20px, #1a1d25 20px, #1a1d25 40px);
+    }
+    #r-roll .keys {
+      width: 56px;
+      height: 296px;
+      background: repeating-linear-gradient(to bottom, #e9e6f2 0px, #e9e6f2 18px, #8d899c 18px, #8d899c 20px);
+    }
+    .rnote {
+      position: absolute;
+      height: 16px;
+      border-radius: 6px;
+      background: var(--note);
+    }
+    .pick {
+      position: absolute;
+      height: 28px;
+      border-radius: 10px;
+      border: 5px solid #c79bff;
+      box-shadow: 0 0 14px rgba(199, 155, 255, 0.55);
+      opacity: 0;
+    }
+    .gold {
+      position: absolute;
+      height: 20px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #b57cff 0%, #ffd66b 50%, #b57cff 100%);
+      box-shadow: 0 0 18px rgba(255, 214, 107, 0.75);
+      opacity: 0;
+    }
+    .gold-fill {
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      right: 3px;
+      bottom: 3px;
+      border-radius: 6px;
+      background: linear-gradient(to bottom, #fff1b8 0%, #ffd66b 50%, #f0a81e 100%);
+    }
+    .gold-line {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      top: 8px;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(91, 45, 184, 0.9);
+    }
+    .gold-star {
+      position: absolute;
+      left: -9px;
+      top: -28px;
+      width: 18px;
+      height: 18px;
+    }
+    .burst {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      margin: -60px 0 0 -60px;
+      opacity: 0;
+    }
+    .zoom {
+      position: absolute;
+      top: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 22px;
+      background: rgba(0, 0, 0, 0.35);
+      color: #d6d2e2;
+      font-size: 30px;
+      line-height: 42px;
+      text-align: center;
+    }
+    /* note table */
+    #r-table {
+      position: absolute;
+      left: 512px;
+      top: 496px;
+      width: 1220px;
+      height: 410px;
+      overflow: hidden;
+    }
+    .t-title {
+      position: absolute;
+      left: 32px;
+      top: 14px;
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 44px;
+    }
+    .t-hint {
+      position: absolute;
+      left: 32px;
+      top: 58px;
+      width: 1160px;
+      padding-left: 30px;
+      font-size: 19px;
+      line-height: 26px;
+      color: var(--muted);
+    }
+    .t-hint svg {
+      position: absolute;
+      left: 0;
+      top: 3px;
+      width: 22px;
+      height: 22px;
+    }
+    #r-glasses {
+      position: absolute;
+      right: 28px;
+      top: 10px;
+      height: 46px;
+      padding: 0 18px 0 56px;
+      border-radius: 23px;
+      border: 2px solid rgba(255, 90, 106, 0.6);
+      background: rgba(255, 90, 106, 0.12);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 42px;
+      color: #ffb3b8;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #r-glasses .medal {
+      left: 2px;
+      top: -1px;
+      width: 46px;
+      height: 46px;
+    }
+    #r-col {
+      position: absolute;
+      left: 1000px;
+      top: 108px;
+      width: 132px;
+      height: 302px;
+      background: rgba(181, 124, 255, 0.12);
+      border-left: 2px solid rgba(181, 124, 255, 0.4);
+      border-right: 2px solid rgba(181, 124, 255, 0.4);
+      opacity: 0;
+    }
+    .tr {
+      position: absolute;
+      left: 0;
+      width: 1220px;
+      height: 40px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.06);
+    }
+    .tr.head {
+      top: 108px;
+      height: 42px;
+      font-size: 21px;
+      font-weight: 600;
+      color: #d6d2e2;
+    }
+    .tr-sel {
+      position: absolute;
+      inset: 0;
+      background: rgba(200, 190, 250, 0.1);
+      opacity: 0;
+    }
+    .c {
+      position: absolute;
+      top: 0;
+      height: 40px;
+      font-size: 22px;
+      line-height: 40px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .head .c {
+      height: 42px;
+      line-height: 42px;
+    }
+    .c svg {
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 24px;
+      height: 24px;
+    }
+    .call {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .g {
+      color: var(--good);
+    }
+    .y {
+      color: var(--near);
+    }
+    .r {
+      color: var(--bad);
+    }
+    .b {
+      color: var(--great);
+    }
+    .m {
+      color: var(--muted);
+    }
+    .gain-hi {
+      color: var(--wand);
+      font-weight: 600;
+    }
+    .gain-mid {
+      color: #d9bdff;
+    }
+    .before,
+    .after {
+      position: absolute;
+      inset: 0;
+    }
+    .after {
+      opacity: 0;
+    }
+    .box {
+      position: absolute;
+      left: 1150px;
+      top: 7px;
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      border: 3px solid rgba(255, 255, 255, 0.7);
+    }
+    .box-on {
+      position: absolute;
+      left: -3px;
+      top: -3px;
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      background: var(--wand);
+      color: #fff;
+      opacity: 0;
+    }
+    .box-on svg {
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 22px;
+      height: 22px;
+    }
+    .wanded {
+      position: absolute;
+      left: 1148px;
+      top: 4px;
+      width: 32px;
+      height: 32px;
+      color: var(--wand);
+      opacity: 0;
+    }
+    #r-progress {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1220px;
+      height: 8px;
+      background: rgba(200, 190, 250, 0.2);
+      overflow: hidden;
+      opacity: 0;
+    }
+    #r-progress-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 400px;
+      height: 8px;
+      background: var(--lav);
+    }
+    #r-snack {
+      position: absolute;
+      left: 34px;
+      top: 826px;
+      width: 448px;
+      height: 80px;
+      border-radius: 12px;
+      background: #e6e1e5;
+      color: #322f35;
+      font-size: 27px;
+      line-height: 80px;
+      padding-left: 32px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+    }
+    /* wand dialog */
+    #d-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 6, 10, 0.66);
+      opacity: 0;
+    }
+    #d-box {
+      position: absolute;
+      left: 540px;
+      top: 200px;
+      width: 840px;
+      height: 690px;
+      background: #2b2a31;
+      border-radius: 56px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+    }
+    .d-icon {
+      position: absolute;
+      left: 384px;
+      top: 44px;
+      width: 72px;
+      height: 72px;
+      color: var(--wand);
+    }
+    .d-title {
+      position: absolute;
+      left: 0;
+      top: 132px;
+      width: 100%;
+      font-size: 44px;
+      font-weight: 600;
+      line-height: 60px;
+      text-align: center;
+    }
+    .d-body {
+      position: absolute;
+      left: 48px;
+      top: 212px;
+      width: 744px;
+      font-size: 27px;
+      line-height: 42px;
+      color: #e4e0f0;
+    }
+    .d-est {
+      position: absolute;
+      left: 48px;
+      top: 356px;
+      width: 744px;
+      height: 196px;
+      border-radius: 24px;
+      background: rgba(181, 124, 255, 0.08);
+      border: 2px solid rgba(181, 124, 255, 0.35);
+    }
+    #d-wait {
+      position: absolute;
+      left: 28px;
+      top: 74px;
+      height: 44px;
+      padding-left: 52px;
+      font-size: 27px;
+      line-height: 44px;
+      color: #e4e0f0;
+    }
+    #d-spin {
+      position: absolute;
+      left: 0;
+      top: 6px;
+      width: 32px;
+      height: 32px;
+    }
+    #d-res {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    .e-label {
+      position: absolute;
+      left: 28px;
+      top: 20px;
+      font-size: 24px;
+      line-height: 34px;
+      color: #d9bdff;
+    }
+    .e-num {
+      position: absolute;
+      top: 62px;
+      font-size: 50px;
+      font-weight: 600;
+      line-height: 64px;
+      font-variant-numeric: tabular-nums;
+    }
+    .e-arrow {
+      position: absolute;
+      top: 78px;
+      width: 36px;
+      height: 36px;
+      color: #e4e0f0;
+    }
+    .e-chip {
+      position: absolute;
+      top: 70px;
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      color: #000;
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 50px;
+      text-align: center;
+    }
+    #d-up {
+      position: absolute;
+      left: 28px;
+      top: 140px;
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 34px;
+      color: #ff375f;
+    }
+    .d-cancel {
+      position: absolute;
+      left: 432px;
+      top: 586px;
+      width: 120px;
+      height: 64px;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 64px;
+      text-align: center;
+      color: var(--lav);
+    }
+    #d-use {
+      position: absolute;
+      left: 586px;
+      top: 586px;
+      width: 206px;
+      height: 64px;
+      border-radius: 32px;
+      background: var(--wand);
+      color: #fff;
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 64px;
+      text-align: center;
+    }
+    #d-use svg {
+      display: inline-block;
+      vertical-align: middle;
+      margin: -4px 10px 0 0;
+      width: 32px;
+      height: 32px;
+    }
+    /* ---- step bar ---- */
+    .step {
+      position: absolute;
+      top: 1014px;
+      height: 72px;
+      border-radius: 36px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 68px;
+      text-align: center;
+      color: #b9b5c8;
+      background-color: #0c0c10;
+    }
+    .step-arrow {
+      position: absolute;
+      top: 1030px;
+      font-size: 34px;
+      line-height: 40px;
+      color: #8a8699;
+    }
+    #c-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="items" data-width="1920" data-height="1164">
+    <!-- Material icons (paths from material-design-icons) and two sparkles, used with <use> -->
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <symbol id="i-wand" viewBox="0 0 24 24"><path d="M7.5 5.6L10 7 8.6 4.5 10 2 7.5 3.4 5 2l1.4 2.5L5 7zm12 9.8L17 14l1.4 2.5L17 19l2.5-1.4L22 19l-1.4-2.5L22 14zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5zm-7.630 5.290c-.39-.39-1.020-.39-1.410 0L1.290 18.960c-.39.39-.39 1.020 0 1.410l2.340 2.340c.39.39 1.020.39 1.410 0L16.700 11.050c.39-.39.39-1.020 0-1.410l-2.330-2.350zm-1.030 5.490l-2.120-2.120 2.440-2.440 2.120 2.120-2.440 2.440z" /></symbol>
+        <symbol id="i-field" viewBox="0 0 24 24"><path d="M12 11c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 2c0-3.31-2.69-6-6-6s-6 2.69-6 6c0 2.22 1.21 4.15 3 5.19l1-1.74c-1.19-.7-2-1.97-2-3.45 0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.48-.81 2.75-2 3.450l1 1.740c1.79-1.04 3-2.97 3-5.19zM12 3C6.48 3 2 7.48 2 13c0 3.7 2.01 6.92 4.99 8.65l1-1.73C5.61 18.53 4 15.96 4 13c0-4.42 3.58-8 8-8s8 3.58 8 8c0 2.96-1.61 5.53-4 6.92l1 1.73c2.99-1.73 5-4.95 5-8.65 0-5.52-4.48-10-10-10z" /></symbol>
+        <symbol id="i-school" viewBox="0 0 24 24"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z" /></symbol>
+        <symbol id="i-backpack" viewBox="0 0 24 24"><path d="M20 8v12c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2V8c0-1.86 1.28-3.41 3-3.86V2h3v2h4V2h3v2.14c1.72.45 3 2 3 3.86zM6 12v2h10v2h2v-4H6z" /></symbol>
+        <symbol id="i-stars" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 16L12 15.45 7.77 18l1.12-4.81-3.73-3.23 4.92-.42L12 5l1.92 4.53 4.92.42-3.73 3.23L16.23 18z" /></symbol>
+        <symbol id="i-schedule" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" /></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM8.9 6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2H8.9V6zM18 20H6V10h12v10z" /></symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" /></symbol>
+        <symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.670 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z" /></symbol>
+        <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" /></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></symbol>
+        <symbol id="i-ok" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></symbol>
+        <symbol id="i-no" viewBox="0 0 24 24"><path d="M7 11v2h10v-2H7zm5-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" /></symbol>
+        <symbol id="i-reset" viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 2.97-2.17 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93 0-4.42-3.58-8-8-8zm-6 8c0-1.65.67-3.15 1.76-4.24L6.34 7.34C4.9 8.79 4 10.79 4 13c0 4.08 3.05 7.44 7 7.93v-2.02c-2.83-.48-5-2.94-5-5.91z" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></symbol>
+        <!-- Weakness Glasses, after GlassesPainter: two rims, a bridge, short arms, a glint on each lens -->
+        <symbol id="i-glasses" viewBox="0 0 100 100">
+          <g fill="none" stroke="#ffffff" stroke-linecap="round">
+            <circle cx="29" cy="56" r="18.5" fill="#ffffff" fill-opacity="0.22" stroke-width="8" />
+            <circle cx="71" cy="56" r="18.5" fill="#ffffff" fill-opacity="0.22" stroke-width="8" />
+            <path d="M46.6 53.2 Q50 47.6 53.4 53.2" stroke-width="8" />
+            <path d="M10.5 50.5 L2 40.3 M89.5 50.5 L98 40.3" stroke-width="8" />
+            <path d="M19.3 52.9 A10.2 10.2 0 0 1 27.4 45.9 M61.3 52.9 A10.2 10.2 0 0 1 69.4 45.9" stroke-width="4.5" />
+          </g>
+        </symbol>
+        <symbol id="i-spark" viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" /></symbol>
+        <symbol id="i-star5" viewBox="-10 -10 20 20"><path d="M0 -10 L2.6 -3.6 9.5 -3.1 4.2 1.4 5.9 8.1 0 4.5 -5.9 8.1 -4.2 1.4 -9.5 -3.1 -2.6 -3.6 Z" /></symbol>
+        <linearGradient id="g-purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b6bf2" /><stop offset="1" stop-color="#6b3fd6" /></linearGradient>
+      </defs>
+    </svg>
+
+    <!-- 1. The app window: three screens, one after another -->
+    <div id="w" class="clip layer" data-start="0" data-duration="16" data-track-index="1">
+      <div class="win">
+        <!-- ====== page 1: 個人資料 → 我的背包 ====== -->
+        <div id="pg1" class="page">
+          <div class="bar"><div class="bar-title">個人資料</div></div>
+          <div class="b-head" id="b-head">
+            <div class="b-headicon"><svg class="ico"><use href="#i-backpack" /></svg></div>
+            <div class="b-headtext">我的背包</div>
+          </div>
+
+          <div id="b-wallet">
+            <!-- WalletPainter, 120 x 96 -->
+            <svg class="w-art" viewBox="0 0 120 96">
+              <g transform="rotate(-6.9 46.8 29.8)">
+                <rect x="16.8" y="9.6" width="60" height="40.3" rx="4.8" fill="#64d2ff" />
+                <rect x="16.8" y="17.3" width="60" height="5.8" fill="#2b6e8c" />
+              </g>
+              <circle cx="74.4" cy="25.8" r="15.6" fill="#b57a12" />
+              <circle cx="74.4" cy="23" r="15.6" fill="#f2c14e" />
+              <circle cx="74.4" cy="23" r="10.6" fill="#e5a823" />
+              <use href="#i-star5" x="67.8" y="16.4" width="13.2" height="13.2" fill="#fff1b8" />
+              <circle cx="96" cy="34" r="13.2" fill="#b57a12" />
+              <circle cx="96" cy="31.7" r="13.2" fill="#f2c14e" />
+              <circle cx="96" cy="31.7" r="9" fill="#e5a823" />
+              <use href="#i-star5" x="90.5" y="26.2" width="11" height="11" fill="#fff1b8" />
+              <circle id="b-glint" cx="68.9" cy="17.5" r="3.4" fill="#fff" opacity="0" />
+              <rect x="4.8" y="36.6" width="110.4" height="59.4" rx="9.6" fill="#000" fill-opacity="0.33" />
+              <rect x="4.8" y="32.6" width="110.4" height="59.5" rx="9.6" fill="url(#g-purple)" />
+              <line x1="13" y1="88" x2="107" y2="88" stroke="#fff" stroke-opacity="0.4" stroke-width="1.4" stroke-dasharray="3 4" stroke-linecap="round" />
+              <path d="M73.4 46.1 H113 a2.2 2.2 0 0 1 2.2 2.2 V70.8 a2.2 2.2 0 0 1 -2.2 2.2 H73.4 a13.4 13.4 0 0 1 0 -26.9 Z" fill="#552db0" />
+              <circle cx="74.4" cy="59.5" r="7.2" fill="#f2c14e" />
+              <circle cx="74.4" cy="59.5" r="3.8" fill="#b57a12" />
+              <line x1="12" y1="34.6" x2="108" y2="34.6" stroke="#fff" stroke-opacity="0.33" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <div class="w-title">道具點數</div>
+            <div class="w-sub">每日+50</div>
+            <div class="w-points">
+              <svg class="w-star ico"><use href="#i-stars" /></svg>
+              <div id="b-points">0</div>
+            </div>
+            <div class="w-line">點數可藉由遊戲成就、每日登入與直播的觀眾應援取得</div>
+          </div>
+
+          <div id="b-bag">
+            <!-- BackpackPainter, 96 x 104, full: a wand peeks out -->
+            <svg class="bag-art" viewBox="0 0 96 104">
+              <path d="M31.7 17.7 A16.3 11.4 0 0 1 64.3 17.7" fill="none" stroke="#552db0" stroke-width="4.8" stroke-linecap="round" />
+              <rect x="60.5" y="5.2" width="5.8" height="35.4" rx="2.9" fill="#3e2283" transform="rotate(25.8 63.4 22.9)" />
+              <use id="b-wandstar" href="#i-star5" x="62" y="0.3" width="16" height="16" fill="#f2c14e" />
+              <path d="M40.3 26.9 H55.7 a28.8 28.8 0 0 1 28.8 28.8 V91.9 a11.5 11.5 0 0 1 -11.5 11.5 H23 a11.5 11.5 0 0 1 -11.5 -11.5 V55.7 a28.8 28.8 0 0 1 28.8 -28.8 Z" fill="#000" fill-opacity="0.33" />
+              <path d="M40.3 22.9 H55.7 a28.8 28.8 0 0 1 28.8 28.8 V88.3 a11.5 11.5 0 0 1 -11.5 11.5 H23 a11.5 11.5 0 0 1 -11.5 -11.5 V51.7 a28.8 28.8 0 0 1 28.8 -28.8 Z" fill="url(#g-purple)" />
+              <rect x="23" y="31.2" width="6.7" height="62.4" rx="2.9" fill="#552db0" />
+              <rect x="66.2" y="31.2" width="6.7" height="62.4" rx="2.9" fill="#552db0" />
+              <rect x="25.9" y="64.5" width="44.2" height="29.1" rx="7.7" fill="#7e52e0" />
+              <line x1="31.9" y1="68.5" x2="64" y2="68.5" stroke="#fff" stroke-opacity="0.4" stroke-width="1.3" stroke-dasharray="2.5 3.5" stroke-linecap="round" />
+              <path d="M19.2 37.4 Q48 25 76.8 37.4 L76.8 47.8 Q48 60.3 19.2 47.8 Z" fill="#552db0" />
+              <rect x="40.3" y="46.8" width="15.4" height="10.4" rx="2.9" fill="#f2c14e" />
+              <rect x="43.2" y="49.7" width="9.6" height="4.6" rx="1.4" fill="#b57a12" />
+            </svg>
+            <div class="bag-title">我的道具</div>
+            <div id="b-daily"><svg class="ico"><use href="#i-schedule" /></svg>每日5:00補充基礎道具</div>
+            <div class="chips">
+              <div class="chip" id="b-c1" style="border-color: rgba(181, 124, 255, 0.45); background: rgba(181, 124, 255, 0.12)">
+                <div class="medal md-wand">
+                  <div class="md-disc"></div>
+                  <svg class="md-glyph ico"><use href="#i-wand" /></svg>
+                  <div class="md-spin">
+                    <svg class="sp" style="left: 96%; top: 50%" fill="#ffe08a"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 50%; top: 96%" fill="#ffe08a"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 4%; top: 50%" fill="#ffffff"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 50%; top: 4%" fill="#ffffff"><use href="#i-spark" /></svg>
+                  </div>
+                </div>
+                <div class="chip-name">修音魔杖</div>
+                <div class="chip-n" id="b-n1" style="color: #b57cff">× 0</div>
+              </div>
+              <div class="chip" id="b-c2" style="border-color: rgba(63, 200, 222, 0.45); background: rgba(63, 200, 222, 0.12)">
+                <div class="medal md-field">
+                  <div class="md-disc"></div>
+                  <svg class="md-glyph ico"><use href="#i-field" /></svg>
+                  <div class="md-spin">
+                    <svg class="sp" style="left: 96%; top: 50%" fill="#ffe08a"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 50%; top: 96%" fill="#ffe08a"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 4%; top: 50%" fill="#ffffff"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 50%; top: 4%" fill="#ffffff"><use href="#i-spark" /></svg>
+                  </div>
+                </div>
+                <div class="chip-name">共鳴結界</div>
+                <div class="chip-n" id="b-n2" style="color: #3fc8de">× 0</div>
+              </div>
+              <div class="chip" id="b-c3" style="border-color: rgba(255, 90, 106, 0.45); background: rgba(255, 90, 106, 0.12)">
+                <div class="medal md-glasses">
+                  <div class="md-disc"></div>
+                  <svg class="md-glyph"><use href="#i-glasses" /></svg>
+                  <div class="md-spin">
+                    <svg class="sp" style="left: 96%; top: 50%" fill="#ffe08a"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 50%; top: 96%" fill="#ffe08a"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 4%; top: 50%" fill="#ffffff"><use href="#i-spark" /></svg>
+                    <svg class="sp" style="left: 50%; top: 4%" fill="#ffffff"><use href="#i-spark" /></svg>
+                  </div>
+                </div>
+                <div class="chip-name">弱點眼鏡</div>
+                <div class="chip-n" id="b-n3" style="color: #ff5a6a">× 0</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="b-shop">
+            <!-- ShopPainter, 72 x 60 -->
+            <svg class="shop-art" viewBox="0 0 72 60">
+              <rect x="5.8" y="23.4" width="60.5" height="37.2" rx="2.9" fill="#000" fill-opacity="0.33" />
+              <rect x="5.8" y="20.4" width="60.5" height="37.2" rx="2.9" fill="url(#g-purple)" />
+              <rect x="10.8" y="31.2" width="27.4" height="18" rx="2.2" fill="#2a2140" />
+              <line x1="12.8" y1="45" x2="36.2" y2="45" stroke="#b58a4a" stroke-width="1.6" />
+              <circle cx="16.8" cy="42" r="2.5" fill="#b57cff" />
+              <circle cx="24.5" cy="42" r="2.5" fill="#3fc8de" />
+              <circle cx="32.1" cy="42" r="2.5" fill="#e9a93a" />
+              <rect x="16.2" y="37.7" width="1.3" height="2.2" fill="#ddd6f2" />
+              <rect x="23.8" y="37.7" width="1.3" height="2.2" fill="#ddd6f2" />
+              <rect x="31.5" y="37.7" width="1.3" height="2.2" fill="#ddd6f2" />
+              <path d="M43.2 57.6 V38.4 a7.2 7.2 0 0 1 7.2 -7.2 H53.3 a7.2 7.2 0 0 1 7.2 7.2 V57.6 Z" fill="#3e2283" />
+              <circle cx="56.9" cy="45.7" r="1.3" fill="#f2c14e" />
+              <path d="M5.8 8.4 H15.9 L12 21.6 H0 Z" fill="#ff4fa3" />
+              <path d="M15.9 8.4 H26 L24 21.6 H12 Z" fill="#ffe3f0" />
+              <path d="M26 8.4 H36 L36 21.6 H24 Z" fill="#ff4fa3" />
+              <path d="M36 8.4 H46.1 L48 21.6 H36 Z" fill="#ffe3f0" />
+              <path d="M46.1 8.4 H56.2 L60 21.6 H48 Z" fill="#ff4fa3" />
+              <path d="M56.2 8.4 H66.2 L72 21.6 H60 Z" fill="#ffe3f0" />
+              <circle cx="6" cy="21.6" r="6" fill="#ff4fa3" />
+              <circle cx="18" cy="21.6" r="6" fill="#ffe3f0" />
+              <circle cx="30" cy="21.6" r="6" fill="#ff4fa3" />
+              <circle cx="42" cy="21.6" r="6" fill="#ffe3f0" />
+              <circle cx="54" cy="21.6" r="6" fill="#ff4fa3" />
+              <circle cx="66" cy="21.6" r="6" fill="#ffe3f0" />
+              <rect x="23" y="0.3" width="26" height="9" rx="3" fill="#f2c14e" />
+              <use id="b-signstar" href="#i-star5" x="32.5" y="1.3" width="7" height="7" fill="#ffffff" />
+            </svg>
+            <div class="shop-title">道具商店</div>
+            <div class="shop-note">用點數兌換道具</div>
+            <div class="shop-slots">4 / 5 格</div>
+
+            <div class="slot" id="b-s1" style="left: 36px; border-color: rgba(181, 124, 255, 0.6)">
+              <div class="medal md-wand"><div class="md-disc"></div><svg class="md-glyph ico"><use href="#i-wand" /></svg></div>
+              <div class="s-count" style="background: rgba(181, 124, 255, 0.28)">× 5</div>
+              <div class="s-name">修音魔杖</div>
+              <div class="s-chip" style="left: 168px; border-color: rgba(181, 124, 255, 0.5); color: #b57cff">每日 5</div>
+              <div class="s-desc">揮一下，讓一顆音符的音準和節奏變得完美，並重新計分。</div>
+            </div>
+            <div class="slot" id="b-s2" style="left: 445px; border-color: rgba(63, 200, 222, 0.6)">
+              <div class="medal md-field"><div class="md-disc"></div><svg class="md-glyph ico"><use href="#i-field" /></svg></div>
+              <div class="s-count" style="background: rgba(63, 200, 222, 0.28)">× 2</div>
+              <div class="s-name">共鳴結界</div>
+              <div class="s-chip" style="left: 168px; border-color: rgba(63, 200, 222, 0.5); color: #3fc8de">每日 2</div>
+              <div class="s-desc">唱歌前展開，整首歌的音準和拍子判定都放寬一倍。</div>
+            </div>
+            <div class="slot" id="b-s3" style="left: 854px; border-color: rgba(233, 169, 58, 0.3)">
+              <div class="slot-dim" style="position: absolute; inset: 0; opacity: 0.6">
+                <div class="medal md-ticket"><div class="md-disc"></div><svg class="md-glyph ico"><use href="#i-school" /></svg></div>
+                <div class="s-count" style="background: #2e2c34; color: var(--muted); padding-left: 52px">
+                  <svg class="ico" style="position: absolute; left: 18px; top: 11px; width: 26px; height: 26px"><use href="#i-lock" /></svg>尚未開放
+                </div>
+                <div class="s-name">導師召喚券</div>
+                <div class="s-chip" style="left: 200px; border-color: rgba(233, 169, 58, 0.5); color: #e9a93a">每日 1</div>
+                <div class="s-desc">召喚 AI 導師，為一次演唱寫評語；不用自備 API Key。</div>
+              </div>
+            </div>
+            <div class="slot" id="b-s4" style="left: 1263px; border-color: rgba(255, 90, 106, 0.6)">
+              <div class="medal md-glasses"><div class="md-disc"></div><svg class="md-glyph"><use href="#i-glasses" /></svg></div>
+              <div class="s-count" style="background: rgba(255, 90, 106, 0.28)">× 1</div>
+              <div class="s-name">弱點眼鏡</div>
+              <div class="s-chip" style="left: 168px; border-color: rgba(255, 90, 106, 0.5); color: #ff5a6a">永久</div>
+              <div class="s-desc">戴上就看得出弱點：逐音分析會顯示每顆音用修音魔杖能加幾分。</div>
+            </div>
+          </div>
+          <div class="p1-fade" data-layout-allow-occlusion></div>
+          <div class="tip" id="b-tip" style="left: 1010px; top: 18px" data-layout-allow-occlusion data-layout-allow-overlap>
+            每天 05:00 後第一次開啟 App：<br />・基礎道具免費補到：修音魔杖 5 個、共鳴結界 2 個<br />・沒用完不會累積到下一天；持有比這多就保留不變<br />・另外送 50 點，不管目前有多少點<br />・弱點眼鏡買了就一直留著，不在每日補充內
+          </div>
+        </div>
+
+        <!-- ====== page 2: the sing screen, before recording ====== -->
+        <div id="pg2" class="page">
+          <div class="bar"><div class="bar-title">‹　示範曲</div></div>
+          <div id="s-roll">
+            <div class="halo" style="left: 618px; top: 285px; width: 194px"></div>
+            <div class="halo" style="left: 784px; top: 233px; width: 154px"></div>
+            <div class="halo" style="left: 908px; top: 207px; width: 224px"></div>
+            <div class="halo" style="left: 1104px; top: 259px; width: 144px"></div>
+            <div class="halo" style="left: 1220px; top: 181px; width: 264px"></div>
+            <div class="halo" style="left: 1456px; top: 233px; width: 164px"></div>
+            <div class="halo" style="left: 1592px; top: 285px; width: 184px"></div>
+            <div class="note" style="left: 640px; top: 300px; width: 150px"></div>
+            <div class="note" style="left: 806px; top: 248px; width: 110px"></div>
+            <div class="note" style="left: 930px; top: 222px; width: 180px"></div>
+            <div class="note" style="left: 1126px; top: 274px; width: 100px"></div>
+            <div class="note" style="left: 1242px; top: 196px; width: 220px"></div>
+            <div class="note" style="left: 1478px; top: 248px; width: 120px"></div>
+            <div class="note" style="left: 1614px; top: 300px; width: 140px"></div>
+            <div id="s-playhead"></div>
+            <div class="keys"></div>
+            <div class="keys-black"></div>
+            <div class="s-lyric">把今天唱給明天聽</div>
+            <div class="s-next">明天的我也會記得這首歌</div>
+            <div id="s-pulse" data-layout-allow-overflow></div>
+          </div>
+          <div class="s-time">0:00 / 3:42</div>
+          <div class="s-track"></div>
+          <div class="s-thumb"></div>
+          <div class="ctl ctl-o" style="left: 40px; width: 64px; padding-top: 15px"><svg class="ico" style="display: block; margin: 0 auto; color: #e4e0f0"><use href="#i-play" /></svg></div>
+          <div class="ctl" style="left: 124px; width: 56px; padding-top: 15px"><svg class="ico" style="display: block; margin: 0 auto"><use href="#i-reset" /></svg></div>
+          <div class="ctl ctl-o" style="left: 200px; width: 204px"><svg class="ico"><use href="#i-edit" /></svg>編輯音符</div>
+          <div class="ctl ctl-o" style="left: 424px; width: 236px">伴奏　|　導唱</div>
+          <div class="ctl" style="left: 690px; width: 330px"><svg class="ico"><use href="#i-lock" /></svg>升降 Key　−　+0　+</div>
+          <div class="ctl" id="s-field">
+            <svg class="ico"><use href="#i-field" /></svg>× 2
+            <div id="s-field-on"><svg class="ico" style="color: #fff"><use href="#i-field" /></svg>✓</div>
+          </div>
+          <div class="ctl" id="s-rec"><svg class="ico" style="color: #1a1030"><use href="#i-mic" /></svg>開始錄製</div>
+          <div class="tip" id="s-tip" data-layout-allow-occlusion data-layout-allow-overlap>共鳴結界<br />展開共鳴結界：下一次錄音的音準和拍子判定都放寬一倍，存檔時用掉一個</div>
+        </div>
+
+        <!-- ====== page 3: the results, the note list and the wand ====== -->
+        <div id="pg3" class="page">
+          <div class="bar">
+            <div class="bar-title">‹　演唱結果 — 示範曲</div>
+            <div class="btn" style="left: 824px; width: 126px">回放</div>
+            <div class="btn" style="left: 964px; width: 244px">✦ AI演唱建議</div>
+            <div class="btn" style="left: 1222px; width: 172px">匯出重播</div>
+            <div class="btn" style="left: 1408px; width: 172px">匯出影片</div>
+            <div class="btn" style="left: 1594px; width: 138px; background: #3a3846; border-color: transparent">分享</div>
+          </div>
+
+          <div class="card" style="left: 28px; top: 108px; width: 460px; height: 798px; overflow: hidden">
+            <div class="score-label">總分</div>
+            <div id="r-score">88.6</div>
+            <div class="rank" id="r-rank-a">A</div>
+            <div class="rank" id="r-rank-s">S</div>
+            <div id="r-orig">
+              <svg class="orig-ico ico"><use href="#i-wand" /></svg>
+              <div class="orig-text">原始分數 88.6（修了 3 顆音）</div>
+              <div class="orig-reset"><svg class="ico" style="display: inline-block"><use href="#i-reset" /></svg>重置</div>
+            </div>
+            <div id="r-lower">
+              <div class="shift">移調: 0 (+0)</div>
+              <div class="sub" style="top: 70px"><div class="sub-name">音準</div><div class="sub-val" id="r-v1">82</div><div class="sub-track"><div class="sub-fill" id="r-f1" style="width: 82%"></div></div></div>
+              <div class="sub" style="top: 148px"><div class="sub-name">節奏</div><div class="sub-val" id="r-v2">85</div><div class="sub-track"><div class="sub-fill" id="r-f2" style="width: 85%"></div></div></div>
+              <div class="sub" style="top: 226px"><div class="sub-name">穩定度</div><div class="sub-val">91</div><div class="sub-track"><div class="sub-fill" style="width: 91%"></div></div></div>
+              <div class="sub" style="top: 304px"><div class="sub-name">顫音</div><div class="sub-val">—</div><div class="sub-track"></div></div>
+              <div class="sub" style="top: 382px"><div class="sub-name">表現力</div><div class="sub-val">76</div><div class="sub-track"><div class="sub-fill" style="width: 76%"></div></div></div>
+              <div class="sub" style="top: 460px"><div class="sub-name">長音</div><div class="sub-val" id="r-v3">88</div><div class="sub-track"><div class="sub-fill" id="r-f3" style="width: 88%"></div></div></div>
+            </div>
+          </div>
+
+          <!-- the wand bar above the score: nothing picked, then 1, 2 and 3 notes, then after -->
+          <div class="wbar">
+            <div class="wstate" id="r-ws0">
+              <svg class="w-ico ico" style="color: var(--muted)"><use href="#i-touch" /></svg>
+              <div class="w-text m">在樂譜上點一顆音符來選取（下方列表也可以點）</div>
+              <div class="w-btn off"><svg class="ico"><use href="#i-lock" /></svg>使用魔杖（5）</div>
+            </div>
+            <div class="wstate" id="r-ws1" style="opacity: 0">
+              <svg class="w-ico ico" style="color: var(--wand)"><use href="#i-note" /></svg>
+              <div class="w-text" style="font-weight: 600">已選：第 2 顆音 E4「今」</div>
+              <svg class="w-close ico"><use href="#i-close" /></svg>
+              <div class="w-btn on"><svg class="ico"><use href="#i-wand" /></svg>使用魔杖（5）</div>
+            </div>
+            <div class="wstate" id="r-ws2" style="opacity: 0">
+              <svg class="w-ico ico" style="color: var(--wand)"><use href="#i-note" /></svg>
+              <div class="w-text" style="font-weight: 600">已選 2 顆音</div>
+              <svg class="w-close ico"><use href="#i-close" /></svg>
+              <div class="w-btn on"><svg class="ico"><use href="#i-wand" /></svg>使用魔杖 × 2（持有 5）</div>
+            </div>
+            <div class="wstate" id="r-ws3" style="opacity: 0">
+              <svg class="w-ico ico" style="color: var(--wand)"><use href="#i-note" /></svg>
+              <div class="w-text" style="font-weight: 600">已選 3 顆音</div>
+              <svg class="w-close ico"><use href="#i-close" /></svg>
+              <div class="w-btn on" id="r-wbtn"><svg class="ico"><use href="#i-wand" /></svg>使用魔杖 × 3（持有 5）</div>
+            </div>
+            <div class="wstate" id="r-ws4" style="opacity: 0">
+              <svg class="w-ico ico" style="color: var(--muted)"><use href="#i-touch" /></svg>
+              <div class="w-text m">在樂譜上點一顆音符來選取（下方列表也可以點）</div>
+              <div class="w-btn off"><svg class="ico"><use href="#i-lock" /></svg>使用魔杖（2）</div>
+            </div>
+          </div>
+
+          <!-- the score: one semitone is 20 px; B4 at y 80 ... D4 at y 260 -->
+          <div id="r-roll">
+            <div class="rnote" style="left: 90px; top: 252px; width: 130px"></div>
+            <div class="rnote" style="left: 236px; top: 212px; width: 110px"></div>
+            <div class="rnote" style="left: 362px; top: 172px; width: 170px"></div>
+            <div class="rnote" style="left: 548px; top: 112px; width: 120px"></div>
+            <div class="rnote" style="left: 684px; top: 152px; width: 190px"></div>
+            <div class="rnote" style="left: 890px; top: 72px; width: 130px"></div>
+            <div class="rnote" style="left: 1036px; top: 112px; width: 150px"></div>
+            <svg width="1220" height="296" viewBox="0 0 1220 296" style="position: absolute; left: 0; top: 0" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M96 259 Q126 255 156 258 T216 258" stroke="#4cd964" />
+              <path d="M246 234 Q271 230 296 233 T342 232" stroke="#ffcc00" />
+              <path d="M368 179 Q408 175 448 178 T528 178" stroke="#4cd964" />
+              <path d="M566 107 Q586 103 606 106 T640 106" stroke="#ffcc00" />
+              <path d="M690 159 Q735 156 780 159 T870 159" stroke="#4cd964" />
+              <path d="M922 105 Q942 101 962 104 T1004 104" stroke="#ff3b30" />
+              <path d="M1042 118 Q1077 114 1112 117 T1182 117" stroke="#4cd964" />
+            </svg>
+            <div class="keys"></div>
+            <div class="zoom" style="left: 1046px">+</div>
+            <div class="zoom" style="left: 1100px">−</div>
+            <div class="zoom" style="left: 1154px; font-size: 24px">⤢</div>
+            <!-- picked for the wand: a purple frame -->
+            <div class="pick" id="r-p2" style="left: 230px; top: 206px; width: 122px"></div>
+            <div class="pick" id="r-p4" style="left: 542px; top: 106px; width: 132px"></div>
+            <div class="pick" id="r-p6" style="left: 884px; top: 66px; width: 142px"></div>
+            <!-- tuned: the whole note gold and glowing, the tuned pitch through it -->
+            <div class="gold" id="r-g2" style="left: 234px; top: 210px; width: 114px"><div class="gold-fill"></div><div class="gold-line"></div><svg class="gold-star" fill="#ffd66b"><use href="#i-spark" /></svg></div>
+            <div class="gold" id="r-g4" style="left: 546px; top: 110px; width: 124px"><div class="gold-fill"></div><div class="gold-line"></div><svg class="gold-star" fill="#ffd66b"><use href="#i-spark" /></svg></div>
+            <div class="gold" id="r-g6" style="left: 888px; top: 70px; width: 134px"><div class="gold-fill"></div><div class="gold-line"></div><svg class="gold-star" fill="#ffd66b"><use href="#i-spark" /></svg></div>
+            <svg class="burst" id="r-b2" style="left: 236px; top: 220px" viewBox="-60 -60 120 120" data-layout-allow-overflow>
+              <circle r="40" fill="none" stroke="#b57cff" stroke-width="4" />
+              <use href="#i-spark" x="40" y="-6" width="12" height="12" fill="#ffd66b" /><use href="#i-spark" x="-52" y="-6" width="12" height="12" fill="#ffffff" /><use href="#i-spark" x="-6" y="-52" width="12" height="12" fill="#ffd66b" /><use href="#i-spark" x="-6" y="40" width="12" height="12" fill="#ffffff" />
+              <use href="#i-spark" x="26" y="-34" width="10" height="10" fill="#ffffff" /><use href="#i-spark" x="-36" y="26" width="10" height="10" fill="#ffd66b" />
+            </svg>
+            <svg class="burst" id="r-b4" style="left: 548px; top: 120px" viewBox="-60 -60 120 120" data-layout-allow-overflow>
+              <circle r="40" fill="none" stroke="#b57cff" stroke-width="4" />
+              <use href="#i-spark" x="40" y="-6" width="12" height="12" fill="#ffd66b" /><use href="#i-spark" x="-52" y="-6" width="12" height="12" fill="#ffffff" /><use href="#i-spark" x="-6" y="-52" width="12" height="12" fill="#ffd66b" /><use href="#i-spark" x="-6" y="40" width="12" height="12" fill="#ffffff" />
+              <use href="#i-spark" x="26" y="-34" width="10" height="10" fill="#ffffff" /><use href="#i-spark" x="-36" y="26" width="10" height="10" fill="#ffd66b" />
+            </svg>
+            <svg class="burst" id="r-b6" style="left: 890px; top: 80px" viewBox="-60 -60 120 120" data-layout-allow-overflow>
+              <circle r="40" fill="none" stroke="#b57cff" stroke-width="4" />
+              <use href="#i-spark" x="40" y="-6" width="12" height="12" fill="#ffd66b" /><use href="#i-spark" x="-52" y="-6" width="12" height="12" fill="#ffffff" /><use href="#i-spark" x="-6" y="-52" width="12" height="12" fill="#ffd66b" /><use href="#i-spark" x="-6" y="40" width="12" height="12" fill="#ffffff" />
+              <use href="#i-spark" x="26" y="-34" width="10" height="10" fill="#ffffff" /><use href="#i-spark" x="-36" y="26" width="10" height="10" fill="#ffd66b" />
+            </svg>
+          </div>
+
+          <!-- 逐音分析: with the Weakness Glasses, the 「魔杖 +分」 column -->
+          <div id="r-table" class="card">
+            <div id="r-col"></div>
+            <div class="t-title">逐音分析</div>
+            <div id="r-glasses">
+              <div class="medal md-glasses"><div class="md-disc"></div><svg class="md-glyph"><use href="#i-glasses" /></svg></div>
+              弱點眼鏡
+            </div>
+            <div class="t-hint"><svg class="ico"><use href="#i-info" /></svg>總分還包含整首歌的表現力（音量起伏）等整體項目，不在單一音符上；修音魔杖會讓選到的音在音準、起音、收尾、長度和長音穩定度都變完美。</div>
+            <div class="tr head">
+              <div class="c" style="left: 28px">#</div>
+              <div class="c" style="left: 76px">歌詞</div>
+              <div class="c" style="left: 156px">參考音</div>
+              <div class="c" style="left: 262px">偏差 (cents)</div>
+              <div class="c" style="left: 430px">準度</div>
+              <div class="c" style="left: 524px">起音</div>
+              <div class="c" style="left: 676px">收尾</div>
+              <div class="c" style="left: 828px">長度</div>
+              <div class="c" style="left: 920px">命中</div>
+              <div class="c" id="r-gainhead" style="left: 1014px; color: #b57cff">魔杖 +分</div>
+              <div class="c" style="left: 1150px; width: 28px; color: #d6d2e2"><svg class="ico" style="width: 28px; height: 28px; top: 7px"><use href="#i-wand" /></svg></div>
+            </div>
+            <!-- rows: # / lyric / ref / cents / in tune / attack / release / length / matched / wand+ / box -->
+            <div class="tr" style="top: 150px">
+              <div class="c" style="left: 28px">1</div><div class="c" style="left: 76px; font-weight: 600">把</div><div class="c" style="left: 156px">D4</div>
+              <div class="c g" style="left: 262px">+8</div><div class="c g" style="left: 430px">96%</div><div class="c call g" style="left: 524px">PERFECT</div><div class="c call g" style="left: 676px">PERFECT</div><div class="c g" style="left: 828px">100%</div>
+              <div class="c g" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-ok" /></svg></div>
+              <div class="c m gain" style="left: 1014px">+0.05</div>
+              <div class="box"></div>
+            </div>
+            <div class="tr" id="r-row2" style="top: 190px">
+              <div class="tr-sel"></div>
+              <div class="c" style="left: 28px">2</div><div class="c" style="left: 76px; font-weight: 600">今</div><div class="c" style="left: 156px">E4</div>
+              <div class="before">
+                <div class="c y" style="left: 262px">−62</div><div class="c r" style="left: 430px">48%</div><div class="c call y" style="left: 524px">GOOD</div><div class="c call b" style="left: 676px">GREAT</div><div class="c y" style="left: 828px">86%</div>
+                <div class="c m" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-no" /></svg></div>
+                <div class="c gain-hi gain" style="left: 1014px">+1.12</div>
+              </div>
+              <div class="after" data-layout-allow-overlap>
+                <div class="c g" style="left: 262px">+0</div><div class="c g" style="left: 430px">100%</div><div class="c call g" style="left: 524px">PERFECT</div><div class="c call g" style="left: 676px">PERFECT</div><div class="c g" style="left: 828px">100%</div>
+                <div class="c g" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-ok" /></svg></div>
+                <div class="c m" style="left: 1014px">—</div>
+              </div>
+              <div class="box" id="r-box2"><div class="box-on"><svg class="ico"><use href="#i-check" /></svg></div></div>
+              <svg class="wanded ico"><use href="#i-wand" /></svg>
+            </div>
+            <div class="tr" style="top: 230px">
+              <div class="c" style="left: 28px">3</div><div class="c" style="left: 76px; font-weight: 600">天</div><div class="c" style="left: 156px">F#4</div>
+              <div class="c g" style="left: 262px">+12</div><div class="c g" style="left: 430px">92%</div><div class="c call g" style="left: 524px">PERFECT</div><div class="c call y" style="left: 676px">GOOD</div><div class="c g" style="left: 828px">97%</div>
+              <div class="c g" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-ok" /></svg></div>
+              <div class="c gain-mid gain" style="left: 1014px">+0.31</div>
+              <div class="box"></div>
+            </div>
+            <div class="tr" id="r-row4" style="top: 270px">
+              <div class="tr-sel"></div>
+              <div class="c" style="left: 28px">4</div><div class="c" style="left: 76px; font-weight: 600">唱</div><div class="c" style="left: 156px">A4</div>
+              <div class="before">
+                <div class="c y" style="left: 262px">+71</div><div class="c r" style="left: 430px">39%</div><div class="c call b" style="left: 524px">GREAT</div><div class="c call r" style="left: 676px">MISS</div><div class="c y" style="left: 828px">72%</div>
+                <div class="c m" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-no" /></svg></div>
+                <div class="c gain-hi gain" style="left: 1014px">+0.94</div>
+              </div>
+              <div class="after" data-layout-allow-overlap>
+                <div class="c g" style="left: 262px">+0</div><div class="c g" style="left: 430px">100%</div><div class="c call g" style="left: 524px">PERFECT</div><div class="c call g" style="left: 676px">PERFECT</div><div class="c g" style="left: 828px">100%</div>
+                <div class="c g" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-ok" /></svg></div>
+                <div class="c m" style="left: 1014px">—</div>
+              </div>
+              <div class="box" id="r-box4"><div class="box-on"><svg class="ico"><use href="#i-check" /></svg></div></div>
+              <svg class="wanded ico"><use href="#i-wand" /></svg>
+            </div>
+            <div class="tr" style="top: 310px">
+              <div class="c" style="left: 28px">5</div><div class="c" style="left: 76px; font-weight: 600">給</div><div class="c" style="left: 156px">G4</div>
+              <div class="c g" style="left: 262px">+4</div><div class="c g" style="left: 430px">99%</div><div class="c call g" style="left: 524px">PERFECT</div><div class="c call g" style="left: 676px">PERFECT</div><div class="c g" style="left: 828px">100%</div>
+              <div class="c g" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-ok" /></svg></div>
+              <div class="c m gain" style="left: 1014px">—</div>
+            </div>
+            <div class="tr" id="r-row6" style="top: 350px">
+              <div class="tr-sel"></div>
+              <div class="c" style="left: 28px">6</div><div class="c" style="left: 76px; font-weight: 600">明</div><div class="c" style="left: 156px">B4</div>
+              <div class="before">
+                <div class="c r" style="left: 262px">−118</div><div class="c r" style="left: 430px">31%</div><div class="c call r" style="left: 524px">MISS</div><div class="c call y" style="left: 676px">GOOD</div><div class="c y" style="left: 828px">64%</div>
+                <div class="c m" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-no" /></svg></div>
+                <div class="c gain-hi gain" style="left: 1014px">+0.78</div>
+              </div>
+              <div class="after" data-layout-allow-overlap>
+                <div class="c g" style="left: 262px">+0</div><div class="c g" style="left: 430px">100%</div><div class="c call g" style="left: 524px">PERFECT</div><div class="c call g" style="left: 676px">PERFECT</div><div class="c g" style="left: 828px">100%</div>
+                <div class="c g" style="left: 924px; width: 24px"><svg class="ico"><use href="#i-ok" /></svg></div>
+                <div class="c m" style="left: 1014px">—</div>
+              </div>
+              <div class="box" id="r-box6"><div class="box-on"><svg class="ico"><use href="#i-check" /></svg></div></div>
+              <svg class="wanded ico"><use href="#i-wand" /></svg>
+            </div>
+            <div id="r-progress"><div id="r-progress-bar"></div></div>
+          </div>
+          <div id="r-snack" data-layout-allow-occlusion data-layout-allow-overlap>修音完成！總分 88.6 → 91.4</div>
+        </div>
+      </div>
+
+      <!-- the wand's confirm dialog, with the estimate -->
+      <div id="d-scrim" data-layout-allow-occlusion></div>
+      <div id="d-box" data-layout-allow-occlusion data-layout-allow-overlap>
+        <svg class="d-icon ico"><use href="#i-wand" /></svg>
+        <div class="d-title">修音魔杖</div>
+        <div class="d-body">對第 2、4、6 顆音使用修音魔杖？會用掉 3 支（持有 5 支），這些音的音準和節奏都會變得完美，整首重新計分一次。</div>
+        <div class="d-est">
+          <div id="d-wait" data-layout-allow-overlap>
+            <svg id="d-spin" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#c8befa" stroke-width="4" stroke-dasharray="52 100" stroke-linecap="round" /></svg>
+            正在預估分數…
+          </div>
+          <div id="d-res" data-layout-allow-overlap>
+            <div class="e-label">預估總分與等級</div>
+            <div class="e-num" style="left: 28px; color: #aaa6ba">88.6</div>
+            <svg class="e-arrow ico" style="left: 150px"><use href="#i-arrow" /></svg>
+            <div class="e-num" style="left: 204px; color: #ff375f">91.4</div>
+            <div class="e-num" style="left: 330px; top: 70px; font-size: 32px; line-height: 48px; color: #4cd964">+2.8</div>
+            <div class="e-chip" style="left: 552px; background: #ff9f0a">A</div>
+            <svg class="e-arrow ico" style="left: 616px; top: 77px; width: 32px; height: 32px"><use href="#i-arrow" /></svg>
+            <div class="e-chip" id="d-chip-s" style="left: 664px; background: #ff375f; box-shadow: 0 0 18px rgba(255, 55, 95, 0.6)">S</div>
+            <div id="d-up" data-layout-allow-overlap>等級會從 A 升到 S！</div>
+          </div>
+        </div>
+        <div class="d-cancel">取消</div>
+        <div id="d-use"><svg class="ico"><use href="#i-wand" /></svg>使用</div>
+      </div>
+    </div>
+
+    <!-- 2. Where we are in the three steps -->
+    <div id="steps" class="clip layer" data-start="0" data-duration="16" data-track-index="2">
+      <div class="step" id="st1" style="left: 398px; width: 300px">1　我的背包</div>
+      <div class="step-arrow" style="left: 724px">›</div>
+      <div class="step" id="st2" style="left: 772px; width: 340px">2　共鳴結界</div>
+      <div class="step-arrow" style="left: 1138px">›</div>
+      <div class="step" id="st3" style="left: 1186px; width: 340px">3　修音魔杖</div>
+    </div>
+
+    <!-- 3. Pointer -->
+    <div id="cursor" class="clip layer" data-start="0" data-duration="16" data-track-index="3" data-layout-ignore>
+      <svg id="c-cursor" viewBox="0 0 44 44">
+        <path d="M6 3 L6 35 L15 27 L21 41 L27 38 L21 25 L33 25 Z" fill="#ffffff" stroke="#111" stroke-width="2.5" stroke-linejoin="round" />
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const ON = { backgroundColor: "#c8befa", color: "#1a1030", borderColor: "#c8befa" };
+    const OFF = { backgroundColor: "#0c0c10", color: "#b9b5c8", borderColor: "rgba(255,255,255,0.16)" };
+    // The pointer's tip is at (6, 3) of its 44 px box.
+    const to = (x, y, at, d = 0.55) => tl.to("#c-cursor", { x: x - 6, y: y - 3, duration: d, ease: "power3.inOut" }, at);
+    const click = (at) =>
+      tl.fromTo("#c-cursor", { scale: 1 }, { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: "14% 7%", immediateRender: false }, at);
+    const counter = (sel, from, toV, at, d, fmt) => {
+      const o = { v: from };
+      const el = document.querySelector(sel);
+      el.textContent = fmt(from);
+      tl.fromTo(o, { v: from }, { v: toV, duration: d, ease: "power2.out", onUpdate: () => (el.textContent = fmt(o.v)), immediateRender: false }, at);
+    };
+
+    // ---- start state (also the loop point) ----
+    gsap.set("#pg1, #pg2, #pg3", { opacity: 0 });
+    gsap.set("#st1", ON);
+    gsap.set("#st2, #st3", OFF);
+    gsap.set("#c-cursor", { x: 1100, y: 640 });
+    gsap.set(".halo", { opacity: 0, scale: 0.6, transformOrigin: "50% 50%" });
+    gsap.set(".gain, #r-gainhead", { opacity: 0 });
+    gsap.set(".sub-fill", { transformOrigin: "0% 50%" });
+
+    // ================= 1. 我的背包 (0 - 3.6 s) =================
+    tl.to("#pg1", { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.05);
+    tl.fromTo("#b-head", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.1);
+    tl.fromTo("#b-wallet", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.22);
+    tl.fromTo("#b-bag", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.32);
+    tl.fromTo("#b-shop", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.46);
+    tl.fromTo("#b-s1, #b-s2, #b-s3, #b-s4", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out", stagger: 0.08 }, 0.6);
+    tl.fromTo("#b-c1, #b-c2, #b-c3", { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2)", stagger: 0.1 }, 0.5);
+    counter("#b-points", 0, 860, 0.45, 1.3, (v) => `${Math.round(v)}`);
+    counter("#b-n1", 0, 5, 0.6, 0.9, (v) => `× ${Math.round(v)}`);
+    counter("#b-n2", 0, 2, 0.7, 0.9, (v) => `× ${Math.round(v)}`);
+    counter("#b-n3", 0, 1, 0.8, 0.9, (v) => `× ${Math.round(v)}`);
+    // the medals' sparkles go round; a coin and the wand tip glint
+    tl.fromTo(".chip .md-spin", { rotation: 0 }, { rotation: 190, duration: 3.6, ease: "none" }, 0);
+    tl.fromTo("#b-glint", { opacity: 0 }, { opacity: 0.9, duration: 0.25, yoyo: true, repeat: 3 }, 1.3);
+    tl.fromTo("#b-wandstar", { opacity: 1 }, { opacity: 0.45, duration: 0.35, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0.6);
+    // the daily top-up, on hover
+    tl.to("#c-cursor", { opacity: 1, duration: 0.2 }, 1.55);
+    to(1640, 302, 1.6, 0.65);
+    tl.fromTo("#b-tip", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 2.35);
+    tl.to("#b-tip", { opacity: 0, duration: 0.2 }, 3.3);
+    tl.to("#c-cursor", { opacity: 0, duration: 0.2 }, 3.3);
+    tl.to("#pg1", { opacity: 0, scale: 0.97, filter: "blur(8px)", duration: 0.3, ease: "power2.in" }, 3.4);
+    tl.to("#st1", { ...OFF, duration: 0.3 }, 3.55);
+    tl.to("#st2", { ...ON, duration: 0.3 }, 3.55);
+
+    // ================= 2. 共鳴結界 (3.6 - 7.4 s) =================
+    tl.fromTo("#pg2", { opacity: 0, scale: 1.02 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" }, 3.62);
+    tl.set("#c-cursor", { x: 994, y: 557 }, 3.9);
+    tl.to("#c-cursor", { opacity: 1, duration: 0.2 }, 4.05);
+    to(1430, 874, 4.1, 0.65);
+    tl.fromTo("#s-tip", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 4.85);
+    tl.to("#s-tip", { opacity: 0, duration: 0.15 }, 5.7);
+    click(5.75);
+    tl.to("#s-field-on", { opacity: 1, duration: 0.15 }, 5.8);
+    tl.fromTo("#s-pulse", { opacity: 0.9, scale: 0.05 }, { opacity: 0, scale: 1, duration: 0.9, ease: "power2.out", immediateRender: false }, 5.82);
+    tl.to(".halo", { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)", stagger: 0.07 }, 5.9);
+    tl.to("#c-cursor", { opacity: 0, duration: 0.25 }, 6.5);
+    tl.to("#pg2", { opacity: 0, scale: 0.97, filter: "blur(8px)", duration: 0.3, ease: "power2.in" }, 7.15);
+    tl.to("#st2", { ...OFF, duration: 0.3 }, 7.3);
+    tl.to("#st3", { ...ON, duration: 0.3 }, 7.3);
+
+    // ================= 3. 修音魔杖 (7.4 - 15.5 s) =================
+    tl.fromTo("#pg3", { opacity: 0, scale: 1.02 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, 7.37);
+    // the Weakness Glasses: the 「魔杖 +分」 column and its figures
+    tl.fromTo("#r-glasses", { opacity: 0, scale: 0.8, transformOrigin: "100% 50%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 7.85);
+    tl.fromTo("#r-col", { opacity: 0, scaleY: 0, transformOrigin: "50% 0%" }, { opacity: 1, scaleY: 1, duration: 0.45, ease: "power3.out" }, 7.95);
+    tl.to("#r-gainhead", { opacity: 1, duration: 0.25 }, 8.0);
+    tl.to(".gain", { opacity: 1, duration: 0.25, stagger: 0.08 }, 8.15);
+    // pick notes 2, 4 and 6 in the list
+    const pick = (row, frame, at, prev, next) => {
+      click(at);
+      tl.to(`#r-box${row} .box-on`, { opacity: 1, duration: 0.12 }, at + 0.05);
+      tl.to(`#r-row${row} .tr-sel`, { opacity: 1, duration: 0.15 }, at + 0.05);
+      tl.fromTo(frame, { opacity: 0, scale: 1.25, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, at + 0.05);
+      tl.set(prev, { opacity: 0 }, at + 0.05);
+      tl.set(next, { opacity: 1 }, at + 0.05);
+    };
+    tl.set("#c-cursor", { x: 1374, y: 637 }, 8.6);
+    tl.to("#c-cursor", { opacity: 1, duration: 0.2 }, 8.7);
+    to(1763, 754, 8.75, 0.55);
+    pick(2, "#r-p2", 9.35, "#r-ws0", "#r-ws1");
+    to(1763, 834, 9.45, 0.3);
+    pick(4, "#r-p4", 9.8, "#r-ws1", "#r-ws2");
+    to(1763, 914, 9.9, 0.3);
+    pick(6, "#r-p6", 10.25, "#r-ws2", "#r-ws3");
+    // 使用魔杖 × 3
+    to(1640, 186, 10.35, 0.55);
+    click(11.0);
+    tl.fromTo("#r-wbtn", { filter: "brightness(1)" }, { filter: "brightness(1.35)", duration: 0.1, yoyo: true, repeat: 1, immediateRender: false }, 11.0);
+    tl.to("#d-scrim", { opacity: 1, duration: 0.3, ease: "power2.out" }, 11.1);
+    tl.fromTo("#d-box", { opacity: 0, scale: 0.94, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false }, 11.12);
+    tl.fromTo("#d-spin", { rotation: 0, transformOrigin: "50% 50%" }, { rotation: 540, duration: 0.6, ease: "none" }, 11.1);
+    tl.to("#d-wait", { opacity: 0, duration: 0.12 }, 11.62);
+    tl.fromTo("#d-res", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", immediateRender: false }, 11.65);
+    tl.fromTo("#d-chip-s", { scale: 0.4, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.4, ease: "back.out(2.6)", immediateRender: false }, 11.75);
+    tl.fromTo("#d-up", { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, 11.85);
+    to(1246, 826, 12.1, 0.55);
+    click(12.7);
+    tl.to("#d-box", { opacity: 0, scale: 0.96, duration: 0.22, ease: "power2.in" }, 12.8);
+    tl.to("#d-scrim", { opacity: 0, duration: 0.25 }, 12.82);
+    tl.to("#c-cursor", { opacity: 0, duration: 0.2 }, 12.85);
+    // scored again: the progress line, then the gold notes
+    tl.to("#r-progress", { opacity: 1, duration: 0.1 }, 12.85);
+    tl.fromTo("#r-progress-bar", { x: -400 }, { x: 1220, duration: 0.4, ease: "none" }, 12.85);
+    tl.to("#r-progress", { opacity: 0, duration: 0.1 }, 13.2);
+    tl.to("#r-p2, #r-p4, #r-p6", { opacity: 0, duration: 0.15 }, 13.2);
+    tl.fromTo("#r-g2, #r-g4, #r-g6", { opacity: 0, scale: 1.4, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)", stagger: 0.08, immediateRender: false }, 13.2);
+    ["#r-b2", "#r-b4", "#r-b6"].forEach((id, k) => {
+      tl.fromTo(id, { opacity: 1, scale: 0.2, transformOrigin: "50% 50%" }, { opacity: 0, scale: 1.3, duration: 0.7, ease: "power2.out", immediateRender: false }, 13.22 + k * 0.08);
+    });
+    tl.to(".box-on, .tr-sel", { opacity: 0, duration: 0.15 }, 13.25);
+    tl.set("#r-box2, #r-box4, #r-box6", { opacity: 0 }, 13.3);
+    tl.to(".wanded", { opacity: 1, duration: 0.2 }, 13.3);
+    tl.to("#r-row2 .before, #r-row4 .before, #r-row6 .before", { opacity: 0, duration: 0.2 }, 13.25);
+    tl.to("#r-row2 .after, #r-row4 .after, #r-row6 .after", { opacity: 1, duration: 0.25 }, 13.3);
+    tl.set("#r-ws3", { opacity: 0 }, 13.25);
+    tl.set("#r-ws4", { opacity: 1 }, 13.25);
+    // the total counts up to the new score; the rank turns S at 91
+    const score = { v: 88.6 };
+    const scoreEl = document.querySelector("#r-score");
+    const showScore = () => {
+      scoreEl.textContent = score.v.toFixed(1);
+      const s = score.v >= 91 ? 1 : 0;
+      gsap.set("#r-rank-s", { opacity: s });
+      gsap.set("#r-rank-a", { opacity: 1 - s });
+    };
+    tl.fromTo(score, { v: 88.6 }, { v: 91.4, duration: 0.8, ease: "power2.out", onUpdate: showScore, immediateRender: false }, 13.3);
+    tl.fromTo("#r-rank-s", { scale: 1.6, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.4, ease: "back.out(2.4)", immediateRender: false }, 13.8);
+    tl.fromTo("#r-score", { textShadow: "0 0 0px rgba(200,190,250,0)" }, { textShadow: "0 0 28px rgba(200,190,250,0.8)", duration: 0.3, yoyo: true, repeat: 1, immediateRender: false }, 13.8);
+    counter("#r-v1", 82, 88, 13.3, 0.8, (v) => `${Math.round(v)}`);
+    counter("#r-v2", 85, 90, 13.3, 0.8, (v) => `${Math.round(v)}`);
+    counter("#r-v3", 88, 90, 13.3, 0.8, (v) => `${Math.round(v)}`);
+    tl.fromTo("#r-f1", { scaleX: 1 }, { scaleX: 88 / 82, duration: 0.8, ease: "power2.out", immediateRender: false }, 13.3);
+    tl.fromTo("#r-f2", { scaleX: 1 }, { scaleX: 90 / 85, duration: 0.8, ease: "power2.out", immediateRender: false }, 13.3);
+    tl.fromTo("#r-f3", { scaleX: 1 }, { scaleX: 90 / 88, duration: 0.8, ease: "power2.out", immediateRender: false }, 13.3);
+    // 原始分數 appears and pushes the rest down; the snackbar
+    tl.fromTo("#r-lower", { y: 0 }, { y: 48, duration: 0.35, ease: "power2.inOut", immediateRender: false }, 13.6);
+    tl.to("#r-orig", { opacity: 1, duration: 0.3 }, 13.8);
+    tl.fromTo("#r-snack", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out", immediateRender: false }, 13.7);
+    tl.to("#r-snack", { opacity: 0, duration: 0.25 }, 15.25);
+
+    // ---- back to the start so the clip loops ----
+    tl.to("#pg3", { opacity: 0, duration: 0.3, ease: "power2.in" }, 15.5);
+    tl.to("#st3", { ...OFF, duration: 0.25 }, 15.6);
+    tl.to("#st1", { ...ON, duration: 0.25 }, 15.65);
+
+    window.__timelines["items"] = tl;
+  </script>
+</template>

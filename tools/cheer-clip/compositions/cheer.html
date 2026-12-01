@@ -1,0 +1,1399 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 400;
+      src: local("PingFangTC-Regular"), local("PingFang TC");
+    }
+    @font-face {
+      font-family: "KB Sans";
+      font-weight: 600;
+      src: local("PingFangTC-Semibold"), local("PingFang TC Semibold");
+    }
+    @font-face {
+      font-family: "KB Heavy";
+      font-weight: 900;
+      src: local("Arial Black"), local("Arial-Black");
+    }
+    @font-face {
+      font-family: "KB Num";
+      font-weight: 700;
+      src: local("HelveticaNeue-Bold"), local("Helvetica Neue Bold");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0c10;
+      font-family: "KB Sans", sans-serif;
+      color: #e6e1e9;
+      /* the app's dark Material 3 scheme (seed #7C5CFF) */
+      --primary: #c8befa;
+      --on-primary: #30285f;
+      --surface: #141318;
+      --cont: #201f25;
+      --sec-cont: #48455a;
+      --on-sec-cont: #e5dff9;
+      --outline: #928f99;
+      --line: rgba(255, 255, 255, 0.1);
+      --muted: #c9c5d0;
+      --muted2: #aaa6ba;
+      --pink: #ff4f8b;
+      --green: #4caf50;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+    }
+    .ic {
+      display: block;
+      fill: currentColor;
+      flex: none;
+    }
+    .num {
+      font-family: "KB Num", "Helvetica Neue", sans-serif;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    /* ---------- the app window: 直播工具 ---------- */
+    .win {
+      position: absolute;
+      left: 80px;
+      top: 48px;
+      width: 1760px;
+      height: 930px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 28px;
+      overflow: hidden;
+    }
+    .appbar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1760px;
+      height: 100px;
+    }
+    .logo {
+      position: absolute;
+      left: 34px;
+      top: 24px;
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      box-shadow: 0 0 16px rgba(255, 79, 163, 0.35);
+    }
+    .word {
+      position: absolute;
+      left: 101px;
+      top: 33px;
+      font-family: "KB Heavy", "Arial Black", sans-serif;
+      font-style: italic;
+      font-weight: 900;
+      font-size: 27px;
+      line-height: 34px;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
+    .word b {
+      font-weight: 900;
+      background: linear-gradient(90deg, #b48cff, #ff4fa3);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sep {
+      position: absolute;
+      left: 418px;
+      top: 29px;
+      width: 2px;
+      height: 42px;
+      background: #48454e;
+    }
+    .pagetitle {
+      position: absolute;
+      left: 450px;
+      top: 24px;
+      font-size: 38px;
+      line-height: 52px;
+      white-space: nowrap;
+    }
+    .livebadge {
+      position: absolute;
+      left: 618px;
+      top: 32px;
+      height: 36px;
+      padding: 0 16px 0 12px;
+      border-radius: 18px;
+      background: #e53935;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 21px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn {
+      position: absolute;
+      top: 18px;
+      height: 64px;
+      border-radius: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 30px 0 24px;
+      font-size: 25px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .cheerbar {
+      position: absolute;
+      left: 0;
+      top: 100px;
+      width: 1760px;
+      height: 108px;
+      background: #26223a;
+      border-bottom: 2px solid rgba(72, 69, 78, 0.5);
+    }
+    .cb-row {
+      position: absolute;
+      left: 30px;
+      top: 0;
+      height: 106px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .cb-title {
+      font-size: 28px;
+      font-weight: 600;
+      margin-left: 16px;
+    }
+    .switch {
+      position: relative;
+      width: 84px;
+      height: 50px;
+      border-radius: 25px;
+      background: var(--primary);
+      margin: 0 30px 0 18px;
+      flex: none;
+    }
+    .switch i {
+      position: absolute;
+      left: 40px;
+      top: 6px;
+      width: 38px;
+      height: 38px;
+      border-radius: 19px;
+      background: var(--on-primary);
+    }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-right: 24px;
+      font-size: 23px;
+      font-weight: 600;
+      color: var(--green);
+    }
+    .dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 8px;
+      background: currentColor;
+      flex: none;
+    }
+    .cb-rate {
+      font-size: 23px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .cb-last {
+      position: absolute;
+      left: 1500px;
+      top: 0;
+      width: 172px;
+      height: 106px;
+      font-size: 23px;
+      line-height: 106px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+    }
+    .cb-gear {
+      position: absolute;
+      left: 1690px;
+      top: 33px;
+      width: 40px;
+      height: 40px;
+      color: var(--muted);
+    }
+    /* stats card */
+    .stats {
+      position: absolute;
+      left: 56px;
+      top: 232px;
+      width: 1648px;
+      height: 270px;
+      border-radius: 36px;
+      border: 2px solid rgba(200, 190, 250, 0.2);
+      background:
+        radial-gradient(ellipse 900px 420px at 30% 10%, rgba(255, 79, 163, 0.2), rgba(255, 79, 163, 0) 70%),
+        linear-gradient(135deg, #3d1546 0%, #241640 50%, #16141f 100%);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.27);
+    }
+    .st-head {
+      position: absolute;
+      left: 36px;
+      top: 26px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 28px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .st-range {
+      position: absolute;
+      right: 36px;
+      top: 24px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(200, 190, 250, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 21px;
+      font-weight: 600;
+      color: #e6e1f2;
+      white-space: nowrap;
+    }
+    .tile {
+      position: absolute;
+      top: 94px;
+      width: 249px;
+      height: 148px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+    }
+    .t-ic {
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 21px;
+      color: #111;
+    }
+    .t-ic svg {
+      position: absolute;
+      left: 9px;
+      top: 9px;
+      width: 24px;
+      height: 24px;
+    }
+    .t-label {
+      position: absolute;
+      left: 72px;
+      top: 23px;
+      font-size: 21px;
+      line-height: 32px;
+      color: #c9c4d8;
+      white-space: nowrap;
+    }
+    .t-val {
+      position: absolute;
+      left: 20px;
+      top: 70px;
+      font-size: 40px;
+      line-height: 46px;
+      color: #fff;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .t-val .tv {
+      font-family: "KB Num", "Helvetica Neue", sans-serif;
+      font-weight: 700;
+    }
+    .t-note {
+      position: absolute;
+      left: 20px;
+      top: 114px;
+      font-size: 18px;
+      line-height: 24px;
+      color: #aaa6ba;
+      white-space: nowrap;
+    }
+    /* day header */
+    .day {
+      position: absolute;
+      left: 56px;
+      top: 526px;
+      width: 1648px;
+      height: 56px;
+    }
+    .daypill {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      height: 46px;
+      padding: 0 22px 0 18px;
+      border-radius: 23px;
+      background: rgba(200, 190, 250, 0.14);
+      border: 2px solid rgba(200, 190, 250, 0.35);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: 600;
+    }
+    .daycount {
+      position: absolute;
+      left: 150px;
+      top: 11px;
+      font-size: 22px;
+      line-height: 32px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .dayrule {
+      position: absolute;
+      left: 272px;
+      top: 27px;
+      width: 1150px;
+      height: 2px;
+      background: rgba(72, 69, 78, 0.6);
+    }
+    .daytext {
+      position: absolute;
+      right: 14px;
+      top: 8px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    /* take rows */
+    .row {
+      position: absolute;
+      left: 56px;
+      width: 1648px;
+      height: 128px;
+      border-radius: 24px;
+      background: var(--cont);
+      border: 2px solid rgba(72, 69, 78, 0.45);
+      overflow: hidden;
+    }
+    .r-edge {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 7px;
+      height: 128px;
+    }
+    .r-time {
+      position: absolute;
+      left: 34px;
+      top: 44px;
+      font-size: 26px;
+      line-height: 36px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .r-thumb {
+      position: absolute;
+      left: 124px;
+      top: 15px;
+      width: 168px;
+      height: 94px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .r-title {
+      position: absolute;
+      left: 318px;
+      top: 24px;
+      font-size: 30px;
+      line-height: 40px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .r-subs {
+      position: absolute;
+      left: 318px;
+      top: 70px;
+      font-size: 21px;
+      line-height: 30px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .r-right {
+      position: absolute;
+      right: 16px;
+      top: 0;
+      height: 124px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 42px;
+      padding: 0 16px 0 13px;
+      border-radius: 21px;
+      background: rgba(233, 30, 99, 0.15);
+      border: 2px solid rgba(233, 30, 99, 0.5);
+      font-size: 22px;
+      font-weight: 600;
+      color: #e6e1e9;
+      margin-right: 16px;
+      opacity: 0;
+    }
+    .badge .ic {
+      width: 25px;
+      height: 25px;
+      color: #e91e63;
+    }
+    .r-score {
+      font-size: 42px;
+      line-height: 50px;
+      min-width: 96px;
+      text-align: right;
+    }
+    .rank {
+      height: 40px;
+      min-width: 40px;
+      padding: 0 11px;
+      border-radius: 10px;
+      color: #000;
+      font-family: "KB Num", "Helvetica Neue", sans-serif;
+      font-weight: 700;
+      font-size: 22px;
+      line-height: 40px;
+      text-align: center;
+      margin-left: 14px;
+    }
+    .r-view {
+      font-size: 25px;
+      font-weight: 600;
+      color: var(--primary);
+      margin: 0 26px 0 30px;
+    }
+    .r-del {
+      width: 36px;
+      height: 36px;
+      color: var(--muted);
+      margin-right: 14px;
+    }
+    /* ---------- 觀眾應援 celebration (over the whole window) ---------- */
+    #c-cel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1760px;
+      height: 930px;
+      opacity: 0;
+    }
+    #c-dim {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1760px;
+      height: 930px;
+      background: #000;
+      opacity: 0;
+    }
+    #c-burst {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1760px;
+      height: 930px;
+    }
+    #c-heart {
+      position: absolute;
+      left: 784px;
+      top: 76px;
+      width: 192px;
+      height: 192px;
+      border-radius: 96px;
+      background: linear-gradient(135deg, #ffb3cf, #ff4f8b 50%, #b0145a);
+      color: #fff;
+    }
+    #c-heart svg {
+      position: absolute;
+      left: 43px;
+      top: 43px;
+      width: 106px;
+      height: 106px;
+    }
+    .cl {
+      position: absolute;
+      left: 0;
+      width: 1760px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    #c-kicker {
+      top: 318px;
+      font-size: 27px;
+      line-height: 36px;
+      font-weight: 600;
+      color: var(--pink);
+      letter-spacing: 16px;
+      text-indent: 16px;
+    }
+    #c-from {
+      top: 366px;
+      font-size: 56px;
+      line-height: 70px;
+      font-weight: 600;
+      color: #fff;
+    }
+    #c-orig {
+      top: 442px;
+      font-size: 25px;
+      line-height: 34px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+    #c-msg {
+      top: 488px;
+      font-size: 31px;
+      line-height: 42px;
+      color: #ffd6e5;
+    }
+    #c-song {
+      top: 560px;
+      font-size: 25px;
+      line-height: 34px;
+      color: #c9c4d8;
+    }
+    #c-score {
+      top: 600px;
+      height: 104px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #c-score-in {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    #c-num {
+      font-size: 92px;
+      line-height: 104px;
+    }
+    #c-rank {
+      height: 52px;
+      padding: 0 17px;
+      border-radius: 10px;
+      color: #000;
+      font-family: "KB Num", "Helvetica Neue", sans-serif;
+      font-weight: 700;
+      font-size: 31px;
+      line-height: 52px;
+    }
+    .pill {
+      position: absolute;
+      height: 52px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #fff;
+      font-size: 25px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill .ic {
+      width: 28px;
+      height: 28px;
+    }
+    #c-plus {
+      left: 754px;
+      top: 724px;
+      width: 252px;
+      background: var(--pink);
+    }
+    #c-pts {
+      left: 774px;
+      top: 788px;
+      width: 212px;
+      background: #e5a823;
+    }
+    #c-tap {
+      top: 866px;
+      font-size: 20px;
+      line-height: 28px;
+      letter-spacing: 1px;
+      color: #fff;
+      opacity: 0;
+    }
+    /* ---------- the OBS setlist page (browser source, 480x720 drawn at 540x810) ---------- */
+    #c-obs {
+      position: absolute;
+      left: 1340px;
+      top: 104px;
+      width: 540px;
+      height: 810px;
+      opacity: 0;
+    }
+    .obs-label {
+      position: absolute;
+      left: 0;
+      top: -48px;
+      width: 540px;
+      height: 32px;
+      font-size: 22px;
+      line-height: 32px;
+      color: var(--muted2);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .obs-label i {
+      width: 12px;
+      height: 12px;
+      border-radius: 6px;
+      background: #e53935;
+    }
+    .obs-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 540px;
+      height: 810px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px dashed rgba(200, 190, 250, 0.35);
+      background:
+        radial-gradient(circle 260px at 20% 85%, rgba(255, 79, 139, 0.35), rgba(255, 79, 139, 0) 70%),
+        radial-gradient(circle 300px at 90% 55%, rgba(100, 210, 255, 0.25), rgba(100, 210, 255, 0) 70%),
+        radial-gradient(circle 240px at 40% 20%, rgba(179, 136, 255, 0.35), rgba(179, 136, 255, 0) 70%),
+        linear-gradient(160deg, #2a1d4a, #18122c 55%, #2b1530);
+    }
+    .o-panel {
+      position: absolute;
+      left: 11px;
+      top: 11px;
+      width: 514px;
+      height: 518px;
+      border-radius: 25px;
+      background: rgba(18, 14, 32, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      color: #f4f1ff;
+    }
+    .o-head {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 514px;
+      height: 88px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    #c-sweep {
+      position: absolute;
+      left: 0;
+      top: 86px;
+      width: 514px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #b388ff, #ff4f8b, transparent);
+      background-size: 200% 100%;
+    }
+    #c-mic {
+      position: absolute;
+      left: 22px;
+      top: 19px;
+      width: 50px;
+      height: 50px;
+      border-radius: 25px;
+      background: linear-gradient(135deg, #b388ff, #ff4f8b);
+      box-shadow: 0 0 20px rgba(255, 79, 139, 0.45);
+      color: #fff;
+    }
+    #c-mic svg {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      width: 26px;
+      height: 26px;
+    }
+    #c-h1 {
+      position: absolute;
+      left: 86px;
+      top: 12px;
+      font-size: 28px;
+      line-height: 38px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #fff, #ffd6e5, #d9c6ff, #fff);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      white-space: nowrap;
+    }
+    .o-range {
+      position: absolute;
+      left: 86px;
+      top: 51px;
+      font-size: 17.5px;
+      line-height: 24px;
+      color: #b9b2d6;
+      white-space: nowrap;
+    }
+    .o-count {
+      position: absolute;
+      right: 40px;
+      top: 24px;
+      height: 40px;
+      padding: 0 15px;
+      border-radius: 20px;
+      background: rgba(179, 136, 255, 0.18);
+      border: 1px solid rgba(179, 136, 255, 0.45);
+      font-size: 23px;
+      line-height: 38px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .o-dot {
+      position: absolute;
+      right: 16px;
+      top: 13px;
+      width: 9px;
+      height: 9px;
+      border-radius: 5px;
+      background: #30d158;
+      box-shadow: 0 0 9px #30d158;
+      opacity: 0.8;
+    }
+    .o-row {
+      position: absolute;
+      left: 14px;
+      width: 486px;
+      height: 76px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .o-n {
+      position: absolute;
+      left: 13px;
+      top: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #b9b2d6;
+      font-size: 19px;
+      line-height: 36px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .o-row.latest .o-n {
+      background: linear-gradient(135deg, #b388ff, #ff4f8b);
+      color: #fff;
+    }
+    .o-title {
+      position: absolute;
+      left: 63px;
+      top: 9px;
+      font-size: 23px;
+      line-height: 32px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .o-meta {
+      position: absolute;
+      left: 63px;
+      top: 41px;
+      font-size: 16.6px;
+      line-height: 24px;
+      color: #b9b2d6;
+      white-space: nowrap;
+    }
+    .o-right {
+      position: absolute;
+      right: 13px;
+      top: 0;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .o-cheer {
+      font-size: 16.2px;
+      line-height: 24px;
+      font-weight: 600;
+      color: #fff;
+      padding: 2px 11px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff7aa8, #ff4f8b);
+      box-shadow: 0 0 13px rgba(255, 79, 139, 0.5);
+      opacity: 0;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+    .o-num {
+      font-size: 29px;
+      min-width: 72px;
+      text-align: right;
+      text-shadow: 0 0 15px currentColor;
+    }
+    .o-rank {
+      font-family: "KB Num", "Helvetica Neue", sans-serif;
+      font-weight: 700;
+      font-size: 17.5px;
+      line-height: 28px;
+      height: 28px;
+      min-width: 52px;
+      padding: 0 9px;
+      border-radius: 8px;
+      color: #141022;
+      text-align: center;
+    }
+    #c-oflash {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 486px;
+      height: 76px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 79, 139, 0.85);
+      background: rgba(255, 79, 139, 0.16);
+      box-shadow: 0 0 32px rgba(255, 79, 139, 0.6);
+      opacity: 0;
+    }
+    /* ---------- step bar ---------- */
+    .step {
+      position: absolute;
+      top: 1014px;
+      height: 72px;
+      border-radius: 36px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 68px;
+      text-align: center;
+      color: #b9b5c8;
+      background-color: #0c0c10;
+      white-space: nowrap;
+    }
+    .step-arrow {
+      position: absolute;
+      top: 1030px;
+      font-size: 34px;
+      line-height: 40px;
+      color: #8a8699;
+    }
+    #c-cursor-in {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="cheer" data-width="1920" data-height="1164">
+    <!-- 1. The app: 直播工具 with 觀眾應援 on (drawn, in the app's colours) -->
+    <div id="c-app" class="clip layer" data-start="0" data-duration="15" data-track-index="1">
+      <div class="win" id="c-win">
+        <div class="appbar">
+          <img class="logo" src="assets/app_icon.png" alt="" />
+          <div class="word"><b>KARAOKE</b> BATTLE</div>
+          <div class="sep"></div>
+          <div class="pagetitle">直播工具</div>
+          <div class="livebadge"><svg class="ic" data-i="videocam" viewBox="0 0 24 24" width="24" height="24"></svg>直播模式</div>
+          <div class="btn" style="left: 1270px; background: var(--sec-cont); color: var(--on-sec-cont)"><svg class="ic" data-i="queue" viewBox="0 0 24 24" width="32" height="32"></svg>OBS歌單</div>
+          <div class="btn" style="left: 1488px; border: 2px solid var(--outline); color: var(--primary)"><svg class="ic" data-i="restart" viewBox="0 0 24 24" width="32" height="32"></svg>重新起算</div>
+        </div>
+
+        <div class="cheerbar">
+          <div class="cb-row">
+            <svg class="ic" data-i="vol" viewBox="0 0 24 24" width="40" height="40" style="color: var(--primary)"></svg>
+            <div class="cb-title">觀眾應援：綠界、歐付寶、YouTube</div>
+            <div class="switch"><i></i></div>
+            <div class="chip"><span class="dot"></span>綠界 已連線</div>
+            <div class="chip"><span class="dot"></span>歐付寶 已連線</div>
+            <div class="chip" id="c-yt"><span class="dot" id="c-yt-dot"></span><span id="c-yt-text">YouTube 連線中…</span></div>
+            <div class="cb-rate">每滿 NT$150 加 1 分</div>
+          </div>
+          <div class="cb-last" id="c-last" data-layout-ignore>最新：小柚子 贊助 NT$489 → 星光下的約定 +3 分</div>
+          <svg class="ic cb-gear" data-i="gear" viewBox="0 0 24 24"></svg>
+        </div>
+
+        <div class="stats">
+          <div class="st-head"><svg class="ic" data-i="insights" viewBox="0 0 24 24" width="34" height="34" style="color: #c8befa"></svg>演唱統計</div>
+          <div class="st-range"><svg class="ic" data-i="event" viewBox="0 0 24 24" width="26" height="26" style="color: #c8befa"></svg>2026-12-01 起<svg class="ic" data-i="edit" viewBox="0 0 24 24" width="22" height="22" style="color: #aaa6ba"></svg></div>
+          <div class="tile" style="left: 36px">
+            <div class="t-ic" style="background: linear-gradient(135deg, #ff4fa3, rgba(255, 79, 163, 0.5)); box-shadow: 0 0 18px rgba(255, 79, 163, 0.35)"><svg class="ic" data-i="mic" viewBox="0 0 24 24"></svg></div>
+            <div class="t-label">演唱次數</div>
+            <div class="t-val"><span class="tv">5</span></div>
+          </div>
+          <div class="tile" style="left: 301px">
+            <div class="t-ic" style="background: linear-gradient(135deg, #bf5af2, rgba(191, 90, 242, 0.5)); box-shadow: 0 0 18px rgba(191, 90, 242, 0.35)"><svg class="ic" data-i="libmusic" viewBox="0 0 24 24"></svg></div>
+            <div class="t-label">歌曲數</div>
+            <div class="t-val"><span class="tv">5</span></div>
+          </div>
+          <div class="tile" style="left: 566px">
+            <div class="t-ic" style="background: linear-gradient(135deg, #64d2ff, rgba(100, 210, 255, 0.5)); box-shadow: 0 0 18px rgba(100, 210, 255, 0.35)"><svg class="ic" data-i="timer" viewBox="0 0 24 24"></svg></div>
+            <div class="t-label">演唱時間</div>
+            <div class="t-val" style="font-size: 30px; gap: 8px"><span class="tv" style="font-size: 40px">19</span>分<span class="tv" style="font-size: 40px">48</span>秒</div>
+          </div>
+          <div class="tile" style="left: 831px">
+            <div class="t-ic" style="background: linear-gradient(135deg, #30d158, rgba(48, 209, 88, 0.5)); box-shadow: 0 0 18px rgba(48, 209, 88, 0.35)"><svg class="ic" data-i="cal" viewBox="0 0 24 24"></svg></div>
+            <div class="t-label">演唱天數</div>
+            <div class="t-val"><span class="tv">1</span></div>
+          </div>
+          <div class="tile" style="left: 1096px">
+            <div class="t-ic" style="background: linear-gradient(135deg, #ff9f0a, rgba(255, 159, 10, 0.5)); box-shadow: 0 0 18px rgba(255, 159, 10, 0.35)"><svg class="ic" data-i="eq" viewBox="0 0 24 24"></svg></div>
+            <div class="t-label">平均分數</div>
+            <div class="t-val"><span class="tv" id="c-avg">85.9</span></div>
+          </div>
+          <div class="tile" style="left: 1361px; border-color: rgba(255, 193, 7, 0.55); box-shadow: 0 0 18px rgba(255, 193, 7, 0.15)">
+            <div class="t-ic" style="background: linear-gradient(135deg, #ffc107, rgba(255, 193, 7, 0.5)); box-shadow: 0 0 18px rgba(255, 193, 7, 0.35)"><svg class="ic" data-i="trophy" viewBox="0 0 24 24"></svg></div>
+            <div class="t-label">最高分</div>
+            <div class="t-val" style="top: 62px"><span class="tv" id="c-best">88.6</span><span class="rank" id="c-best-rank" style="margin-left: 0; height: 30px; line-height: 30px; font-size: 17px; padding: 0 9px; min-width: 30px">A</span></div>
+            <div class="t-note">星光下的約定</div>
+          </div>
+        </div>
+
+        <div class="day">
+          <div class="daypill"><svg class="ic" data-i="cal" viewBox="0 0 24 24" width="24" height="24"></svg>今天</div>
+          <div class="daycount">5 次演唱</div>
+          <div class="dayrule"></div>
+          <div class="daytext"><svg class="ic" data-i="subject" viewBox="0 0 24 24" width="30" height="30"></svg>歌單文字</div>
+        </div>
+
+        <!-- newest first -->
+        <div class="row" id="c-row1" style="top: 600px">
+          <div class="r-edge" id="c-edge1"></div>
+          <div class="r-time">21:42</div>
+          <div class="r-thumb" style="background: radial-gradient(circle 60px at 70% 30%, rgba(255, 214, 229, 0.55), rgba(255, 214, 229, 0) 70%), linear-gradient(160deg, #2b2a6b, #5b2b7a 60%, #c2477e)">
+            <svg viewBox="0 0 168 94" width="168" height="94"><circle cx="30" cy="22" r="2.5" fill="#fff" /><circle cx="58" cy="14" r="1.8" fill="#fff" /><circle cx="96" cy="30" r="2" fill="#fff" /><circle cx="140" cy="18" r="1.6" fill="#fff" /><circle cx="22" cy="52" r="1.5" fill="#fff" /><path d="M0 94 L0 74 Q40 58 84 70 T168 64 L168 94 Z" fill="rgba(20,12,40,0.85)" /></svg>
+          </div>
+          <div class="r-title">星光下的約定</div>
+          <div class="r-subs">音準 92 · 節奏 87 · 穩定度 90 · 顫音 81 · 表現力 86 · 長音 89</div>
+          <div class="r-right">
+            <div class="badge" id="c-badge"><svg class="ic" data-i="vol" viewBox="0 0 24 24"></svg>應援 +3</div>
+            <div class="r-score num" id="c-score1">88.6</div>
+            <div class="rank" id="c-rank1">A</div>
+            <div class="r-view">查看結果</div>
+            <svg class="ic r-del" data-i="del" viewBox="0 0 24 24"></svg>
+          </div>
+        </div>
+        <div class="row" style="top: 740px">
+          <div class="r-edge" style="background: linear-gradient(#30d158, rgba(48, 209, 88, 0.4))"></div>
+          <div class="r-time">21:35</div>
+          <div class="r-thumb" style="background: radial-gradient(circle 46px at 78% 32%, #ffd27a, rgba(255, 210, 122, 0) 80%), linear-gradient(170deg, #ff9a62, #f7c58b 45%, #3bb3b8 46%, #1d7f99)"></div>
+          <div class="r-title">夏日微風的信</div>
+          <div class="r-subs">音準 86 · 節奏 84 · 穩定度 85 · 顫音 72 · 表現力 80 · 長音 83</div>
+          <div class="r-right">
+            <div class="r-score num" style="color: #30d158">84.1</div>
+            <div class="rank" style="background: #30d158">B</div>
+            <div class="r-view">查看結果</div>
+            <svg class="ic r-del" data-i="del" viewBox="0 0 24 24"></svg>
+          </div>
+        </div>
+        <div class="row" style="top: 880px" data-layout-ignore>
+          <div class="r-edge" style="background: linear-gradient(#ff9f0a, rgba(255, 159, 10, 0.4))"></div>
+          <div class="r-time">21:27</div>
+          <div class="r-thumb" style="background: linear-gradient(180deg, #4a5a78, #27324a)"></div>
+          <div class="r-title">雨後的街角</div>
+          <div class="r-subs">音準 90 · 節奏 86 · 穩定度 88 · 顫音 78 · 表現力 84 · 長音 86</div>
+          <div class="r-right">
+            <div class="r-score num" style="color: #ff9f0a">86.5</div>
+            <div class="rank" style="background: #ff9f0a">A</div>
+            <div class="r-view">查看結果</div>
+            <svg class="ic r-del" data-i="del" viewBox="0 0 24 24"></svg>
+          </div>
+        </div>
+
+        <!-- 觀眾應援 celebration over the whole window -->
+        <div id="c-cel" data-layout-allow-overlap data-layout-allow-occlusion>
+          <div id="c-dim"></div>
+          <canvas id="c-burst" width="1760" height="930"></canvas>
+          <div id="c-heart"><svg class="ic" data-i="vol" viewBox="0 0 24 24"></svg></div>
+          <div class="cl" id="c-kicker">觀眾應援！</div>
+          <div class="cl" id="c-from">小柚子 贊助 NT$489</div>
+          <div class="cl" id="c-orig">（原幣 US$15.00）</div>
+          <div class="cl" id="c-msg">「唱得太好了！再來一首吧」</div>
+          <div class="cl" id="c-song">星光下的約定</div>
+          <div class="cl" id="c-score">
+            <div id="c-score-in"><span class="num" id="c-num">88.6</span><span id="c-rank">A</span></div>
+          </div>
+          <div class="pill" id="c-plus"><svg class="ic" data-i="trend" viewBox="0 0 24 24"></svg>應援 +3 分</div>
+          <div class="pill" id="c-pts"><svg class="ic" data-i="stars" viewBox="0 0 24 24"></svg>點數 +48</div>
+          <div class="cl" id="c-tap">點一下任意處繼續</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. The OBS setlist page (browser source), 半透明 style, 字體 大 -->
+    <div id="c-obs-layer" class="clip layer" data-start="0" data-duration="15" data-track-index="2" data-layout-allow-overlap>
+      <div id="c-obs">
+        <div class="obs-label"><i></i>OBS「瀏覽器」來源 · 480×720</div>
+        <div class="obs-stage">
+          <div class="o-panel" id="c-panel">
+            <div class="o-head">
+              <div id="c-mic"><svg class="ic" data-i="mic" viewBox="0 0 24 24"></svg></div>
+              <div id="c-h1">今日歌單</div>
+              <div class="o-range">2026-12-01 起</div>
+              <div class="o-count">5 首</div>
+              <div class="o-dot"></div>
+              <div id="c-sweep"></div>
+            </div>
+            <div class="o-row" style="top: 104px">
+              <div class="o-n">1</div>
+              <div class="o-title">晚風輕輕吹</div>
+              <div class="o-meta">20:58 · 海風</div>
+              <div class="o-right"><span class="o-num num" style="color: #30d158">82.4</span><span class="o-rank" style="background: #30d158">B</span></div>
+            </div>
+            <div class="o-row" style="top: 187px">
+              <div class="o-n">2</div>
+              <div class="o-title">一起去看海</div>
+              <div class="o-meta">21:06 · 星河樂團</div>
+              <div class="o-right"><span class="o-num num" style="color: #ff9f0a">87.9</span><span class="o-rank" style="background: #ff9f0a">A</span></div>
+            </div>
+            <div class="o-row" style="top: 270px">
+              <div class="o-n">3</div>
+              <div class="o-title">雨後的街角</div>
+              <div class="o-meta">21:27 · 微光合唱團</div>
+              <div class="o-right"><span class="o-num num" style="color: #ff9f0a">86.5</span><span class="o-rank" style="background: #ff9f0a">A</span></div>
+            </div>
+            <div class="o-row" style="top: 353px">
+              <div class="o-n">4</div>
+              <div class="o-title">夏日微風的信</div>
+              <div class="o-meta">21:35 · 海風</div>
+              <div class="o-right"><span class="o-num num" style="color: #30d158">84.1</span><span class="o-rank" style="background: #30d158">B</span></div>
+            </div>
+            <div class="o-row latest" style="top: 436px">
+              <div id="c-oflash"></div>
+              <div class="o-n">5</div>
+              <div class="o-title">星光下的約定</div>
+              <div class="o-meta">21:42 · 星河樂團</div>
+              <div class="o-right"><span class="o-cheer" id="c-ocheer">應援 +3</span><span class="o-num num" id="c-onum">88.6</span><span class="o-rank" id="c-orank">A</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Where we are in the three steps -->
+    <div id="c-steps" class="clip layer" data-start="0" data-duration="15" data-track-index="3">
+      <div class="step" id="c-step1" style="left: 300px; width: 380px">1　應援來源已連線</div>
+      <div class="step-arrow" style="left: 706px">›</div>
+      <div class="step" id="c-step2" style="left: 754px; width: 380px">2　超級留言加分</div>
+      <div class="step-arrow" style="left: 1160px">›</div>
+      <div class="step" id="c-step3" style="left: 1208px; width: 412px">3　OBS 歌單同步更新</div>
+    </div>
+
+    <!-- 4. Pointer -->
+    <div id="c-cursor" class="clip layer" data-start="0" data-duration="15" data-track-index="4" data-layout-ignore>
+      <svg id="c-cursor-in" viewBox="0 0 44 44">
+        <path d="M6 3 L6 35 L15 27 L21 41 L27 38 L21 25 L33 25 Z" fill="#ffffff" stroke="#111" stroke-width="2.5" stroke-linejoin="round" />
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    // ---- Material icons (24 px paths), filled in once; nothing here is timed ----
+    const ICONS = {
+      vol: "M1 11h4v11H1zm15-7.75C16.65 2.49 17.66 2 18.7 2 20.55 2 22 3.45 22 5.3c0 2.27-2.91 4.9-6 7.7-3.09-2.81-6-5.44-6-7.7C10 3.45 11.45 2 13.3 2c1.04 0 2.05.49 2.7 1.25zM20 17h-7l-2.09-.73.33-.94L13 16h2.82c.65 0 1.18-.53 1.18-1.18 0-.49-.31-.93-.77-1.11L8.97 11H7v9.02L14 22l8-3c-.01-1.1-.89-2-2-2z",
+      queue: "M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z",
+      restart: "M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 2.97-2.17 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93 0-4.42-3.58-8-8-8zm-6 8c0-1.65.67-3.15 1.76-4.24L6.34 7.34C4.9 8.79 4 10.79 4 13c0 4.08 3.05 7.44 7 7.93v-2.02c-2.83-.48-5-2.94-5-5.91z",
+      videocam: "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z",
+      gear: "M19.43 12.98c.04-.32.07-.64.07-.98 0-.34-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.09-.16-.26-.25-.44-.25-.06 0-.12.01-.17.03l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.06-.02-.12-.03-.18-.03-.17 0-.34.09-.43.25l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98 0 .33.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.09.16.26.25.44.25.06 0 .12-.01.17-.03l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.06.02.12.03.18.03.17 0 .34-.09.43-.25l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zm-1.98-1.71c.04.31.05.52.05.73 0 .21-.02.43-.05.73l-.14 1.13.89.7 1.08.84-.7 1.21-1.27-.51-1.04-.42-.9.68c-.43.32-.84.56-1.25.73l-1.06.43-.16 1.13-.2 1.35h-1.4l-.19-1.35-.16-1.13-1.06-.43c-.43-.18-.83-.41-1.23-.71l-.91-.7-1.06.43-1.27.51-.7-1.21 1.08-.84.89-.7-.14-1.13c-.03-.31-.05-.54-.05-.74s.02-.43.05-.73l.14-1.13-.89-.7-1.08-.84.7-1.21 1.27.51 1.04.42.9-.68c.43-.32.84-.56 1.25-.73l1.06-.43.16-1.13.2-1.35h1.39l.19 1.35.16 1.13 1.06.43c.43.18.83.41 1.23.71l.91.7 1.06-.43 1.27-.51.7 1.21-1.07.85-.89.7.14 1.13zM12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z",
+      insights: "M21 8c-1.45 0-2.26 1.44-1.93 2.51l-3.55 3.56c-.3-.09-.74-.09-1.04 0l-2.55-2.55C12.27 10.45 11.46 9 10 9c-1.45 0-2.27 1.44-1.93 2.52l-4.56 4.55C2.44 15.74 1 16.55 1 18c0 1.1.9 2 2 2 1.45 0 2.26-1.44 1.93-2.51l4.55-4.56c.3.09.74.09 1.04 0l2.55 2.55C12.73 16.55 13.54 18 15 18c1.45 0 2.27-1.44 1.93-2.52l3.56-3.55c1.07.33 2.51-.48 2.51-1.93 0-1.1-.9-2-2-2zM15 9l.94-2.07L18 6l-2.06-.93L15 3l-.92 2.07L12 6l2.08.93zM3.5 11L4 9l2-.5L4 8l-.5-2L3 8l-2 .5L3 9z",
+      event: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z",
+      edit: "M14.06 9.02l.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29zm-3.6 3.19L3 17.25V21h3.75L17.81 9.94l-3.75-3.75z",
+      mic: "M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
+      libmusic: "M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5c0 1.38-1.12 2.5-2.5 2.5S10 13.88 10 12.5s1.12-2.5 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z",
+      timer: "M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+      cal: "M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z",
+      eq: "M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z",
+      trophy: "M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z",
+      subject: "M14 17H4v2h10v-2zm6-8H4v2h16V9zM4 15h16v-2H4v2zM4 5v2h16V5H4z",
+      del: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5l-1-1h-5l-1 1H5v2h14V4z",
+      trend: "M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z",
+      stars: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 16L12 15.45 7.77 18l1.12-4.81-3.73-3.23 4.92-.42L12 5l1.92 4.53 4.92.42-3.73 3.23L16.23 18z",
+    };
+    document.querySelectorAll("svg[data-i]").forEach((s) => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", ICONS[s.dataset.i]);
+      s.appendChild(p);
+    });
+
+    // ---- ranks, as in the app (rankForTotal, rankColor) ----
+    const RC = { SSS: "#ffd60a", SS: "#bf5af2", S: "#ff375f", A: "#ff9f0a", B: "#30d158", C: "#64d2ff" };
+    const rankOf = (t) => (t >= 98 ? "SSS" : t >= 95 ? "SS" : t >= 91 ? "S" : t >= 86 ? "A" : t >= 78 ? "B" : t >= 67 ? "C" : "D");
+    const shines = (r) => r === "S" || r === "SS" || r === "SSS";
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const outCubic = (k) => 1 - Math.pow(1 - k, 3);
+    const BEFORE = 88.6;
+    const AFTER = 91.6;
+
+    // ---- the story's times (seconds) ----
+    const T_YT = 0.9; // YouTube 連線中… → 已連線
+    const T_CEL = 2.9; // the Super Chat comes in: the celebration starts
+    const T_CLOSE = 7.55; // a click closes it
+    const T_SIDE = 7.95; // the window makes room for the OBS page
+    const T_COUNT = 8.85; // the page and the OBS page count up
+    const T_RESET = 14.55; // back to the first frame for the loop
+    const END = 15;
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      num: $("c-num"),
+      rank: $("c-rank"),
+      s1: $("c-score1"),
+      r1: $("c-rank1"),
+      edge1: $("c-edge1"),
+      best: $("c-best"),
+      bestRank: $("c-best-rank"),
+      avg: $("c-avg"),
+      onum: $("c-onum"),
+      orank: $("c-orank"),
+      ytText: $("c-yt-text"),
+    };
+    const chip = (el, r, glow) => {
+      el.textContent = r;
+      el.style.background = RC[r];
+      el.style.boxShadow = glow && shines(r) ? `0 0 ${glow}px ${RC[r]}99` : "none";
+    };
+    const score = (el, v, r, glow) => {
+      el.textContent = v.toFixed(1);
+      el.style.color = RC[r];
+      el.style.textShadow = glow && shines(r) ? `0 0 ${glow}px ${RC[r]}73` : "none";
+    };
+
+    // ---- the celebration's burst: rays, shock rings, confetti, sparks (CelebrationBurstPainter at 1.33x) ----
+    const ctx = $("c-burst").getContext("2d");
+    const S = 1.33;
+    const CX = 880;
+    const CY = 172;
+    const PINK = "255,79,139";
+    const CONF = ["249,216,74", "255,79,163", "100,210,255", "48,209,88", "191,90,242", "255,159,10"];
+    let seed = 7;
+    const rnd = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+    const PIECES = [];
+    for (let i = 0; i < 90; i++) {
+      const angle = rnd() * Math.PI * 2;
+      const speed = (380 + rnd() * 620) * S;
+      const size = (6 + rnd() * 8) * S;
+      const ci = Math.floor(rnd() * (CONF.length + 2));
+      const round = rnd() < 0.25;
+      const turn = (rnd() - 0.5) * 14;
+      const delay = rnd() * 0.12;
+      PIECES.push({ angle, speed, size, color: ci >= CONF.length ? PINK : CONF[ci], round, turn, delay });
+    }
+    const appear = (t, start, len) => outCubic(clamp((t - start) / len));
+    function burst(t) {
+      ctx.clearRect(0, 0, 1760, 930);
+      if (t <= 0) return;
+      const spin = (t / 16) % 1;
+      const ray = appear(t, 0.15, 0.5);
+      if (ray > 0) {
+        ctx.fillStyle = `rgba(${PINK},${0.16 * ray})`;
+        const reach = 640 * S * ray;
+        const half = (Math.PI / 12) * 0.45;
+        for (let i = 0; i < 12; i++) {
+          const a = spin * Math.PI * 2 + (i * Math.PI * 2) / 12;
+          ctx.beginPath();
+          ctx.moveTo(CX, CY);
+          ctx.lineTo(CX + reach * Math.cos(a - half), CY + reach * Math.sin(a - half));
+          ctx.lineTo(CX + reach * Math.cos(a + half), CY + reach * Math.sin(a + half));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = `rgba(${PINK},${0.22 * ray})`;
+        ctx.beginPath();
+        ctx.arc(CX, CY, 120 * S * ray, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      [0.22, 0.42].forEach((start) => {
+        const p = clamp((t - start) / 0.8);
+        if (p <= 0 || p >= 1) return;
+        const e = outCubic(p);
+        ctx.strokeStyle = start === 0.22 ? `rgba(${PINK},${0.9 * (1 - p)})` : `rgba(255,255,255,${0.9 * (1 - p)})`;
+        ctx.lineWidth = 12 * S * (1 - p);
+        ctx.beginPath();
+        ctx.arc(CX, CY, (70 + 340 * e) * S, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      const k = 2.2;
+      const g = 520 * S;
+      PIECES.forEach((pc) => {
+        const tau = t - 0.25 - pc.delay;
+        if (tau <= 0) return;
+        const alpha = 1 - clamp((tau - 1.7) / 0.6);
+        if (alpha <= 0) return;
+        const travel = (pc.speed * (1 - Math.exp(-k * tau))) / k;
+        const x = CX + Math.cos(pc.angle) * travel;
+        const y = CY + Math.sin(pc.angle) * travel + 0.5 * g * tau * tau * 0.55;
+        ctx.fillStyle = `rgba(${pc.color},${alpha})`;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(pc.turn * tau);
+        if (pc.round) {
+          ctx.beginPath();
+          ctx.arc(0, 0, pc.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const w = pc.size * (0.35 + 0.65 * Math.abs(Math.cos(pc.turn * tau * 0.7)));
+          ctx.fillRect(-w / 2, (-pc.size * 0.55) / 2, w, pc.size * 0.55);
+        }
+        ctx.restore();
+      });
+      const spark = appear(t, 0.6, 0.5);
+      if (spark > 0) {
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI * 2) / 10 + 0.3;
+          const r = (118 + (34 * ((i * 37) % 5)) / 4) * S;
+          const tw = 0.5 + 0.5 * Math.sin(spin * Math.PI * 2 * 10 + i * 1.7);
+          const px = CX + Math.cos(a) * r;
+          const py = CY + Math.sin(a) * r;
+          const rr = (5 + 5 * tw) * spark * S;
+          const w = rr * 0.28;
+          ctx.fillStyle = `rgba(255,255,255,${(0.35 + 0.65 * tw) * spark})`;
+          ctx.beginPath();
+          ctx.moveTo(px, py - rr);
+          ctx.quadraticCurveTo(px + w, py - w, px + rr, py);
+          ctx.quadraticCurveTo(px + w, py + w, px, py + rr);
+          ctx.quadraticCurveTo(px - w, py + w, px - rr, py);
+          ctx.quadraticCurveTo(px - w, py - w, px, py - rr);
+          ctx.fill();
+        }
+      }
+    }
+
+    // ---- everything drawn from the clock: the counts, the ranks and the burst ----
+    function render(t) {
+      const reset = t >= T_RESET + 0.15;
+      els.ytText.textContent = t >= T_YT && !reset ? "YouTube 已連線" : "YouTube 連線中…";
+      // the celebration: counts from its 1.1 s for 1.6 s
+      const tc = t - T_CEL;
+      burst(tc > 0 && tc < 5.2 ? tc : 0);
+      const kc = outCubic(clamp((tc - 1.1) / 1.6));
+      const shown = BEFORE + (AFTER - BEFORE) * kc;
+      const rc = kc >= 1 ? "S" : kc <= 0 ? "A" : rankOf(shown);
+      score(els.num, shown, rc, 36);
+      chip(els.rank, rc, 30);
+      // the page (LiveScore) and the OBS page (countTo): 1.6 s, ease-out cubic
+      const kp = reset ? 0 : outCubic(clamp((t - T_COUNT) / 1.6));
+      const v = BEFORE + (AFTER - BEFORE) * kp;
+      const r = kp >= 1 ? "S" : kp <= 0 ? "A" : rankOf(v);
+      score(els.s1, v, r, 20);
+      chip(els.r1, r, 16);
+      els.edge1.style.background = `linear-gradient(${RC[r]}, ${RC[r]}66)`;
+      els.best.textContent = v.toFixed(1);
+      els.best.style.color = RC[r];
+      chip(els.bestRank, r, 12);
+      els.avg.textContent = (85.9 + 0.6 * kp).toFixed(1);
+      score(els.onum, v, r, 0);
+      chip(els.orank, r, 0);
+    }
+    const clock = { t: 0 };
+    render(0);
+
+    const tl = gsap.timeline({ paused: true });
+    tl.to(clock, { t: END, duration: END, ease: "none", onUpdate: () => render(clock.t) }, 0);
+
+    const ON = { backgroundColor: "#c8befa", color: "#1a1030", borderColor: "#c8befa" };
+    const OFF = { backgroundColor: "#0c0c10", color: "#b9b5c8", borderColor: "rgba(255,255,255,0.16)" };
+
+    // ---- start state (also the loop point) ----
+    gsap.set("#c-step1", ON);
+    gsap.set("#c-step2, #c-step3", OFF);
+    gsap.set("#c-yt", { color: "#edb8cd" });
+    gsap.set("#c-cursor-in", { x: 1300, y: 860 });
+
+    // ---- step 1: the three sources on, YouTube connecting (0 - 2.9 s) ----
+    tl.to("#c-yt", { color: "#4caf50", duration: 0.2 }, T_YT);
+    tl.to("#c-yt-dot", { scale: 1.7, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, T_YT);
+    // the OBS page's slow sweeps (they run all the time on the page)
+    tl.fromTo("#c-sweep", { backgroundPosition: "200% 0%" }, { backgroundPosition: "-200% 0%", duration: 7.5, ease: "none" }, 7.5);
+    tl.fromTo("#c-h1", { backgroundPosition: "0% 0%" }, { backgroundPosition: "-150% 0%", duration: 7.5, ease: "none" }, 7.5);
+    tl.fromTo("#c-mic", { y: 0, rotation: 0 }, { y: -3, rotation: -6, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 3 }, 8.0);
+
+    // ---- step 2: the Super Chat's celebration (2.9 - 7.95 s) ----
+    const C = T_CEL;
+    tl.to("#c-step1", { ...OFF, duration: 0.3 }, C);
+    tl.to("#c-step2", { ...ON, duration: 0.3 }, C);
+    tl.fromTo("#c-cel", { opacity: 0 }, { opacity: 1, duration: 0.01 }, C);
+    tl.fromTo("#c-dim", { opacity: 0 }, { opacity: 0.82, duration: 0.25, ease: "power2.out" }, C);
+    tl.fromTo("#c-heart", { scale: 0 }, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.4)" }, C + 0.1);
+    const rise = (sel, at, dy) => tl.fromTo(sel, { opacity: 0, y: dy }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, C + at);
+    rise("#c-kicker", 0.35, 29);
+    rise("#c-from", 0.5, 40);
+    rise("#c-orig", 0.6, 29);
+    rise("#c-msg", 0.65, 29);
+    rise("#c-song", 0.8, 29);
+    rise("#c-score-in", 0.9, 40);
+    rise("#c-plus", 1.0, 29);
+    rise("#c-pts", 1.15, 29);
+    tl.set("#c-num, #c-rank", { scale: 1.12 }, C + 2.7);
+    tl.to("#c-num, #c-rank", { scale: 1, duration: 0.5, ease: "back.out(1.7)" }, C + 2.7);
+    tl.fromTo("#c-tap", { opacity: 0 }, { opacity: 0.7, duration: 0.5, ease: "power3.out" }, C + 2.6);
+    // the page under it already shows the cheer; its score waits for the celebration
+    tl.fromTo("#c-badge, #c-last", { opacity: 0 }, { opacity: 1, duration: 0.01 }, C + 0.3);
+    // a click anywhere closes it
+    tl.fromTo("#c-cursor-in", { opacity: 0 }, { opacity: 1, duration: 0.2 }, T_CLOSE - 0.85);
+    tl.to("#c-cursor-in", { x: 1180, y: 690, duration: 0.6, ease: "power3.inOut" }, T_CLOSE - 0.75);
+    tl.to("#c-cursor-in", { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: "20% 10%" }, T_CLOSE);
+    tl.to("#c-cel", { opacity: 0, scale: 1.06, duration: 0.32, ease: "power1.in", transformOrigin: "50% 50%" }, T_CLOSE + 0.05);
+    tl.to("#c-cursor-in", { opacity: 0, duration: 0.25 }, T_CLOSE + 0.3);
+
+    // ---- step 3: the page counts up, the OBS page plays its cheer (7.95 - 14.55 s) ----
+    tl.to("#c-step2", { ...OFF, duration: 0.3 }, T_SIDE);
+    tl.to("#c-step3", { ...ON, duration: 0.3 }, T_SIDE);
+    tl.to("#c-win", { x: -40, y: 112, scale: 0.72, transformOrigin: "0% 0%", duration: 0.75, ease: "power3.inOut" }, T_SIDE);
+    tl.fromTo("#c-obs", { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, T_SIDE + 0.55);
+    // the OBS row: its badge pops, the row flashes pink, the rank flips as it passes 91
+    tl.fromTo("#c-ocheer", { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1.25, duration: 0.42, ease: "back.out(2.5)" }, T_COUNT);
+    tl.to("#c-ocheer", { scale: 1, duration: 0.28, ease: "power2.out" }, T_COUNT + 0.42);
+    tl.fromTo("#c-oflash", { opacity: 0 }, { opacity: 1, duration: 0.36, ease: "power2.out" }, T_COUNT);
+    tl.to("#c-oflash", { opacity: 0, duration: 1.44, ease: "power1.out" }, T_COUNT + 0.36);
+    const FLIP = T_COUNT + 1.6 * (1 - Math.cbrt((AFTER - 91) / (AFTER - BEFORE)));
+    tl.set("#c-orank", { rotationX: 90 }, FLIP);
+    tl.to("#c-orank", { rotationX: 0, duration: 0.5, ease: "power2.out" }, FLIP);
+    tl.set("#c-rank1", { scale: 1.3 }, FLIP);
+    tl.to("#c-rank1", { scale: 1, duration: 0.4, ease: "back.out(2)" }, FLIP);
+
+    // ---- back to the start so the clip loops ----
+    tl.to("#c-app, #c-obs-layer", { opacity: 0, duration: 0.15, ease: "power1.in" }, T_RESET);
+    tl.set("#c-win", { x: 0, y: 0, scale: 1 }, T_RESET + 0.15);
+    tl.set("#c-obs", { opacity: 0 }, T_RESET + 0.15);
+    tl.set("#c-badge, #c-last, #c-ocheer", { opacity: 0 }, T_RESET + 0.15);
+    tl.set("#c-yt", { color: "#edb8cd" }, T_RESET + 0.15);
+    tl.to("#c-app, #c-obs-layer", { opacity: 1, duration: 0.25, ease: "power1.out" }, T_RESET + 0.2);
+    tl.to("#c-step3", { ...OFF, duration: 0.3 }, T_RESET);
+    tl.to("#c-step1", { ...ON, duration: 0.3 }, T_RESET);
+
+    window.__timelines["cheer"] = tl;
+  </script>
+</template>
