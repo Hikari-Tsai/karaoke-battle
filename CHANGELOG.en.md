@@ -6,7 +6,7 @@ Each version lists what was added, improved and fixed. The app's new-version not
 
 <!-- Keep the `## X.Y.Z — YYYY-MM-DD` headings: the app finds versions by them. -->
 
-## Unreleased
+## 2.0.0 — 2026-12-01
 
 ### Added
 - Battle replays, videos and replay files: watching one of your battle takes shows your opponent with it (their light blue line, their notes, the parts along the top and in the lyrics, and "vs 小明 85.0 won" in the corner), and in a duet battle you hear their own voice in their lines. Exporting a video or a replay of a battle take adds an "Include your opponent" box (off by default): the video gets their voice, their line and both scores at the end; the replay file carries their voice, line and notes, so whoever imports it sees both sides too. It can be ticked only when the opponent agreed to sharing on; replays exported by older versions never allow it.
