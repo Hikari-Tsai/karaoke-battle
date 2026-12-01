@@ -685,9 +685,29 @@ const Map<String, (String, String, String)> _table = {
   'backend.title': ('運算後端', 'Compute backend', '計算バックエンド'),
   'backend.driverOld.title': ('NVIDIA 驅動程式太舊', 'NVIDIA driver too old', 'NVIDIA ドライバーが古すぎます'),
   'backend.driverOld.body': (
-    '偵測到 NVIDIA 顯示卡，但驅動程式版本不支援 CUDA 13（需 580.88 以上）。更新驅動後可啟用 CUDA 加速；在此之前將使用 DirectML。',
-    'An NVIDIA GPU was found but the driver does not support CUDA 13 (580.88 or newer required). Update the driver to enable CUDA; DirectML will be used meanwhile.',
-    'NVIDIA GPU を検出しましたが、ドライバーが CUDA 13 に対応していません（580.88 以降が必要）。ドライバーを更新すると CUDA が使えます。それまでは DirectML を使用します。',
+    '偵測到 NVIDIA 顯示卡，但目前的驅動程式太舊，無法使用 CUDA 加速（需要 580.88 以上的版本）。在更新之前會先用 DirectML，功能一樣，只是處理歌曲比較慢。\n\n'
+        '更新方法：\n'
+        '1. 打開「NVIDIA App」（或舊版的「GeForce Experience」），點「驅動程式」→「檢查更新」。\n'
+        '2. 下載並安裝最新的「Game Ready 驅動程式」，選「快速安裝」。\n'
+        '3. 安裝完成後重新開機，再打開本程式。\n'
+        '電腦裡沒有這兩個程式的話，按下方「前往 NVIDIA 下載驅動」，選擇你的顯示卡型號後下載最新的 Game Ready 驅動程式。',
+    'An NVIDIA GPU was found, but its driver is too old for CUDA acceleration (version 580.88 or newer is needed). Until you update, DirectML is used: everything works the same, preparing songs is just slower.\n\n'
+        'To update:\n'
+        '1. Open "NVIDIA App" (or the older "GeForce Experience") and go to Drivers → Check for updates.\n'
+        '2. Download and install the latest "Game Ready Driver" with Express installation.\n'
+        '3. Restart the computer, then open this app again.\n'
+        'If you have neither program, press "Open NVIDIA driver download", pick your graphics card and download the latest Game Ready Driver.',
+    'NVIDIA GPU を検出しましたが、ドライバーが古いため CUDA アクセラレーションを使えません（バージョン 580.88 以降が必要です）。更新するまでは DirectML を使います。機能は同じで、曲の準備が少し遅くなるだけです。\n\n'
+        '更新方法：\n'
+        '1.「NVIDIA App」（または旧来の「GeForce Experience」）を開き、「ドライバー」→「アップデートの確認」を押します。\n'
+        '2. 最新の「Game Ready ドライバー」をダウンロードし、「高速インストール」でインストールします。\n'
+        '3. インストール後にパソコンを再起動し、このアプリを開き直します。\n'
+        'どちらのプログラムもない場合は、下の「NVIDIA ドライバーのダウンロードを開く」からグラフィックカードを選び、最新の Game Ready ドライバーをダウンロードしてください。',
+  ),
+  'backend.driverOld.current': (
+    '目前的驅動程式支援到 CUDA {cuda}（需要 CUDA 13）。',
+    'Your current driver supports up to CUDA {cuda} (CUDA 13 is needed).',
+    '現在のドライバーは CUDA {cuda} まで対応しています（CUDA 13 が必要です）。',
   ),
   'backend.driverOld.link': ('前往 NVIDIA 下載驅動', 'Open NVIDIA driver download', 'NVIDIA ドライバーのダウンロードを開く'),
   'backend.useDirectml': ('先用 DirectML', 'Use DirectML for now', 'とりあえず DirectML を使う'),

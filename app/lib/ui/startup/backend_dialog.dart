@@ -15,6 +15,13 @@ bool backendDialogAlwaysShown(BackendDialog d) =>
     d == BackendDialog.cudaPackMissing || d == BackendDialog.driverTooOld || d == BackendDialog.cudaSelftestFailed;
 
 /// Shows the dialog matching [decision.dialog]; returns when dismissed.
+/// NVIDIA's driver download page in the UI language.
+Uri nvidiaDriverPage() => Uri.parse(switch (I18n.lang) {
+      'en' => 'https://www.nvidia.com/en-us/drivers/',
+      'ja' => 'https://www.nvidia.com/ja-jp/drivers/',
+      _ => 'https://www.nvidia.com/zh-tw/drivers/',
+    });
+
 Future<void> showBackendDialog(BuildContext context, AppServices services, BackendDecision decision) async {
   if (decision.dialog == BackendDialog.none) return;
   if (services.settings.dismissedBackendDialog && !backendDialogAlwaysShown(decision.dialog)) return;
@@ -98,9 +105,14 @@ class _BackendDialogState extends State<_BackendDialog> {
     switch (d.dialog) {
       case BackendDialog.driverTooOld:
         title = tr('backend.driverOld.title');
-        body = '${tr('backend.driverOld.body')}\n${d.detail}';
+        final drv = d.gpus.where((g) => g.isNvidia).firstOrNull?.cudaDriverVersion;
+        body = [
+          tr('backend.driverOld.body'),
+          if (drv != null && drv > 0) tr('backend.driverOld.current', {'cuda': '${drv ~/ 1000}.${(drv % 1000) ~/ 10}'}),
+          d.detail,
+        ].join('\n');
         actions.addAll([
-          TextButton(onPressed: () => launchUrl(Uri.parse('https://www.nvidia.com/Download/index.aspx')), child: Text(tr('backend.driverOld.link'))),
+          TextButton(onPressed: () => launchUrl(nvidiaDriverPage()), child: Text(tr('backend.driverOld.link'))),
           FilledButton(onPressed: () => _close(choose: BackendChoice.auto), child: Text(tr('backend.useDirectml'))),
         ]);
       case BackendDialog.cudaPackMissing:
@@ -140,6 +152,7 @@ class _BackendDialogState extends State<_BackendDialog> {
     return AppDialog(
       onClose: () => _close(), // as "later" / OK: no change of backend
       canClose: !_installing,
+      scrollable: true,
       title: Text(title),
       content: SizedBox(
         width: 480,
