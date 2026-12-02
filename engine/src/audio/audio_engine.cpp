@@ -932,9 +932,15 @@ KE_API int ke_audio_list_devices_json(char* out, size_t cap, size_t* needed) {
 }
 
 KE_API int ke_audio_create(const char* capture_device_id, const char* playback_device_id, int sample_rate, ke_audio** out) {
+    return ke_audio_create_ex(capture_device_id, playback_device_id, sample_rate, 0, out);
+}
+
+KE_API int ke_audio_create_ex(const char* capture_device_id, const char* playback_device_id, int sample_rate,
+                              int period_frames, ke_audio** out) {
     if (!out) return ke::fail(KE_ERR_INVALID_ARG, "out is null");
     *out = nullptr;
     if (sample_rate < 8000 || sample_rate > 192000) return ke::fail(KE_ERR_INVALID_ARG, "unsupported sample rate %d", sample_rate);
+    if (period_frames < 0 || period_frames > 16384) return ke::fail(KE_ERR_INVALID_ARG, "unsupported period size %d", period_frames);
     std::unique_ptr<ke_audio> a(new ke_audio());
     a->sr = sample_rate;
 
@@ -951,6 +957,10 @@ KE_API int ke_audio_create(const char* capture_device_id, const char* playback_d
     ma_device_config cfg = ma_device_config_init(ma_device_type_duplex);
     cfg.sampleRate = static_cast<ma_uint32>(sample_rate);
     cfg.performanceProfile = ma_performance_profile_low_latency;
+    // 0 = miniaudio's low-latency default (10 ms per period, 3 periods).
+    // Larger periods help devices that cannot keep up with 10 ms, such as
+    // virtual devices (SteelSeries Sonar played noise, issue #9).
+    if (period_frames > 0) cfg.periodSizeInFrames = static_cast<ma_uint32>(period_frames);
     cfg.playback.format = ma_format_f32;
     cfg.playback.channels = 2;
     cfg.playback.pDeviceID = have_pb ? &pb_id : nullptr;

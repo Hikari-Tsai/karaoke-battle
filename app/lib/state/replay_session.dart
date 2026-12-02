@@ -26,6 +26,7 @@ class ReplaySession extends ChangeNotifier implements PlaybackClock {
       captureDevice: settings.captureDeviceId,
       playbackDevice: settings.playbackDeviceId,
       sampleRate: settings.sampleRate,
+      bufferSamples: settings.bufferSamples,
     );
     _live = l;
     l.loadTrack(backing, voice: voice);

@@ -476,6 +476,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
+              // Device period in samples; 0 = miniaudio's default (10 ms).
+              SettingRow(
+                title: tr('settings.bufferSize'),
+                info: InfoTip(sections: [(tr('settings.bufferSize'), tr('settings.bufferSizeInfo'))]),
+                subtitle: tr('settings.bufferSizeHint'),
+                trailing: SizedBox(
+                  width: SettingRow.controlWidth,
+                  child: DropdownButton<int>(
+                    isExpanded: true,
+                    value: AppSettings.bufferSampleChoices.contains(settings.bufferSamples) ? settings.bufferSamples : 0,
+                    items: [
+                      for (final n in AppSettings.bufferSampleChoices)
+                        DropdownMenuItem(
+                          value: n,
+                          child: Text(n == 0
+                              ? tr('settings.bufferSizeDefault', {'n': '${AppSettings.defaultBufferSamples(settings.sampleRate)}'})
+                              : tr('settings.bufferSizeValue', {'n': '$n', 'ms': (n * 1000 / settings.sampleRate).toStringAsFixed(0)})),
+                        ),
+                    ],
+                    onChanged: (v) => v == null ? null : settings.setBufferSamples(v),
+                  ),
+                ),
+              ),
               // What the automatic volume on the sing screen aims for.
               SettingRow(
                 title: tr('settings.targetLufs'),

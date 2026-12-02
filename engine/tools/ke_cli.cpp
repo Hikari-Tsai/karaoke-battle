@@ -206,8 +206,9 @@ int main(int argc, char** argv) {
     if (cmd == "live" || cmd == "calibrate") {
         ke_audio* au = nullptr;
         int sr = a.count("rate") ? atoi(a["rate"].c_str()) : 48000;
-        int rc = ke_audio_create(a.count("capture") ? a["capture"].c_str() : nullptr,
-                                 a.count("playback") ? a["playback"].c_str() : nullptr, sr, &au);
+        const int period = a.count("period") ? atoi(a["period"].c_str()) : 0;   // samples; 0 = default
+        int rc = ke_audio_create_ex(a.count("capture") ? a["capture"].c_str() : nullptr,
+                                    a.count("playback") ? a["playback"].c_str() : nullptr, sr, period, &au);
         if (rc != KE_OK) { fprintf(stderr, "audio error %d: %s\n", rc, ke_last_error()); return 1; }
         if (cmd == "calibrate") {
             double rt_s = 0;

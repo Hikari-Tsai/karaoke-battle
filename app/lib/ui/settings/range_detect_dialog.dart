@@ -57,7 +57,7 @@ class _RangeDetectDialogState extends State<RangeDetectDialog> with SingleTicker
     final services = context.read<AppServices>();
     final s = services.settings;
     try {
-      final l = LiveAudio.create(services.engine, captureDevice: s.captureDeviceId, playbackDevice: s.playbackDeviceId, sampleRate: s.sampleRate);
+      final l = LiveAudio.create(services.engine, captureDevice: s.captureDeviceId, playbackDevice: s.playbackDeviceId, sampleRate: s.sampleRate, bufferSamples: s.bufferSamples);
       _live = l;
       l.startCapture(mode: 0, monitor: true);
       final gateDb = s.noiseGateEnabled ? s.noiseGateDb : double.negativeInfinity;

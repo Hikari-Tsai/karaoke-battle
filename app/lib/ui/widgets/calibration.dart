@@ -29,6 +29,7 @@ Future<double> runCalibration(AppServices services) async {
     captureDevice: s.captureDeviceId,
     playbackDevice: s.playbackDeviceId,
     sampleRate: s.sampleRate,
+    bufferSamples: s.bufferSamples,
   );
   await s.setLatencySeconds(sec);
   return sec;

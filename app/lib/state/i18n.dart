@@ -1874,6 +1874,22 @@ const Map<String, (String, String, String)> _table = {
   'settings.playbackDevice': ('輸出', 'Output', '出力'),
   'settings.systemDefault': ('系統預設', 'System default', 'システム既定'),
   'settings.sampleRate': ('取樣率', 'Sample rate', 'サンプルレート'),
+  'settings.bufferSize': ('緩衝大小', 'Buffer size', 'バッファサイズ'),
+  'settings.bufferSizeDefault': ('{n} samples（預設，約 10 ms）', '{n} samples (default, about 10 ms)', '{n} samples（既定、約 10 ms）'),
+  'settings.bufferSizeValue': ('{n} samples（約 {ms} ms）', '{n} samples (about {ms} ms)', '{n} samples（約 {ms} ms）'),
+  'settings.bufferSizeHint': (
+    '播放有雜音、劈啪聲，或使用虛擬音效裝置（例如 SteelSeries Sonar、Voicemeeter）時調大。改完請重新量測延遲。',
+    'Raise it if playback has noise or crackles, or with a virtual audio device (such as SteelSeries Sonar or Voicemeeter). Measure the latency again after changing it.',
+    '再生にノイズやプチプチ音が出るとき、または仮想オーディオデバイス（SteelSeries Sonar、Voicemeeter など）を使うときは大きくしてください。変更後は遅延を測り直してください。',
+  ),
+  'settings.bufferSizeInfo': (
+    '每次和音效卡交換聲音資料的大小，單位是取樣數（samples）。預設值是音訊函式庫 miniaudio 的低延遲設定：10 毫秒，也就是 48000 Hz 時 480 samples、44100 Hz 時 441 samples。\n\n'
+        '數字越小，唱歌時的即時音高線反應越快，但較弱的裝置可能來不及處理而出現雜音；數字越大越穩定，但延遲越高（實際會用 3 段）。延遲可以用「量測延遲」補償，評分不受影響。下次打開唱歌畫面時生效。',
+    'How much sound data is exchanged with the audio device at a time, in samples. The default is the low-latency setting of the audio library miniaudio: 10 ms, i.e. 480 samples at 48000 Hz or 441 at 44100 Hz.\n\n'
+        'Smaller makes the live pitch line respond faster, but weaker devices may not keep up and play noise; larger is steadier but adds latency (three periods are used). "Calibrate latency" compensates for it, so scoring is unaffected. Takes effect the next time you open the sing screen.',
+    '一度にオーディオデバイスとやり取りする音声データの量で、単位はサンプル数（samples）です。既定値はオーディオライブラリ miniaudio の低遅延設定の 10 ミリ秒で、48000 Hz では 480 samples、44100 Hz では 441 samples です。\n\n'
+        '小さいほどリアルタイムの音程線が速く反応しますが、性能の低いデバイスでは処理が追いつかずノイズが出ることがあります。大きいほど安定しますが遅延が増えます（3 区間を使います）。遅延は「遅延を測定」で補正されるため、採点には影響しません。次に歌唱画面を開いたときから反映されます。',
+  ),
   'settings.calibrate': ('量測延遲', 'Calibrate latency', '遅延を測定'),
   'settings.calibrating': ('量測中（約 3 秒）…', 'Measuring (about 3 s)…', '測定中（約 3 秒）…'),
   'settings.calibrateHint': (

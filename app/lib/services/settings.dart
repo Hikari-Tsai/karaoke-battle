@@ -78,6 +78,19 @@ class AppSettings extends ChangeNotifier {
   int get sampleRate => _get('sample_rate', 48000);
   Future<void> setSampleRate(int sr) => _set('sample_rate', sr);
 
+  /// Audio buffer size: samples per device period. 0 = miniaudio's
+  /// low-latency default, 10 ms ([defaultBufferSamples]). Larger values help
+  /// devices that crackle or play noise (virtual devices, issue #9) at the
+  /// cost of latency.
+  int get bufferSamples => _get('buffer_samples', 0);
+  Future<void> setBufferSamples(int n) => _set('buffer_samples', n);
+
+  /// miniaudio's default period for [sampleRate]: 10 ms.
+  static int defaultBufferSamples(int sampleRate) => sampleRate ~/ 100;
+
+  /// Choices offered in Settings (0 = the default).
+  static const bufferSampleChoices = [0, 256, 512, 1024, 2048];
+
   /// Highest latency the manual controls allow (Bluetooth speakers reach 300 ms).
   static const maxLatencySeconds = 0.6;
 

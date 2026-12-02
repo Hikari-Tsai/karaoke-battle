@@ -241,6 +241,15 @@ KE_API int  ke_audio_list_devices_json(char* out, size_t cap, size_t* needed);
  */
 KE_API int  ke_audio_create(const char* capture_device_id, const char* playback_device_id,
                             int sample_rate, ke_audio** out);
+
+/*
+ * Like ke_audio_create, with the device period (buffer size) in frames
+ * (samples per channel). 0 = miniaudio's low-latency default: 10 ms, i.e.
+ * sample_rate / 100 (480 at 48 kHz). The device uses 3 periods; the OS may
+ * round the size. The log line "period N x 3" shows what was granted.
+ */
+KE_API int  ke_audio_create_ex(const char* capture_device_id, const char* playback_device_id,
+                               int sample_rate, int period_frames, ke_audio** out);
 KE_API void ke_audio_destroy(ke_audio* a);
 
 /* Measured device latencies in seconds (input + output), best effort. */

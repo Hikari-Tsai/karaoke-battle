@@ -249,6 +249,20 @@ void main() {
     }
   }, skip: (available && swiftF0 != null) ? false : 'KE_TEST_SWIFTF0 not set');
 
+  test('the buffer size setting reaches the device (issue #9)', () async {
+    for (final (samples, ms) in [(0, 30.0), (1024, 64.0)]) {
+      final live = LiveAudio.create(Engine.instance, sampleRate: 48000, bufferSamples: samples);
+      try {
+        // Three periods: 3 x 480 (the default) = 30 ms, 3 x 1024 = 64 ms.
+        expect(live.latency().output * 1000, closeTo(ms, 1.0), reason: 'bufferSamples $samples');
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(live.silentSeconds, lessThan(0.3));
+      } finally {
+        live.dispose();
+      }
+    }
+  }, skip: available ? false : 'engine not built');
+
   test('a running device reports that it calls back (stall detection, issue #8)', () async {
     final live = LiveAudio.create(Engine.instance, sampleRate: 48000);
     try {

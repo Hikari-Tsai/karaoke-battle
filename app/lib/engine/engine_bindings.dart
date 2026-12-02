@@ -126,6 +126,9 @@ class EngineBindings {
         audioCreate = lib.lookupFunction<
             Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Int32, Pointer<Pointer<KeAudio>>),
             int Function(Pointer<Utf8>, Pointer<Utf8>, int, Pointer<Pointer<KeAudio>>)>('ke_audio_create'),
+        audioCreateEx = lib.lookupFunction<
+            Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Int32, Int32, Pointer<Pointer<KeAudio>>),
+            int Function(Pointer<Utf8>, Pointer<Utf8>, int, int, Pointer<Pointer<KeAudio>>)>('ke_audio_create_ex'),
         audioDestroy = lib.lookupFunction<Void Function(Pointer<KeAudio>), void Function(Pointer<KeAudio>)>('ke_audio_destroy'),
         audioGetLatency = lib.lookupFunction<
             Int32 Function(Pointer<KeAudio>, Pointer<Double>, Pointer<Double>),
@@ -222,6 +225,7 @@ class EngineBindings {
 
   final int Function(Pointer<Utf8>, int, Pointer<Size>) audioListDevicesJson;
   final int Function(Pointer<Utf8>, Pointer<Utf8>, int, Pointer<Pointer<KeAudio>>) audioCreate;
+  final int Function(Pointer<Utf8>, Pointer<Utf8>, int, int, Pointer<Pointer<KeAudio>>) audioCreateEx;
   final void Function(Pointer<KeAudio>) audioDestroy;
   final int Function(Pointer<KeAudio>, Pointer<Double>, Pointer<Double>) audioGetLatency;
   final int Function(Pointer<KeAudio>, Pointer<Utf8>) audioLoadTrack;

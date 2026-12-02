@@ -478,11 +478,11 @@ Future<_CalibResult> _spawnCalibrateOn(String libPath, int address) => Isolate.r
       }
     });
 
-Future<_CalibResult> _spawnCalibrate(String libPath, String? capture, String? playback, int sampleRate) {
-  return Isolate.run<_CalibResult>(() => _calibrateEntry(libPath, capture, playback, sampleRate));
+Future<_CalibResult> _spawnCalibrate(String libPath, String? capture, String? playback, int sampleRate, int bufferSamples) {
+  return Isolate.run<_CalibResult>(() => _calibrateEntry(libPath, capture, playback, sampleRate, bufferSamples));
 }
 
-_CalibResult _calibrateEntry(String libPath, String? capture, String? playback, int sampleRate) {
+_CalibResult _calibrateEntry(String libPath, String? capture, String? playback, int sampleRate, int bufferSamples) {
   // The engine's last error is thread-local: create, calibrate, read the
   // error and destroy all on this isolate's thread.
   final b = EngineBindings(DynamicLibrary.open(libPath));
@@ -492,7 +492,7 @@ _CalibResult _calibrateEntry(String libPath, String? capture, String? playback, 
   final pb = playback?.toNativeUtf8() ?? nullptr;
   Pointer<KeAudio> dev = nullptr;
   try {
-    var rc = b.audioCreate(c, pb, sampleRate, out);
+    var rc = b.audioCreateEx(c, pb, sampleRate, bufferSamples, out);
     if (rc != KeError.ok) return _CalibResult(rc, 'ke_audio_create: ${b.lastErrorString()}', 0);
     dev = out.value;
     rc = b.audioCalibrateLatency(dev, secs);
@@ -530,12 +530,14 @@ class LiveAudio {
 
   EngineBindings get _b => engine.bindings;
 
-  static LiveAudio create(Engine engine, {String? captureDevice, String? playbackDevice, int sampleRate = 48000}) {
+  /// [bufferSamples]: samples per device period, 0 = miniaudio's default
+  /// (10 ms).
+  static LiveAudio create(Engine engine, {String? captureDevice, String? playbackDevice, int sampleRate = 48000, int bufferSamples = 0}) {
     final out = calloc<Pointer<KeAudio>>();
     final c = captureDevice?.toNativeUtf8() ?? nullptr;
     final pb = playbackDevice?.toNativeUtf8() ?? nullptr;
     try {
-      final rc = engine.bindings.audioCreate(c, pb, sampleRate, out);
+      final rc = engine.bindings.audioCreateEx(c, pb, sampleRate, bufferSamples, out);
       engine._check(rc, 'ke_audio_create');
       return LiveAudio._(engine, out.value);
     } finally {
@@ -708,8 +710,9 @@ class LiveAudio {
   /// Opens a temporary duplex device, measures the round-trip latency and
   /// closes it, all on a worker isolate so the UI keeps running (the native
   /// call blocks for up to ~3.5 s). Throws [EngineException] on failure.
-  static Future<double> calibrateInBackground(Engine engine, {String? captureDevice, String? playbackDevice, int sampleRate = 48000}) async {
-    final r = await _spawnCalibrate(engine.libraryPath, captureDevice, playbackDevice, sampleRate);
+  static Future<double> calibrateInBackground(Engine engine,
+      {String? captureDevice, String? playbackDevice, int sampleRate = 48000, int bufferSamples = 0}) async {
+    final r = await _spawnCalibrate(engine.libraryPath, captureDevice, playbackDevice, sampleRate, bufferSamples);
     if (r.code != KeError.ok) throw EngineException(r.code, r.message);
     return r.seconds;
   }

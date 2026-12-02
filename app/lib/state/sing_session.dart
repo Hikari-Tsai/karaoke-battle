@@ -384,6 +384,7 @@ class SingSession extends ChangeNotifier implements PlaybackClock {
         captureDevice: s.captureDeviceId,
         playbackDevice: s.playbackDeviceId,
         sampleRate: s.sampleRate,
+        bufferSamples: s.bufferSamples,
       );
       _live = l;
       if (track == TrackKind.inst && !hasInst && hasMix) track = TrackKind.mix;
