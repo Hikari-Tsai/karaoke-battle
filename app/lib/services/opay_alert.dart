@@ -100,6 +100,8 @@ List<Donation> donationsFromNotify(Object? payload, {DateTime? now}) {
           message: e['msg'] == null ? '' : '${e['msg']}',
           receivedAt: now ?? DateTime.now(),
           id: e['donateid'] == null ? null : '${e['donateid']}',
+          // (Its donateid runs on with the payments': only what it says tells.)
+          test: isBackOfficeTest('${e['name'] ?? ''}', amount, e['msg'] == null ? '' : '${e['msg']}'),
         ),
   ];
 }

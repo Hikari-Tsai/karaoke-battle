@@ -10,7 +10,7 @@ const kCheerProviders = ['ecpay', 'opay', 'youtube'];
 /// One donation: who, how much (NT$) and what they wrote; [id] when the
 /// service numbers them (歐付寶 does), to tell a repeat from a new one.
 class Donation {
-  const Donation({required this.source, required this.name, required this.amount, required this.message, required this.receivedAt, this.id, this.original});
+  const Donation({required this.source, required this.name, required this.amount, required this.message, required this.receivedAt, this.id, this.original, this.test = false});
   final String source;
   final String name;
 
@@ -22,6 +22,10 @@ class Donation {
 
   /// What was paid as YouTube shows it ("US$1.99") when not in NT$.
   final String? original;
+
+  /// The back office's test alert (綠界「查看效果」, 歐付寶「測試動畫效果」):
+  /// nothing was paid. See [isBackOfficeTest].
+  final bool test;
 
   Map<String, dynamic> toJson() => {
         'source': source,
@@ -48,6 +52,18 @@ class Donation {
     );
   }
 }
+
+/// What 綠界 and 歐付寶 send for the back office's test alert (綠界「查看效果」,
+/// 歐付寶「測試動畫效果」: POST /Broadcaster/AddTestDonation, no payment),
+/// the same on both, seen on their stage environments.
+const kBackOfficeTestName = 'XXX';
+const kBackOfficeTestAmount = 100;
+const kBackOfficeTestMessage = '這是一筆贊助測試～';
+
+/// Whether a donation is the back office's test alert: its name, amount and
+/// message all as the test sends them.
+bool isBackOfficeTest(String name, int amount, String message) =>
+    name.trim() == kBackOfficeTestName && amount == kBackOfficeTestAmount && message.trim() == kBackOfficeTestMessage;
 
 /// "100", "123.0000", 100 → 100; null when it is not a number.
 int? parseAmount(Object? v) => v is num ? v.round() : num.tryParse('$v'.trim())?.round();

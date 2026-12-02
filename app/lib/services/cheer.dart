@@ -54,9 +54,12 @@ int cheerItemPoints(int amount) => amount <= 0 ? 0 : amount ~/ kCheerTwdPerItemP
 
 /// One donation credited to a take.
 class CheerCredit {
-  const CheerCredit({required this.donation, required this.points, this.itemPoints = 0, this.songTitle, this.takeKey, this.before, this.beforeRank, this.after, this.afterRank});
+  const CheerCredit({required this.donation, required this.points, this.itemPoints = 0, this.songTitle, this.takeKey, this.before, this.beforeRank, this.after, this.afterRank, this.test = false});
   final Donation donation;
   final double points;
+
+  /// A back-office test alert, shown but not counted (see [Donation.test]).
+  final bool test;
 
   /// Item points (點數) it gave (see [cheerItemPoints]).
   final int itemPoints;
@@ -145,6 +148,9 @@ class CheerService extends ChangeNotifier {
   /// The YouTube connection, while there is one (for the channel check).
   YoutubeChatClient? get youtube => _clients['youtube'] as YoutubeChatClient?;
 
+  /// Whether back-office test alerts count as donations (開發模式 only).
+  bool get countTests => devFeatures(settings) && settings.cheerCountTests;
+
   /// Whether [channelId]'s streams count without the check: the channel
   /// kept, or any in 開發模式 with the check skipped.
   bool youtubeTrusted(String channelId) => (devFeatures(settings) && settings.youtubeSkipVerify) || (channelId.isNotEmpty && channelId == settings.youtubeChannelId);
@@ -209,6 +215,16 @@ class CheerService extends ChangeNotifier {
       final key = '${d.source}:${d.id}';
       if (!_seen.add(key)) return Future.value();
       unawaited(settings.setCheerSeenIds([..._seen]));
+    }
+    // The back office's test alert: the celebration plays, marked as a
+    // test, but no score, item points or achievements.
+    if (d.test && !countTests) {
+      AppLog.info('cheer: ${d.source} back-office test alert, not counted');
+      final credit = CheerCredit(donation: d, points: 0, test: true);
+      last = credit;
+      _credits.add(credit);
+      notifyListeners();
+      return Future.value(credit);
     }
     final done = _writes.then((_) async {
       final points = cheerPoints(d.amount, settings.cheerTwdPerPoint);

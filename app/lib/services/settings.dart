@@ -369,4 +369,9 @@ class AppSettings extends ChangeNotifier {
   static const cheerTwdPerPointMin = 150;
   int get cheerTwdPerPoint => _get('cheer_twd_per_point', cheerTwdPerPointDefault).clamp(cheerTwdPerPointMin, 100000).toInt();
   Future<void> setCheerTwdPerPoint(int v) => _set('cheer_twd_per_point', v.clamp(cheerTwdPerPointMin, 100000).toInt());
+  /// 開發模式: 綠界 and 歐付寶's back-office test alerts count as donations
+  /// (points, item points, achievements). Only with dev features on.
+  bool get cheerCountTests => _prefs.getBool('cheer_count_tests') ?? false;
+  Future<void> setCheerCountTests(bool v) => _set('cheer_count_tests', v);
+
 }

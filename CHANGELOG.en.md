@@ -52,6 +52,7 @@ Each version lists what was added, improved and fixed. The app's new-version not
   - Big spender: a single cheer of NT$500, 1,000 or 3,000.
   - Cheer storm: 5, 20 or 50 cheers in one day.
   - First Super Chat: a first YouTube Super Chat.
+- Test donations sent from the ECPay or O'Pay back office (查看效果, 測試動畫效果) now only play the animation, marked as a back-office test: no score, item points or achievements, so the test buttons can't be used to farm points.
   - All platforms: cheers through two services in one day.
   - The final push: cheers lift a take to SSS.
   - Assisted best: cheers lift a take to a new best for its song.

@@ -131,7 +131,9 @@ class CheerBar extends StatelessWidget {
           child: last == null || !on
               ? Text(on ? '' : tr('cheer.hint'), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant))
               : Text(
-                  last.songTitle == null
+                  last.test
+                      ? tr('cheer.lastTest', {'provider': _providerName(last.donation.source)})
+                      : last.songTitle == null
                       ? tr('cheer.lastNoSong', {'name': last.donation.name, 'amount': last.donation.amount})
                       : tr('cheer.last', {'name': last.donation.name, 'amount': last.donation.amount, 'song': last.songTitle, 'points': _points(last.points)}),
                   maxLines: 1,
@@ -380,6 +382,8 @@ class _CheerSetupDialogState extends State<_CheerSetupDialog> {
             _field(context, p, first: i == 0),
           ],
           const SizedBox(height: 16),
+          const CheerTestLine(),
+          const SizedBox(height: 8),
           Text(tr('cheer.unofficial'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ]),
       ),
@@ -504,7 +508,8 @@ class CheerSettings extends StatelessWidget {
       ),
       const SizedBox(height: 4),
       for (final p in kCheerProviders) row(p),
-      const SizedBox(height: 2),
+      const CheerTestLine(),
+      const SizedBox(height: 12),
       Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -617,6 +622,34 @@ class YoutubeChannelLine extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(child: Text(tr('cheer.ytSkip'), style: small?.copyWith(color: cs.tertiary, fontWeight: FontWeight.w600))),
           Switch(value: settings.youtubeSkipVerify, onChanged: settings.setYoutubeSkipVerify),
+        ]),
+    ]);
+  }
+}
+
+/// What the payment back offices' test buttons do here (play the animation,
+/// count nothing) and, in 開發模式, the switch that counts them.
+class CheerTestLine extends StatelessWidget {
+  const CheerTestLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final settings = context.watch<AppSettings>();
+    final small = theme.textTheme.bodySmall;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.science_outlined, size: 16, color: cs.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Expanded(child: Text(tr('cheer.testInfo'), style: small?.copyWith(color: cs.onSurfaceVariant))),
+      ]),
+      if (devFeatures(settings))
+        Row(children: [
+          Icon(Icons.science_outlined, size: 16, color: cs.tertiary),
+          const SizedBox(width: 6),
+          Expanded(child: Text(tr('cheer.countTests'), style: small?.copyWith(color: cs.tertiary, fontWeight: FontWeight.w600))),
+          Switch(value: settings.cheerCountTests, onChanged: settings.setCheerCountTests),
         ]),
     ]);
   }

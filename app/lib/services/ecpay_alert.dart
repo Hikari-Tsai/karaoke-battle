@@ -60,12 +60,17 @@ Donation? donationFromFrame(Map<String, dynamic> frame, String method, {DateTime
   if (args is! List || args.length < 2) return null;
   final amount = parseAmount(args[1]);
   if (amount == null) return null;
+  final name = '${args[0] ?? ''}';
+  final message = args.length > 2 && args[2] != null ? '${args[2]}' : '';
   return Donation(
     source: 'ecpay',
-    name: '${args[0] ?? ''}',
+    name: name,
     amount: amount,
-    message: args.length > 2 && args[2] != null ? '${args[2]}' : '',
+    message: message,
     receivedAt: now ?? DateTime.now(),
+    // The test alert, by what it says or by its amount: a payment's comes
+    // with decimals ("123.0000"), the test's without ("100").
+    test: isBackOfficeTest(name, amount, message) || (args[1] is String && RegExp(r'^\s*\d+\s*$').hasMatch(args[1] as String)),
   );
 }
 

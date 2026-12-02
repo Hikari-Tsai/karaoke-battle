@@ -201,7 +201,7 @@ class _CheerCelebrationState extends State<CheerCelebration> with TickerProvider
           ]),
         ),
         const SizedBox(height: 10),
-        _rise(t, 0.35, Text(tr('cheer.kicker'), textAlign: TextAlign.center, style: kickerStyle)),
+        _rise(t, 0.35, Text(tr(c.test ? 'cheer.testKicker' : 'cheer.kicker'), textAlign: TextAlign.center, style: kickerStyle)),
         const SizedBox(height: 10),
         _rise(
           t,
@@ -227,7 +227,9 @@ class _CheerCelebrationState extends State<CheerCelebration> with TickerProvider
           ),
         ],
         const SizedBox(height: 24),
-        if (c.songTitle == null)
+        if (c.test)
+          _rise(t, 0.85, Text(tr('cheer.testNote'), textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white70)))
+        else if (c.songTitle == null)
           _rise(t, 0.85, Text(tr('cheer.noSong'), textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white70)))
         else ...[
           _rise(

@@ -79,6 +79,15 @@ void main() {
       // A test alert with no message.
       expect(donationFromFrame({'type': 1, 'target': _id, 'arguments': ['XXX', '100', null]}, _id)!.message, '');
     });
+
+    test('the back office\'s test alert is told from a payment', () {
+      Donation d(List<Object?> args) => donationFromFrame({'type': 1, 'target': _id, 'arguments': args}, _id)!;
+      expect(d(['XXX', '100', '這是一筆贊助測試～']).test, isTrue, reason: 'as 查看效果 sends it');
+      expect(d(['XXX', '100.0000', '這是一筆贊助測試～']).test, isTrue, reason: 'what it says, whatever the amount looks like');
+      expect(d(['小明', '300', '加油']).test, isTrue, reason: 'an amount without decimals: only the test sends those');
+      expect(d(['KB測試', '123.0000', 'Karaoke Battle 接收測試 #1']).test, isFalse, reason: 'a payment');
+      expect(d(['XXX', '100.0000', '加油']).test, isFalse, reason: 'a viewer called XXX who paid 100');
+    });
   });
 
   group('what was typed for the alert URL', () {
@@ -156,6 +165,18 @@ void main() {
       }, now: at);
       expect([for (final d in ds) '${d.source} ${d.id} ${d.name} ${d.amount} ${d.message}'], ['opay D1 小明 300 應援', 'opay D2 小華 150 ']);
       expect(donationsFromNotify(null), isEmpty);
+    });
+
+    test('the back office\'s test alert (測試動畫效果) is marked; its donateid runs on with the payments\'', () {
+      final ds = donationsFromNotify({
+        'data': {
+          'lstDonate': [
+            {'donateid': 10000766, 'name': 'XXX', 'amount': '100', 'msg': '這是一筆贊助測試～'},
+            {'donateid': 10000767, 'name': '小明', 'amount': '100', 'msg': '這是一筆贊助測試～'},
+          ],
+        },
+      });
+      expect([for (final d in ds) d.test], [true, false]);
     });
   });
 
@@ -310,6 +331,36 @@ void main() {
       final c = (await cheer.receive(donation('甲', 123)))!;
       expect((c.points, c.itemPoints), (0.0, 12), reason: 'no score point under NT\$150, but 12 item points');
       expect(got, [c]);
+    });
+
+    test('a back-office test alert plays but counts nothing, unless 開發模式 says so', () async {
+      final a = await library.create(title: 'A', sourceType: SourceType.file);
+      take(a, '2026-11-27T20:00:00', 80);
+      final got = <CheerCredit>[];
+      final shown = <CheerCredit>[];
+      final cheer = CheerService(library: library, settings: settings, onCheer: got.add);
+      addTearDown(cheer.dispose);
+      final sub = cheer.credits.listen(shown.add);
+      addTearDown(sub.cancel);
+      final test = Donation(source: 'ecpay', name: 'XXX', amount: 300, message: '這是一筆贊助測試～', receivedAt: DateTime(2026, 11, 27), test: true);
+      final c = (await cheer.receive(test))!;
+      await Future<void>.delayed(Duration.zero);
+      expect((c.test, c.points, c.itemPoints, c.songTitle), (true, 0.0, 0, null));
+      expect(got, isEmpty, reason: 'no item points, no achievements');
+      expect(shown, [c], reason: 'the celebration still plays');
+      expect(cheer.last, c);
+      expect((await library.takes(a)).single.total, 80, reason: 'the score as it was');
+      expect((await TakeCheer.load((await library.takes(a)).single.dir)).isEmpty, isTrue);
+
+      await settings.setDevMode(false);
+      await settings.setCheerCountTests(true);
+      expect(cheer.countTests, isFalse, reason: 'only with 開發模式 on');
+      await settings.setDevMode(true);
+      expect(cheer.countTests, isTrue);
+      final counted = (await cheer.receive(test))!;
+      expect((counted.test, counted.points, counted.itemPoints), (false, 2.0, 30));
+      expect(got, [counted]);
+      expect((await library.takes(a)).single.total, 82);
     });
 
     test('a YouTube stream that ends is let go; with nothing else set up, cheers go off', () async {
