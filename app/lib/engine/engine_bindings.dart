@@ -108,6 +108,10 @@ class EngineBindings {
             'ke_audio_set_click_gain'),
         audioSetVocalReturn = lib.lookupFunction<Int32 Function(Pointer<KeAudio>, Int32), int Function(Pointer<KeAudio>, int)>(
             'ke_audio_set_vocal_return'),
+        audioSetVocalReturnGain = lib.lookupFunction<Int32 Function(Pointer<KeAudio>, Float), int Function(Pointer<KeAudio>, double)>(
+            'ke_audio_set_vocal_return_gain'),
+        audioSetAltVoiceGain = lib.lookupFunction<Int32 Function(Pointer<KeAudio>, Float), int Function(Pointer<KeAudio>, double)>(
+            'ke_audio_set_alt_voice_gain'),
         audioSetStemGains = lib.lookupFunction<Int32 Function(Pointer<KeAudio>, Float, Float), int Function(Pointer<KeAudio>, double, double)>(
             'ke_audio_set_stem_gains'),
         audioSetReverb = lib.lookupFunction<Int32 Function(Pointer<KeAudio>, Int32, Float), int Function(Pointer<KeAudio>, int, double)>(
@@ -210,6 +214,8 @@ class EngineBindings {
   final int Function(Pointer<KeAudio>, double) audioSetClickGain;
   final int Function(Pointer<KeAudio>, int) audioSetVocalReturn;
   final int Function(Pointer<KeAudio>, int, double) audioSetReverb;
+  final int Function(Pointer<KeAudio>, double) audioSetVocalReturnGain;
+  final int Function(Pointer<KeAudio>, double) audioSetAltVoiceGain;
   final int Function(Pointer<KeAudio>, double, double) audioSetStemGains;
   final int Function(Pointer<Utf8>, Pointer<Utf8>, double, double) reverbRenderWav;
   final int Function(Pointer<KeAudio>, double, double) audioSetTone;

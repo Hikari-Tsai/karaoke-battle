@@ -67,7 +67,7 @@ class AppServices {
   late final AchievementService achievements = AchievementService(library: library, replays: replays, settings: settings, dataRoot: paths.root, cacheDir: paths.cache);
 
   /// Items redeemed with achievement points (items.json).
-  late final ItemService items = ItemService.of(paths.root, achievements);
+  late final ItemService items = ItemService.of(paths.root, achievements, playerId: () => identity.identity?.userId);
 
   /// The player's UUID and the devices it has been used on (identity.json).
   late final IdentityService identity = IdentityService(dataRoot: paths.root);

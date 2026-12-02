@@ -489,7 +489,7 @@ class _ResultsScreenState extends State<ResultsScreen> with TickerProviderStateM
             final lines = part == null ? const <LyricLine>[] : (await services.pipeline.loadLyrics(widget.song)).primaryTrack?.shownLines ?? const <LyricLine>[];
             // A duet battle: their line only on the part they sang.
             opponent = part != null && lines.isNotEmpty
-                ? await BattleOpponent.loadPart(r, files: files, plan: await loadDuetPlan(files, lines), lines: lines, part: part, calibratedTiming: services.settings.latencySeconds != null)
+                ? await BattleOpponent.loadPart(r, files: files, plan: await loadDuetPlan(services.models, files, lines), lines: lines, part: part, calibratedTiming: services.settings.latencySeconds != null)
                 : await BattleOpponent.load(r);
           } catch (_) {}
         }

@@ -92,7 +92,7 @@ class BattleView {
     var spans = const <DuetSpan>[];
     final lines = part == null ? const <LyricLine>[] : (await services.pipeline.loadLyrics(song)).primaryTrack?.shownLines ?? const <LyricLine>[];
     if (part != null && lines.isNotEmpty) {
-      final plan = await loadDuetPlan(files, lines);
+      final plan = await loadDuetPlan(services.models, files, lines);
       o = await BattleOpponent.loadPart(r, files: files, plan: plan, lines: lines, part: part, calibratedTiming: services.settings.latencySeconds != null);
       spans = plan.spans(lines);
     } else {

@@ -238,6 +238,29 @@ against the network and installs ffmpeg through one.
   (e.g. `v1.2.0-beta.1`) is marked as a pre-release.
 * The version comes from the tag (`v1.2.3` -> `--build-name 1.2.3`), `--build-number` is the
   run number; non-tag builds use `0.0.0`.
+* `KB_ITEMS_KEY` (repository secret, 64 hex characters): the key `items.json` is signed with
+  (`app/lib/services/signed_json.dart`), passed to both `flutter build` steps as
+  `--dart-define=KB_ITEMS_KEY=...`. A tag build fails without it; other builds (pull requests
+  from forks get no secrets) only warn and sign with the development key.
+
+## Build-time key (`KB_ITEMS_KEY`)
+
+The key that signs `items.json` is not in the repository. A build without it signs with a
+public development key, so its `items.json` does not pass in a release build, nor the other way
+round (on load the app would put back its backup or start the items over). Most builds need
+nothing here: leave the flag out and the development key is used.
+
+To build with the real key locally, copy the example and fill in the value of the repository
+secret (the copy is ignored by git; the example, with an empty value, is in the repository):
+
+```bash
+cd app
+cp dart_defines.example.json dart_defines.local.json   # then set "KB_ITEMS_KEY"
+flutter run -d macos --dart-define-from-file=dart_defines.local.json
+```
+
+An empty value is the same as leaving the flag out (the development key).
+How the check works, what happens on load and how to rotate the key: [ITEMS_INTEGRITY.md](ITEMS_INTEGRITY.md).
 * The engine has no version of its own: CMake reads `version:` from `app/pubspec.yaml`
   (`ke_version()`, `ke_cli`, the About screen). So a release renames the unreleased section
   (未發布 / Unreleased / 未リリース) of `CHANGELOG.md`, `CHANGELOG.en.md` and `CHANGELOG.ja.md`

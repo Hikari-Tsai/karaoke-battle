@@ -710,33 +710,56 @@
             <div id="s-roll" data-layout-ignore>
               <!-- A (you) 540-980 -->
               <div class="note" style="left: 550px; top: 288px; width: 95px"></div>
+              <div class="note note-part" style="left: 550px; top: 288px; width: 95px; background: #cdad0f"></div>
               <div class="note" style="left: 660px; top: 262px; width: 85px"></div>
+              <div class="note note-part" style="left: 660px; top: 262px; width: 85px; background: #cdad0f"></div>
               <div class="note" style="left: 760px; top: 210px; width: 100px"></div>
+              <div class="note note-part" style="left: 760px; top: 210px; width: 100px; background: #cdad0f"></div>
               <div class="note" style="left: 875px; top: 236px; width: 100px"></div>
+              <div class="note note-part" style="left: 875px; top: 236px; width: 100px; background: #cdad0f"></div>
               <!-- B (partner) 1000-1440 -->
               <div class="note" style="left: 1010px; top: 236px; width: 90px"></div>
+              <div class="note note-part" style="left: 1010px; top: 236px; width: 90px; background: #5ca1ce"></div>
               <div class="note" style="left: 1115px; top: 210px; width: 80px"></div>
+              <div class="note note-part" style="left: 1115px; top: 210px; width: 80px; background: #5ca1ce"></div>
               <div class="note" style="left: 1210px; top: 184px; width: 110px"></div>
+              <div class="note note-part" style="left: 1210px; top: 184px; width: 110px; background: #5ca1ce"></div>
               <div class="note" style="left: 1335px; top: 236px; width: 95px"></div>
+              <div class="note note-part" style="left: 1335px; top: 236px; width: 95px; background: #5ca1ce"></div>
               <!-- together 1460-2000 -->
               <div class="note" style="left: 1470px; top: 210px; width: 100px"></div>
+              <div class="note note-part" style="left: 1470px; top: 210px; width: 100px; background: #36b27d"></div>
               <div class="note" style="left: 1585px; top: 184px; width: 90px"></div>
+              <div class="note note-part" style="left: 1585px; top: 184px; width: 90px; background: #36b27d"></div>
               <div class="note" style="left: 1690px; top: 158px; width: 120px"></div>
+              <div class="note note-part" style="left: 1690px; top: 158px; width: 120px; background: #36b27d"></div>
               <div class="note" style="left: 1825px; top: 184px; width: 170px"></div>
+              <div class="note note-part" style="left: 1825px; top: 184px; width: 170px; background: #36b27d"></div>
               <!-- A 2020-2460 -->
               <div class="note" style="left: 2030px; top: 262px; width: 100px"></div>
+              <div class="note note-part" style="left: 2030px; top: 262px; width: 100px; background: #cdad0f"></div>
               <div class="note" style="left: 2145px; top: 236px; width: 90px"></div>
+              <div class="note note-part" style="left: 2145px; top: 236px; width: 90px; background: #cdad0f"></div>
               <div class="note" style="left: 2250px; top: 288px; width: 110px"></div>
+              <div class="note note-part" style="left: 2250px; top: 288px; width: 110px; background: #cdad0f"></div>
               <div class="note" style="left: 2375px; top: 262px; width: 80px"></div>
+              <div class="note note-part" style="left: 2375px; top: 262px; width: 80px; background: #cdad0f"></div>
               <!-- B 2480-2920 -->
               <div class="note" style="left: 2490px; top: 236px; width: 100px"></div>
+              <div class="note note-part" style="left: 2490px; top: 236px; width: 100px; background: #5ca1ce"></div>
               <div class="note" style="left: 2605px; top: 262px; width: 90px"></div>
+              <div class="note note-part" style="left: 2605px; top: 262px; width: 90px; background: #5ca1ce"></div>
               <div class="note" style="left: 2710px; top: 210px; width: 120px"></div>
+              <div class="note note-part" style="left: 2710px; top: 210px; width: 120px; background: #5ca1ce"></div>
               <div class="note" style="left: 2845px; top: 236px; width: 70px"></div>
+              <div class="note note-part" style="left: 2845px; top: 236px; width: 70px; background: #5ca1ce"></div>
               <!-- A 2940-3380 -->
               <div class="note" style="left: 2950px; top: 210px; width: 100px"></div>
+              <div class="note note-part" style="left: 2950px; top: 210px; width: 100px; background: #cdad0f"></div>
               <div class="note" style="left: 3065px; top: 184px; width: 110px"></div>
+              <div class="note note-part" style="left: 3065px; top: 184px; width: 110px; background: #cdad0f"></div>
               <div class="note" style="left: 3190px; top: 210px; width: 90px"></div>
+              <div class="note note-part" style="left: 3190px; top: 210px; width: 90px; background: #cdad0f"></div>
 
               <!-- duet: the partner's stretches dimmed, a coloured band with its tag over each -->
               <div class="duet-mark">
@@ -1014,7 +1037,7 @@
     gsap.set("#s-step2, #s-step3", OFF);
     gsap.set("#s-ly1, #s-ly2, #s-ly3", { opacity: 0 });
     gsap.set(".wipe-fill", { clipPath: "inset(0% 100% 0% 0%)" });
-    gsap.set(".duet-mark", { opacity: 0 });
+    gsap.set(".duet-mark, .note-part", { opacity: 0 });
     gsap.set("#s-sung", { clipPath: `inset(0px ${W - head(T0)}px 0px 0px)` });
     gsap.set("#s-pos", { scaleX: 0.1, transformOrigin: "0% 50%" });
     gsap.set("#s-cursor-in", { x: 1300, y: 640 });
@@ -1051,6 +1074,8 @@
     tl.to("#s-ly0", { opacity: 0, duration: 0.2 }, 3.35);
     tl.fromTo("#s-ly1", { opacity: 0, scale: 0.96, transformOrigin: "50% 30%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 3.4);
     tl.to(".duet-mark", { opacity: 1, duration: 0.3, stagger: 0.07 }, 3.4);
+    // the notes take their part's colour, as the lyrics and the bands
+    tl.to(".note-part", { opacity: 1, duration: 0.35 }, 3.4);
 
     // ---- step 2: record; only your lines and the together lines are judged (4 - 11.9 s) ----
     tl.to("#s-cursor-in", { x: 1626, y: 900, duration: 0.5, ease: "power3.inOut" }, 3.45);
@@ -1123,7 +1148,7 @@
     tl.set(".wipe-fill", { clipPath: "inset(0% 100% 0% 0%)" }, 12.4);
     tl.set("#s-ly3", { opacity: 0 }, 12.4);
     tl.set("#s-ly0", { opacity: 1 }, 12.4);
-    tl.set(".duet-mark", { opacity: 0 }, 12.4);
+    tl.set(".duet-mark, .note-part", { opacity: 0 }, 12.4);
     tl.set("#s-rec-red, #s-rec-stop, #s-recording, #s-pause-icon, #s-duet-on, #s-duet-t1", { opacity: 0 }, 12.4);
     tl.set("#s-rec-go, #s-play-icon, #s-duet, #s-duet-t0", { opacity: 1 }, 12.4);
     tl.set("#s-duet", { borderColor: "rgba(61,220,151,0.6)" }, 12.4);

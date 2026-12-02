@@ -26,6 +26,7 @@ class ModelSpec {
     required this.license,
     required this.files,
     this.params = const {},
+    this.revision = 'main',
   });
   final String id; // local directory name
   final String repo; // HF repo id
@@ -34,8 +35,12 @@ class ModelSpec {
   final List<ModelFile> files;
   final Map<String, dynamic> params; // model specific (MDX STFT params etc.)
 
+  /// The repo's branch or commit the files come from. A commit keeps the
+  /// pinned sha256 values valid when the repo gets a new version.
+  final String revision;
+
   int get totalBytes => files.fold(0, (a, f) => a + f.bytes);
-  Uri fileUrl(String name) => Uri.parse('https://huggingface.co/$repo/resolve/main/$name');
+  Uri fileUrl(String name) => Uri.parse('https://huggingface.co/$repo/resolve/$revision/$name');
 }
 
 class ModelRegistry {
@@ -175,10 +180,27 @@ class ModelRegistry {
     ],
   );
 
+  /// Duet Arranger (Hikari-Tsai): splits a song's lyrics into the two
+  /// singers' parts for duets and duet battles. Two small tree models read
+  /// in Dart (see duet_arranger.dart). Optional, downloaded the first time a
+  /// duet is chosen.
+  static const duetArranger = ModelSpec(
+    id: 'duet-arranger',
+    repo: 'aaatmy/duet-arranger',
+    revision: '1b61ba44f98aa4d6495e3e6de84bd4ebe49524d7',
+    title: 'Duet Arranger (duet parts)',
+    license: 'MIT',
+    files: [
+      ModelFile('chorus.onnx', 326519, '1ca0001ab3cc747cfa57bd939893c27d217ba320303265c9fff864f9a70e2f38'),
+      ModelFile('switch.onnx', 326519, '839c4b40eafa63240f8c397f6316feebe739c2fa34f7b6d0590976541e92c96c'),
+      ModelFile('config.json', 2973, '90d33135c3fedc6fc5e6186aa53a0fb9da68253e7afe27746ffd17e8444defa4'),
+    ],
+  );
+
   /// The Whisper build for this platform.
   static ModelSpec get whisperLarge => Platform.isMacOS ? whisperLargeInt8 : whisperLargeF32;
 
-  static final all = [swiftF0, mdxVocals, mdxInstrumental, gameLarge, gameSmall, beatThis, jaReading, whisperLarge];
+  static final all = [swiftF0, mdxVocals, mdxInstrumental, gameLarge, gameSmall, beatThis, jaReading, duetArranger, whisperLarge];
 
   /// Models required for the default pipeline.
   static const required = [swiftF0, mdxVocals, mdxInstrumental, gameLarge, beatThis];

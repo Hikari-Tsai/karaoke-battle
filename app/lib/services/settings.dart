@@ -233,6 +233,24 @@ class AppSettings extends ChangeNotifier {
   /// Vocal return: hear the microphone through the app's output.
   bool get vocalReturn => _get('vocal_return', false);
   Future<void> setVocalReturn(bool v) => _set('vocal_return', v);
+  /// Level of the vocal return (linear, 0..2; 1 = as captured).
+  double get vocalReturnGain => _get('vocal_return_gain', 1.0);
+  Future<void> setVocalReturnGain(double v) => _set('vocal_return_gain', v.clamp(0.0, 2.0).toDouble());
+
+  /// A duet battle: level of the opponent's recorded voice (linear, 0..2).
+  double get partnerVoiceGain => _get('partner_voice_gain', 1.0);
+  Future<void> setPartnerVoiceGain(double v) => _set('partner_voice_gain', v.clamp(0.0, 2.0).toDouble());
+
+  /// items.json has been saved with its signature on this computer: from
+  /// then on a copy without one is treated as edited (see signed_json.dart).
+  bool get itemsSigned => _get('items_signed', false);
+  Future<void> setItemsSigned(bool v) => _set('items_signed', v);
+
+  /// A duet battle: the hall reverb on the opponent's voice (mix 0..1).
+  bool get partnerReverbOn => _get('partner_reverb_on', true);
+  Future<void> setPartnerReverbOn(bool v) => _set('partner_reverb_on', v);
+  double get partnerReverbMix => _get('partner_reverb_mix', 0.25);
+  Future<void> setPartnerReverbMix(double v) => _set('partner_reverb_mix', v.clamp(0.0, 1.0).toDouble());
   bool get vocalReturnWarned => _get('vocal_return_warned', false);
   Future<void> setVocalReturnWarned(bool v) => _set('vocal_return_warned', v);
 
@@ -356,6 +374,11 @@ class AppSettings extends ChangeNotifier {
   bool get youtubeSkipVerify => _prefs.getBool('youtube_skip_verify') ?? false;
   Future<void> setYoutubeSkipVerify(bool v) => _set('youtube_skip_verify', v);
 
+  /// 開發模式: 綠界 and 歐付寶's back-office test alerts count as donations
+  /// (points, item points, achievements). Only with dev features on.
+  bool get cheerCountTests => _prefs.getBool('cheer_count_tests') ?? false;
+  Future<void> setCheerCountTests(bool v) => _set('cheer_count_tests', v);
+
   /// The 贊助成功動畫網址 of 'ecpay' or 'opay', or the live video of 'youtube'.
   String alertUrlOf(String provider) => switch (provider) { 'opay' => opayAlertUrl, 'youtube' => youtubeLiveUrl, _ => ecpayAlertUrl };
   Future<void> setAlertUrlOf(String provider, String v) => switch (provider) { 'opay' => setOpayAlertUrl(v), 'youtube' => setYoutubeLiveUrl(v), _ => setEcpayAlertUrl(v) };
@@ -369,9 +392,4 @@ class AppSettings extends ChangeNotifier {
   static const cheerTwdPerPointMin = 150;
   int get cheerTwdPerPoint => _get('cheer_twd_per_point', cheerTwdPerPointDefault).clamp(cheerTwdPerPointMin, 100000).toInt();
   Future<void> setCheerTwdPerPoint(int v) => _set('cheer_twd_per_point', v.clamp(cheerTwdPerPointMin, 100000).toInt());
-  /// 開發模式: 綠界 and 歐付寶's back-office test alerts count as donations
-  /// (points, item points, achievements). Only with dev features on.
-  bool get cheerCountTests => _prefs.getBool('cheer_count_tests') ?? false;
-  Future<void> setCheerCountTests(bool v) => _set('cheer_count_tests', v);
-
 }

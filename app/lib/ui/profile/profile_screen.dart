@@ -16,6 +16,7 @@ import '../widgets/info_tip.dart';
 import '../widgets/rank.dart';
 import '../widgets/reveal.dart';
 import 'achievements_view.dart';
+import 'grant_dialog.dart';
 import 'items_view.dart';
 import 'singing_avatar.dart';
 
@@ -205,7 +206,12 @@ class _ProfileCardState extends State<_ProfileCard> {
             width: 240,
             height: 240,
             child: Stack(clipBehavior: Clip.none, children: [
-              SingingAvatar(kind: kind, size: 240),
+              // A double click on the singer opens the gift codes (兌換碼).
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onDoubleTap: () => showGrantDialog(context),
+                child: SingingAvatar(kind: kind, size: 240),
+              ),
               // The best rank ever reached, stuck on like a sticker.
               if (bestRankOf(context.watch<AchievementService>()) case final rank?)
                 Positioned(right: -14, bottom: 14, child: RankSticker(rank: rank)),

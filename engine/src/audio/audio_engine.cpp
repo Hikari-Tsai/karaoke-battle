@@ -186,6 +186,7 @@ struct ke_audio {
     std::atomic<float> click_gain{0.f};           // 0 = metronome off
     // ---- vocal return (mic -> output) + hall reverb ------------------------------
     std::atomic<bool> vocal_return{false};
+    std::atomic<float> vocal_return_gain{1.f};    // level of the return when on
     std::atomic<bool> reverb_on{false};
     std::atomic<float> reverb_mix{0.25f};
     std::unique_ptr<ke::HallReverb> reverb;       // null when the rate is above 48 kHz
@@ -207,6 +208,8 @@ struct ke_audio {
     float alt_mix = 0.f;                          // 0 main .. 1 alt, crossfaded toward track_select
     float alt_target = 0.f;
     float alt_step = 0.f;                         // per frame (20 ms fade)
+    std::atomic<float> alt_voice_gain{1.f};       // share of the alt stem's difference from the main one
+    float alt_depth = 1.f;                        // faded toward alt_voice_gain
     float guide_mix = 0.f;                        // 0..1, faded toward guide_on
     float guide_target = 0.f;
     Guide* cur_guide = nullptr;                   // this block's guide
@@ -220,16 +223,21 @@ struct ke_audio {
         if (m <= 0.f || !cur_guide || f < 0 || f >= static_cast<int64_t>(cur_guide->samples.size())) return 0.f;
         return cur_guide->samples[static_cast<size_t>(f)] * m;
     }
-    // Track sample with the stems mixed by `m`.
+    // Track sample with the stems mixed by `m` (above 1 the alt stem's
+    // difference from the main one is boosted, see alt_voice_gain).
     static float stem(const std::vector<float>& a, const std::vector<float>& b, size_t f, float m) {
         if (m <= 0.f || b.empty()) return a[f];
-        if (m >= 1.f) return b[f];
+        if (m == 1.f) return b[f];
         return a[f] + (b[f] - a[f]) * m;
     }
+    // The next frame's stem mix: the crossfade times the alt depth.
     float next_alt() {
-        const float m = alt_mix;
+        const float m = alt_mix * alt_depth;
         if (alt_mix < alt_target) alt_mix = std::min(alt_target, alt_mix + alt_step);
         else if (alt_mix > alt_target) alt_mix = std::max(alt_target, alt_mix - alt_step);
+        const float d = alt_voice_gain.load(std::memory_order_relaxed);
+        if (alt_depth < d) alt_depth = std::min(d, alt_depth + alt_step);
+        else if (alt_depth > d) alt_depth = std::max(d, alt_depth - alt_step);
         return m;
     }
     float applied_gain = 1.f;
@@ -340,8 +348,8 @@ void ke_audio::set_stretch(bool enable) {
             const int64_t f = begin + i;
             const bool ok = t && f >= 0 && f < t->frames;
             const float gs = guide_at(f, guide_mix);
-            preroll_l[i] = ok ? stem(t->left, t->alt_left, static_cast<size_t>(f), alt_mix) + gs : 0.f;
-            preroll_r[i] = ok ? stem(t->right, t->alt_right, static_cast<size_t>(f), alt_mix) + gs : 0.f;
+            preroll_l[i] = ok ? stem(t->left, t->alt_left, static_cast<size_t>(f), alt_mix * alt_depth) + gs : 0.f;
+            preroll_r[i] = ok ? stem(t->right, t->alt_right, static_cast<size_t>(f), alt_mix * alt_depth) + gs : 0.f;
         }
         float* ins[2] = {preroll_l.data(), preroll_r.data()};
         stretch.seek(ins, seek_len, 1.0);
@@ -367,6 +375,7 @@ void ke_audio::render_block(float* out, ma_uint32 frames) {
     const bool play = playing.load(std::memory_order_acquire) && t;
     if (!play) {
         alt_mix = alt_target;                     // nothing audible to fade while paused
+        alt_depth = alt_voice_gain.load(std::memory_order_relaxed);
         guide_mix = guide_target;
         for (ma_uint32 i = 0; i < frames * 2; ++i) out[i] = 0.f;
         const int64_t audible = stretch_active ? std::max<int64_t>(0, cursor - stretch_latency) : cursor;
@@ -441,7 +450,7 @@ void ke_audio::render_block(float* out, ma_uint32 frames) {
 // clean next time.
 void ke_audio::mix_vocal_return(float* out, const float* in, ma_uint32 frames) {
     const bool on = in && vocal_return.load(std::memory_order_relaxed);
-    const float target_gain = on ? 1.f : 0.f;
+    const float target_gain = on ? vocal_return_gain.load(std::memory_order_relaxed) : 0.f;
     const float target_mix = reverb && reverb_on.load(std::memory_order_relaxed)
                                  ? std::clamp(reverb_mix.load(std::memory_order_relaxed), 0.f, 1.f)
                                  : 0.f;
@@ -1258,6 +1267,20 @@ KE_API int ke_audio_set_click_gain(ke_audio* a, float gain) {
 KE_API int ke_audio_set_vocal_return(ke_audio* a, int on) {
     if (!a) return ke::fail(KE_ERR_INVALID_ARG, "audio is null");
     a->vocal_return.store(on != 0, std::memory_order_relaxed);
+    return KE_OK;
+}
+
+KE_API int ke_audio_set_vocal_return_gain(ke_audio* a, float gain) {
+    if (!a) return ke::fail(KE_ERR_INVALID_ARG, "audio is null");
+    if (!(gain >= 0.f && gain <= 4.f)) return ke::fail(KE_ERR_INVALID_ARG, "vocal return gain out of range");
+    a->vocal_return_gain.store(gain, std::memory_order_relaxed);
+    return KE_OK;
+}
+
+KE_API int ke_audio_set_alt_voice_gain(ke_audio* a, float gain) {
+    if (!a) return ke::fail(KE_ERR_INVALID_ARG, "audio is null");
+    if (!(gain >= 0.f && gain <= 2.f)) return ke::fail(KE_ERR_INVALID_ARG, "alt voice gain out of range");
+    a->alt_voice_gain.store(gain, std::memory_order_relaxed);
     return KE_OK;
 }
 

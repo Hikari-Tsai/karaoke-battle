@@ -12,10 +12,8 @@ import '../shell.dart' show AppShell;
 import '../sing/piano_roll.dart' show PianoRollPainter;
 import '../sing/sing_screen.dart';
 
-import '../../services/dev_mode.dart';
 import '../../services/prep_pipeline.dart';
 import '../../services/replay_library.dart';
-import '../../services/settings.dart';
 import '../../services/song_library.dart';
 import '../../state/app_services.dart';
 import '../../state/i18n.dart';
@@ -461,7 +459,6 @@ class _ReplayCardState extends State<_ReplayCard> {
     final inProgress = song != null && stage != PrepStage.done && stage != PrepStage.failed;
     final ready = song != null && song.stage == PrepStage.done && !(status != null && status.stage != PrepStage.done && status.stage != PrepStage.failed);
     final failed = song != null && song.stage == PrepStage.failed && status == null;
-    final battleOpen = battleEnabled(context.watch<AppSettings>());
     // Before the song is prepared, the cover that came with it.
     final thumbPath = song != null ? services.library.files(song).shownThumb : (r.hasCover ? r.cover : null);
     final thumb = thumbPath != null && File(thumbPath).existsSync() ? File(thumbPath) : null;
@@ -601,17 +598,14 @@ class _ReplayCardState extends State<_ReplayCard> {
                   FilledButton.icon(onPressed: () => _watch(song), icon: const Icon(Icons.play_circle_outline), label: Text(tr('replays.watch'))),
                   // Shadow battle: sing the song against this take, when its
                   // sharer accepts challenges.
-                  // Battles are not out yet: greyed out outside 開發模式.
                   Tooltip(
-                    message: !battleOpen
-                        ? tr('battle.comingSoon')
-                        : (r.acceptsChallenge ? tr('replays.battleTip', {'player': _player}) : tr('replays.noChallenge', {'player': _player})),
+                    message: r.acceptsChallenge ? tr('replays.battleTip', {'player': _player}) : tr('replays.noChallenge', {'player': _player}),
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: PianoRollPainter.ghostColor,
-                        side: BorderSide(color: PianoRollPainter.ghostColor.withValues(alpha: battleOpen && r.acceptsChallenge ? 0.6 : 0.2)),
+                        side: BorderSide(color: PianoRollPainter.ghostColor.withValues(alpha: r.acceptsChallenge ? 0.6 : 0.2)),
                       ),
-                      onPressed: battleOpen && r.acceptsChallenge ? () => _battle(song) : null,
+                      onPressed: r.acceptsChallenge ? () => _battle(song) : null,
                       icon: const Icon(Icons.sports_kabaddi),
                       label: Text(tr('replays.battle')),
                     ),

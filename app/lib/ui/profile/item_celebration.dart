@@ -14,6 +14,7 @@ import '../../services/settings.dart';
 import '../../state/i18n.dart';
 import '../results/score_reveal.dart' show ResultSfx;
 import '../widgets/achievement_events.dart' show AchievementHold;
+import '../widgets/app_dialog.dart';
 import '../widgets/shine.dart';
 import 'achievement_celebration.dart' show CelebrationBurstPainter;
 import 'items_view.dart' show ItemMedal, itemColor, resetLabel;
@@ -73,7 +74,7 @@ class _ItemCelebrationState extends State<ItemCelebration> with TickerProviderSt
       return;
     }
     if (!settings.resultSounds || widget.time != null) return;
-    final name = widget.gain.daily ? 'daily' : 'item';
+    final name = widget.gain.daily || widget.gain.gift ? 'daily' : 'item';
     final sfx = _sfx = ResultSfx.of(settings, only: [name]);
     await sfx.preload();
     if (mounted) unawaited(sfx.play(name));
@@ -156,9 +157,12 @@ class _ItemCelebrationState extends State<ItemCelebration> with TickerProviderSt
     final items = _items;
     const gold = Color(0xFFE5A823);
     final accent = items.isEmpty ? gold : itemColor(items.first.key);
-    final kicker = widget.gain.daily ? tr('items.gotDaily') : tr('items.got');
+    final gift = widget.gain.gift;
+    final kicker = gift ? tr('items.gotGift') : (widget.gain.daily ? tr('items.gotDaily') : tr('items.got'));
     final kickerStyle = theme.textTheme.titleMedium?.copyWith(color: accent, fontWeight: FontWeight.w900, letterSpacing: 6 + 6 * (1 - _appear(t, 0.4, 0.6)));
-    final pill = widget.gain.daily
+    final pill = gift
+        ? (widget.gain.note.isNotEmpty ? widget.gain.note : tr('items.giftLeft', {'left': widget.balance ?? 0}))
+        : widget.gain.daily
         ? [
             if (widget.gain.points > 0) tr('items.gotPoints', {'n': widget.gain.points}),
             if (widget.nextReset != null) tr('items.nextReset', {'at': resetLabel(widget.nextReset!)}),
@@ -265,7 +269,7 @@ class _ItemCelebrationState extends State<ItemCelebration> with TickerProviderSt
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(widget.gain.daily ? Icons.schedule : Icons.stars, size: 20, color: Colors.white),
+                Icon(gift ? Icons.card_giftcard : (widget.gain.daily ? Icons.schedule : Icons.stars), size: 20, color: Colors.white),
                 const SizedBox(width: 8),
                 Text(pill, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
               ]),
@@ -298,13 +302,36 @@ class _ItemGainPopupsState extends State<ItemGainPopups> {
     super.initState();
     _sub = _items.gains.listen(_onGain);
     AchievementHold.notifier.addListener(_onHold);
+    _items.addListener(_checkIntegrity);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _items.takeMissed().forEach(_onGain);
+      _checkIntegrity();
+    });
+  }
+
+  /// items.json was edited or unreadable when it was loaded: said once.
+  void _checkIntegrity() {
+    if (!mounted || !_items.loaded) return;
+    final i = _items.takeIntegrity();
+    if (i == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        builder: (ctx) => AppDialog(
+          icon: const Icon(Icons.gpp_maybe_outlined, size: 32),
+          title: Text(tr('items.integrityTitle')),
+          content: SizedBox(width: 440, child: Text(tr(i == ItemsIntegrity.restored ? 'items.integrityRestored' : 'items.integrityReset'))),
+          actions: [FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('ok')))],
+        ),
+      );
     });
   }
 
   @override
   void dispose() {
+    _items.removeListener(_checkIntegrity);
     _sub?.cancel();
     AchievementHold.notifier.removeListener(_onHold);
     super.dispose();

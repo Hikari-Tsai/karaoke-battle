@@ -163,7 +163,7 @@ Future<ReplayData> loadReplayData(AppServices services, Song song, TakeInfo take
   if (spans.isEmpty && mine != null && notesJsonPath == null) {
     try {
       final lines = (await services.pipeline.loadLyrics(song)).primaryTrack?.shownLines ?? const <LyricLine>[];
-      if (lines.isNotEmpty) spans = (await loadDuetPlan(files, lines)).spans(lines);
+      if (lines.isNotEmpty) spans = (await loadDuetPlan(services.models, files, lines)).spans(lines);
     } catch (_) {}
   }
   if (spans.isEmpty) duetMine = null;

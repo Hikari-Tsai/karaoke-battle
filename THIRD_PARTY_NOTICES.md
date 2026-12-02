@@ -63,4 +63,4 @@ Citations for the papers behind the models and the scoring metrics are in `docs/
 
 ## Flutter packages
 
-See `app/pubspec.yaml`; all are BSD-3/MIT licensed (media_kit is MIT and bundles libmpv, LGPL).
+See `app/pubspec.yaml`; all are BSD-3/MIT licensed (media_kit is MIT and bundles libmpv, LGPL), except `cryptography` (Ed25519 for gift codes), Apache License 2.0.

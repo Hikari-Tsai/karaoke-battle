@@ -250,7 +250,7 @@
           <article class="feature">
             <div class="feature-text">
               <h3 data-i18n="f3.t">提供升降KEY、人聲監聽與空間殘響功能</h3>
-              <p data-i18n="f3.p1">升降 Key 讓伴奏與參考音符一起移調。人聲返送把你的聲音和音樂一起送到耳機，還能加上 Hall 殘響。</p>
+              <p data-i18n="f3.p1">升降 Key 讓伴奏與參考音符一起移調。人聲返送把你的聲音和音樂一起送到耳機，音量可以調整（0–200%），還能加上 Hall 殘響。</p>
             </div>
             <video class="loop" muted loop playsinline preload="none" poster="assets/key-voice.jpg" aria-label="升降 Key、人聲返送與 Hall 殘響的混合比例（示意動畫）" data-i18n-aria="a.key"><source src="assets/key-voice.mp4" type="video/mp4" /></video>
           </article>
@@ -304,18 +304,18 @@
           <article class="feature">
             <div class="feature-text">
               <h3 data-i18n="f9.t">合唱模式</h3>
-              <p data-i18n="f9.p1">選「我唱 A 分部」或「我唱 B 分部」，App 依歌詞自動分部：主歌一句一句輪流，副歌先 A、再 B，最後一起唱。歌詞標上「你」「對方」「合唱」，輪到對方的段落整段變暗。</p>
+              <p data-i18n="f9.p1">選「我唱 A 分部」或「我唱 B 分部」，App 用 AI 模型讀歌詞和時間，自動判斷哪幾句輪流、哪幾句一起唱，讓兩人唱的長度差不多、在停頓處換人（第一次使用時下載，約 650 KB）。歌詞標上「你」「對方」「合唱」，鋼琴卷軸上的音符也跟著換色：你唱的是黃色、對方是淡藍色、一起唱是綠色；輪到對方的段落整段變暗。</p>
               <p data-i18n="f9.p2">勾選「對方由原唱演唱」就像跟原唱合唱。只計分你的句子和合唱的句子，對方的句子不會出現 MISS。</p>
             </div>
-            <video class="loop" muted loop playsinline preload="none" poster="assets/duet.jpg" aria-label="選我唱 A 分部，歌詞標上你、對方、合唱，對方段落變暗，只有你和合唱的句子跳出判定（示意動畫）" data-i18n-aria="a.duet"><source src="assets/duet.mp4" type="video/mp4" /></video>
+            <video class="loop" muted loop playsinline preload="none" poster="assets/duet.jpg?v=2" aria-label="選我唱 A 分部，歌詞標上你、對方、合唱，音符跟著換成分部的顏色，對方段落變暗，只有你和合唱的句子跳出判定（示意動畫）" data-i18n-aria="a.duet"><source src="assets/duet.mp4?v=2" type="video/mp4" /></video>
           </article>
 
           <article class="feature flip">
             <div class="feature-text">
-              <h3 data-i18n="f10.t">對戰（即將開放）</h3>
+              <h3 data-i18n="f10.t">對戰</h3>
               <p data-i18n="f10.p1">用朋友傳來的重播檔當對手：對手的音高以淡藍色曲線跟著一起播放，對戰板即時比較雙方的音準命中率，顯示領先或落後，下方有拔河條。</p>
               <p data-i18n="f10.p2">唱完用正式總分判定勝負，六個分項並排比較，按「再戰一次」直接再比。只有分享的人勾選「接受挑戰」才能對戰。</p>
-              <p class="feature-note" data-i18n="f10.p3">註：2.0.0 正式版的對戰按鈕還是反灰，尚未開放。</p>
+              <p data-i18n="f10.p3">合唱時開對戰，對手會唱另一個分部，對方的段落播的是對手錄下的聲音。按「人聲」可以調整雙方人聲的音量，也能替對方的聲音加上 Hall 殘響。</p>
             </div>
             <video class="loop" muted loop playsinline preload="none" poster="assets/battle.jpg" aria-label="對朋友的重播按對戰，你的音高線和對手的淡藍音高線一起出現，對戰板顯示領先落後，結果頁顯示勝利與分項比較（示意動畫）" data-i18n-aria="a.battle"><source src="assets/battle.mp4" type="video/mp4" /></video>
           </article>
@@ -394,6 +394,7 @@
             <li data-i18n="te10"><b>AI演唱建議（需連網）</b>透過關鍵資料檔案與 LLM 互動取得歌曲演唱建議，可使用 API Key，或自行把數據貼到慣用的聊天 AI 內進行分析（這將會消耗您少許 Token）。</li>
             <li data-i18n="te11"><b>API Key 以系統鑰匙圈加密保存</b>macOS 存在登入鑰匙圈；Windows 以 AES-GCM 加密，金鑰放在認證管理員。Key 不會寫進設定檔、記錄檔或問題回報，只透過 HTTPS 傳給你選的 AI 服務。</li>
             <li data-i18n="te12"><b>自行匯入伴奏的自動對齊</b>在曲庫歌曲的「⋯」選單選「匯入伴奏…」，就能用官方伴奏或 KTV 伴奏取代自動分離的伴奏。三階段對齊，先經過快速傅立葉轉換（FFT）取得包絡線對齊之後，利用音軌計算餘弦相似取得精細對齊，最後再經過演算法重複校驗。</li>
+            <li data-i18n="te13"><b>更合理的合唱與對戰分部</b>使用 350 首歌曲訓練的梯度提升樹（GBT）模型，結合動態規劃算法，判斷哪幾句一起唱、在哪裡換人，讓對戰的分部分配更合理。</li>
           </ul>
           <p class="more"><a href="https://github.com/Hikari-Tsai/karaoke-battle/blob/main/docs/TECH.md" data-i18n="te.more">完整技術說明</a></p>
         </div>

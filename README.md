@@ -90,15 +90,15 @@ F0 曲線，結束後依音準、節奏、安定度、顫音、抑揚與長音�
 
 ### 合唱模式
 
-演唱畫面錄音鈕旁按「合唱」，選「我唱 A 分部」或「我唱 B 分部」。App 依歌詞自動分部：主歌一句一句輪流，副歌先 A、再 B，最後一起唱。歌詞前面標上「你」（金色）、「對方」（藍色）或「合唱」（綠色），鋼琴卷軸上方有同色的色帶，輪到對方的段落整段變暗。勾選「對方由原唱演唱」時，輪到對方就自動切到原曲，像跟原唱合唱。只判定、只計分你的句子和合唱的句子，對方的句子不會出現 MISS；結果頁會標示「合唱・A 分部」。
+演唱畫面錄音鈕旁按「合唱」，選「我唱 A 分部」或「我唱 B 分部」。App 用 [Duet Arranger](https://huggingface.co/aaatmy/duet-arranger) 模型依歌詞和時間自動分部：哪幾句兩人一起唱、在哪裡換人由模型判斷，再讓兩人唱的長度差不多、每段不會太短、在停頓處換人（第一次使用時才下載，約 650 KB）。歌詞前面標上「你」（金色）、「對方」（藍色）或「合唱」（綠色），鋼琴卷軸上方有同色的色帶，輪到對方的段落整段變暗。勾選「對方由原唱演唱」時，輪到對方就自動切到原曲，像跟原唱合唱。只判定、只計分你的句子和合唱的句子，對方的句子不會出現 MISS；結果頁會標示「合唱・A 分部」。
 
-<p align="center"><img src="docs/media/duet.gif" width="720" alt="按「合唱」選「我唱 A 分部」，歌詞標上你、對方、合唱並以金、藍、綠色區分，卷軸上方出現色帶、對方段落變暗；錄音時只有你的句子和合唱句跳出判定，結果頁標示「合唱・A 分部」"></p>
+<p align="center"><img src="docs/media/duet.gif" width="720" alt="按「合唱」選「我唱 A 分部」，歌詞標上你、對方、合唱並以金、藍、綠色區分，卷軸上方出現色帶、音符跟著換成同樣的顏色、對方段落變暗；錄音時只有你的句子和合唱句跳出判定，結果頁標示「合唱・A 分部」"></p>
 
 <p align="center"><sub>這一段是示意動畫，不是實際操作的錄影。</sub></p>
 
-### 對戰（即將開放）
+### 對戰
 
-用朋友傳來的重播檔當對手：在「重播/對戰」頁的重播卡片按「對戰」。對手唱的音高以淡藍色曲線跟著播放出現在鋼琴卷軸上，並自動移到你唱的 key；卷軸上方的對戰板即時比較雙方的音準命中率，顯示領先或落後幾 %，下方有拔河條。唱完結果頁多一張「對戰結果」卡，用正式總分判定勝利、惜敗或平手，六個分項並排比較，按「再戰一次」直接再比。只有分享的人匯出時勾選「接受挑戰」才能對戰；合唱時開對戰，對手會唱另一個分部。2.0.0 正式版的對戰按鈕還是反灰，尚未開放。
+用朋友傳來的重播檔當對手：在「重播/對戰」頁的重播卡片按「對戰」。對手唱的音高以淡藍色曲線跟著播放出現在鋼琴卷軸上，並自動移到你唱的 key；卷軸上方的對戰板即時比較雙方的音準命中率，顯示領先或落後幾 %，下方有拔河條。唱完結果頁多一張「對戰結果」卡，用正式總分判定勝利、惜敗或平手，六個分項並排比較，按「再戰一次」直接再比。只有分享的人匯出時勾選「接受挑戰」才能對戰；合唱時開對戰，對手會唱另一個分部。
 
 <p align="center"><img src="docs/media/battle.gif" width="720" alt="在重播/對戰頁對朋友小明的重播按「對戰」，演唱時你的音高線和對手的淡藍音高線一起出現，對戰板即時顯示音準命中率的領先落後與拔河條，結果頁的對戰結果卡顯示勝利、91.2 : 88.6 與六個分項比較"></p>
 
@@ -206,6 +206,7 @@ YouTube 影片有字幕就直接當歌詞，用圓體（jf open 粉圓）顯示�
 | [aaatmy/swift-f0-onnx](https://huggingface.co/aaatmy/swift-f0-onnx) | 即時與離線 F0 | Lars Nieradzik | MIT |
 | [aaatmy/beat-this-onnx](https://huggingface.co/aaatmy/beat-this-onnx) | 節拍、重拍與 BPM（拍線、節拍器） | CPJKU（Foscarin、Schlüter、Widmer） | MIT |
 | [aaatmy/kuromoji-ipadic-pack](https://huggingface.co/aaatmy/kuromoji-ipadic-pack) | 日文歌詞的羅馬拼音（遇到日文歌詞才下載） | kuromoji.js（Takuya Asano）、mecab-ipadic（NAIST） | Apache-2.0、IPADIC 條款 |
+| [aaatmy/duet-arranger](https://huggingface.co/aaatmy/duet-arranger) | 合唱與合唱對戰的 A／B 分部（兩個小型樹模型，第一次使用時才下載） | Hikari-Tsai | MIT |
 | [aaatmy/whisper-large-v3-onnx](https://huggingface.co/aaatmy/whisper-large-v3-onnx) | 沒有字幕的歌辨識歌詞、為貼上的歌詞對時（Whisper large-v3，選用，第一次使用時才下載） | OpenAI | Apache-2.0 |
 
 GAME、MDX-Net 與 SwiftF0 的鏡像都是上游官方檔案的原樣複製（未重新訓練、量化或匯出），只加上 manifest 與 SHA-256；Whisper 的鏡像是 onnx-community 對 openai/whisper-large-v3 所做 ONNX 匯出（含 int8 量化版）的原樣複製。

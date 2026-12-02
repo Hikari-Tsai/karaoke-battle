@@ -13,6 +13,7 @@ import '../../services/settings.dart';
 import '../../state/i18n.dart';
 import '../widgets/reveal.dart';
 import '../widgets/shine.dart';
+import 'grant_issue_dialog.dart';
 
 const _wandColor = Color(0xFFB57CFF);
 const _pointsColor = Color(0xFFE5A823);
@@ -54,6 +55,7 @@ IconData itemIcon(ItemKind k) => switch (k) {
       ItemKind.resonanceField => Icons.wifi_tethering,
       ItemKind.mentorTicket => Icons.school,
       ItemKind.weaknessGlasses => Icons.visibility, // drawn as glasses by ItemGlyph
+      ItemKind.mixTicket => Icons.graphic_eq,
     };
 
 /// An item's symbol in white: an icon, or a drawn one where no icon fits
@@ -125,6 +127,7 @@ Color itemColor(ItemKind k) => itemShades(k).$2;
       ItemKind.resonanceField => (const Color(0xFFA8F4FF), const Color(0xFF3FC8DE), const Color(0xFF1F7FA8)),
       ItemKind.mentorTicket => (const Color(0xFFFFE3A3), const Color(0xFFE9A93A), const Color(0xFFA86E12)),
       ItemKind.weaknessGlasses => (const Color(0xFFFFB3B8), const Color(0xFFFF5A6A), const Color(0xFFB8283A)),
+      ItemKind.mixTicket => (const Color(0xFFB8F5D0), const Color(0xFF36C98A), const Color(0xFF1C7F55)),
     };
 
 class _SparklePainter extends CustomPainter {
@@ -190,6 +193,13 @@ class ItemsSection extends StatelessWidget {
               onPressed: () => showItemsDevDialog(context),
               icon: const Icon(Icons.build_outlined, size: 18),
               label: Text(tr('items.devEdit')),
+            ),
+            const SizedBox(width: 8),
+            // Gift codes, signed with the key on this computer.
+            OutlinedButton.icon(
+              onPressed: () => showGrantIssueDialog(context),
+              icon: const Icon(Icons.card_giftcard, size: 18),
+              label: Text(tr('grantIssue.button')),
             ),
           ],
         ]),
@@ -285,6 +295,10 @@ class _ItemSlot extends StatelessWidget {
     final short = kind.cost - items.balance;
     final held = items.ownedOf(kind);
     final locked = !kind.available;
+    final lockedTip = kind == ItemKind.mixTicket ? tr('items.mixTicket.lockedTip') : tr('items.lockedTip');
+    // Bought with points only: neither kept nor topped up each day.
+    final chip = kind.kept ? tr('items.keptChip') : (kind.daily > 0 ? tr('items.dailyChip', {'n': kind.daily}) : tr('items.pointsOnlyChip'));
+    final chipTip = kind.kept ? tr('items.keptTip') : (kind.daily > 0 ? tr('items.dailyTip', {'n': kind.daily}) : tr('items.pointsOnlyTip'));
     return Opacity(
       opacity: locked ? 0.6 : 1,
       child: Container(
@@ -300,7 +314,7 @@ class _ItemSlot extends StatelessWidget {
           const Spacer(),
           if (locked)
             Tooltip(
-              message: tr('items.lockedTip'),
+              message: lockedTip,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
@@ -326,11 +340,11 @@ class _ItemSlot extends StatelessWidget {
           Flexible(child: Text(tr('items.${kind.name}.name'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
           const SizedBox(width: 8),
           Tooltip(
-            message: kind.kept ? tr('items.keptTip') : tr('items.dailyTip', {'n': kind.daily}),
+            message: chipTip,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
               decoration: BoxDecoration(border: Border.all(color: itemColor(kind).withValues(alpha: 0.5)), borderRadius: BorderRadius.circular(8)),
-              child: Text(kind.kept ? tr('items.keptChip') : tr('items.dailyChip', {'n': kind.daily}), style: theme.textTheme.labelSmall?.copyWith(color: itemColor(kind), fontWeight: FontWeight.w700)),
+              child: Text(chip, style: theme.textTheme.labelSmall?.copyWith(color: itemColor(kind), fontWeight: FontWeight.w700)),
             ),
           ),
         ]),
@@ -352,7 +366,7 @@ class _ItemSlot extends StatelessWidget {
           )
         else
         Tooltip(
-          message: locked ? tr('items.lockedTip') : (short > 0 ? tr('items.short', {'n': short}) : ''),
+          message: locked ? lockedTip : (short > 0 ? tr('items.short', {'n': short}) : ''),
           child: FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: itemColor(kind), foregroundColor: Colors.white),
             onPressed: locked || short > 0 ? null : () => confirmRedeem(context, kind),
@@ -431,6 +445,19 @@ Future<bool> confirmRedeem(BuildContext context, ItemKind kind) async {
         constraints: const BoxConstraints(maxWidth: 400),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(tr('items.${kind.name}.desc'), textAlign: TextAlign.center),
+          // The mix is made by machine: listen first.
+          if (kind == ItemKind.mixTicket) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0x33FFB020), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x88FFB020))),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.headphones, size: 20, color: Color(0xFFFFB020)),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('items.mixTicket.warn'), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700))),
+              ]),
+            ),
+          ],
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

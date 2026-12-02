@@ -345,6 +345,11 @@ class PianoRollPainter extends CustomPainter {
         canvas.drawRRect(r, edge);
       }
     }
+    // Duet: each note in the colour of the part singing it (as the lyrics
+    // and the strip along the top show it), by the span its middle falls in.
+    final duet = duetMine != null && duetSpans.isNotEmpty;
+    final partPaints = <DuetPart, List<Paint>>{};
+    var si = 0;
     for (var i = notes.firstVisible(t0); i < notes.length; i++) {
       final on = notes.onset[i];
       if (on > t1) break;
@@ -352,15 +357,23 @@ class PianoRollPainter extends CustomPainter {
       if (off < t0) continue;
       final yy = y(notes.pitch[i] + pitchShift);
       final rect = RRect.fromRectAndRadius(Rect.fromLTRB(x(on), yy - noteH / 2, math.max(x(off), x(on) + 2), yy + noteH / 2), radius);
+      final state = isStatic ? 3 : (pos >= on && pos < off ? 1 : (off <= pos ? 2 : 0));
+      DuetPart? part;
+      if (duet) {
+        final mid = (on + off) / 2;
+        while (si > 0 && (si >= duetSpans.length || duetSpans[si].start > mid)) {
+          si--;
+        }
+        while (si < duetSpans.length && duetSpans[si].end < mid) {
+          si++;
+        }
+        if (si < duetSpans.length && duetSpans[si].start <= mid) part = duetSpans[si].part;
+      }
       final Paint paint;
-      if (isStatic) {
-        paint = staticNote;
-      } else if (pos >= on && pos < off) {
-        paint = current;
-      } else if (off <= pos) {
-        paint = past;
+      if (part != null) {
+        paint = (partPaints[part] ??= _duetNotePaints(duetColor(part, duetMine!)))[state];
       } else {
-        paint = upcoming;
+        paint = [upcoming, current, past, staticNote][state];
       }
       canvas.drawRRect(rect, paint);
       if (live && on < pos) _paintHits(canvas, rect, on, off, x);
@@ -479,6 +492,16 @@ class PianoRollPainter extends CustomPainter {
     }
     canvas.restore();
   }
+
+  /// A duet part's note paints: upcoming, current, past, static (as the
+  /// theme's note colours vary). A little translucent, so the sung line
+  /// drawn over them stays readable.
+  static List<Paint> _duetNotePaints(Color c) => [
+        Paint()..color = c.withValues(alpha: 0.75),
+        Paint()..color = Color.lerp(c, Colors.white, 0.2)!,
+        Paint()..color = c.withValues(alpha: 0.4),
+        Paint()..color = c.withValues(alpha: 0.75),
+      ];
 
   void _paintDuet(Canvas canvas, double t0, double t1, double w, double h, double Function(double) x) {
     final mine = duetMine!;

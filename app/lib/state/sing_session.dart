@@ -235,6 +235,8 @@ class SingSession extends ChangeNotifier implements PlaybackClock {
     final st = services.settings;
     try {
       _live?.vocalReturn = st.vocalReturn;
+      _live?.vocalReturnGain = st.vocalReturnGain;
+      _live?.altVoiceGain = partnerVoiceGain;
       _live?.setReverb(st.reverbOn, st.reverbMix);
     } catch (_) {}
   }
@@ -467,6 +469,21 @@ class SingSession extends ChangeNotifier implements PlaybackClock {
     // track under the singer's own lines.
     if (duetPart != null && duetVoice) _duetBase = t;
     _selectTrack(t);
+  }
+
+  /// A battle is sung over the accompaniment (the track choice is hidden
+  /// then). Not saved as the singer's choice; in a duet the original still
+  /// sings the other part.
+  void useBacking() {
+    final l = _live;
+    if (l == null || !_canPlay(TrackKind.inst)) return;
+    if (duetPart != null && duetVoice) {
+      _duetBase = TrackKind.inst;
+      _followDuet(l.position);
+      if (track == TrackKind.midi) _selectTrack(TrackKind.inst, auto: true);
+    } else {
+      _selectTrack(TrackKind.inst, auto: true);
+    }
   }
 
   void _selectTrack(TrackKind t, {bool auto = false}) {
@@ -805,6 +822,11 @@ class SingSession extends ChangeNotifier implements PlaybackClock {
   /// other part sings. Null: the original sings it.
   String? partnerVoice;
 
+  /// The level of the voice on the alt stem: the opponent's in a duet
+  /// battle (see AppSettings.partnerVoiceGain), the original's as mixed
+  /// otherwise.
+  double get partnerVoiceGain => partnerVoice == null ? 1.0 : services.settings.partnerVoiceGain;
+
   /// Loads [mix] as the stem the other part plays over (null: the song's
   /// mix again), keeping the playing position and the selected stem.
   Future<void> setPartnerVoice(String? mix) async {
@@ -817,6 +839,7 @@ class SingSession extends ChangeNotifier implements PlaybackClock {
       await l.loadTracks(files.backingWav, alt: alt);
       partnerVoice = mix;
       _hasAlt = alt != null;
+      l.altVoiceGain = partnerVoiceGain;
       if (!_canPlay(track)) track = TrackKind.inst;
       l.selectTrack(_stemIndex(track));
       l.guide = track == TrackKind.midi;

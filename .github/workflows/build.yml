@@ -154,10 +154,19 @@ jobs:
       - name: flutter build macos --release
         if: steps.app.outputs.present == 'true'
         working-directory: app
+        env:
+          # The key items.json is signed with (app/lib/services/signed_json.dart).
+          KB_ITEMS_KEY: ${{ secrets.KB_ITEMS_KEY }}
         run: |
+          # A release must carry the key; other builds (pull requests from
+          # forks get no secrets) fall back to the development key.
+          if [[ -z "$KB_ITEMS_KEY" ]]; then
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "::error::the KB_ITEMS_KEY secret is not set"; exit 1; fi
+            echo "::warning::KB_ITEMS_KEY is not set: this build signs items.json with the development key"
+          fi
           flutter config --enable-macos-desktop
           flutter pub get
-          flutter build macos --release --build-name "${{ steps.ver.outputs.version }}" --build-number "${{ steps.ver.outputs.build_number }}"
+          flutter build macos --release --build-name "${{ steps.ver.outputs.version }}" --build-number "${{ steps.ver.outputs.build_number }}" --dart-define=KB_ITEMS_KEY="$KB_ITEMS_KEY"
 
       - name: Bundle engine + ONNX Runtime into the app
         if: steps.app.outputs.present == 'true'
@@ -417,10 +426,19 @@ jobs:
         if: steps.app.outputs.present == 'true'
         working-directory: app
         shell: pwsh
+        env:
+          # The key items.json is signed with (app/lib/services/signed_json.dart).
+          KB_ITEMS_KEY: ${{ secrets.KB_ITEMS_KEY }}
         run: |
+          # A release must carry the key; other builds (pull requests from
+          # forks get no secrets) fall back to the development key.
+          if (-not $env:KB_ITEMS_KEY) {
+            if ($env:GITHUB_REF -like 'refs/tags/v*') { Write-Host "::error::the KB_ITEMS_KEY secret is not set"; exit 1 }
+            Write-Host "::warning::KB_ITEMS_KEY is not set: this build signs items.json with the development key"
+          }
           flutter config --enable-windows-desktop
           flutter pub get
-          flutter build windows --release --build-name "${{ steps.ver.outputs.version }}" --build-number "${{ steps.ver.outputs.build_number }}"
+          flutter build windows --release --build-name "${{ steps.ver.outputs.version }}" --build-number "${{ steps.ver.outputs.build_number }}" "--dart-define=KB_ITEMS_KEY=$env:KB_ITEMS_KEY"
 
       - name: Bundle engine + ONNX Runtime + DirectML next to the exe
         if: steps.app.outputs.present == 'true'

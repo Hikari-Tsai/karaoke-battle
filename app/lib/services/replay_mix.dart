@@ -108,13 +108,19 @@ Future<ReplayStems> ensureReplayStems(
   return ReplayStems(backOut, hasVoice ? voiceOut : null);
 }
 
+/// Renders [input] through the hall reverb into [output] (mix 0..1).
+typedef ReverbRenderer = Future<void> Function(String input, String output, double mix);
+
 /// A duet battle: the song's own accompaniment with the opponent's recorded
 /// voice laid on it (take time + [offsetSeconds] = track time), as one file
 /// the sing screen plays where the opponent sings. [pitchShift] is the key
 /// the opponent sang in; their voice is shifted back to the song's key, so
 /// the singer's own key change moves both together. The voice sits about
 /// 2 dB under the accompaniment, as in a replay. Kept in [takeDir] and made
-/// again only when the accompaniment, the voice or the key changes.
+/// again only when the accompaniment, the voice, the key or the reverb
+/// changes. With [renderReverb] and a [reverbMix] above 0 the voice goes
+/// through the hall reverb first (one file per amount, so the engine loads
+/// the new one as a new stem).
 Future<String?> ensureBattleVoiceMix(
   Sidecars sidecars, {
   required String takeDir,
@@ -122,10 +128,15 @@ Future<String?> ensureBattleVoiceMix(
   required String backingWav,
   required double offsetSeconds,
   double pitchShift = 0,
+  double reverbMix = 0,
+  ReverbRenderer? renderReverb,
 }) async {
   if (!await File(voiceWav).exists() || !await File(backingWav).exists()) return null;
-  final out = p.join(takeDir, 'battle_voice_mix.wav');
-  final metaFile = File(p.join(takeDir, 'battle_voice_mix.json'));
+  // One file per reverb amount, so a change loads a new stem.
+  final rv = renderReverb == null ? 0 : (reverbMix.clamp(0.0, 1.0) * 100).round();
+  final name = rv == 0 ? 'battle_voice_mix' : 'battle_voice_mix_rv$rv';
+  final out = p.join(takeDir, '$name.wav');
+  final metaFile = File(p.join(takeDir, '$name.json'));
   final voiceSt = await File(voiceWav).stat();
   final stamp = jsonEncode({
     'v': 1,
@@ -133,17 +144,28 @@ Future<String?> ensureBattleVoiceMix(
     'voice': {'size': voiceSt.size, 'modified': voiceSt.modified.millisecondsSinceEpoch},
     'offset': offsetSeconds.toStringAsFixed(4),
     'shift': pitchShift.toStringAsFixed(2),
+    if (rv > 0) 'reverb': rv,
   });
   try {
     if (await metaFile.exists() && await metaFile.readAsString() == stamp && await File(out).exists() && await File(out).length() > 1024) return out;
   } catch (_) {}
   final ff = await sidecars.resolve(SidecarKind.ffmpeg);
   if (ff == null) return null;
+  // The hall reverb goes on the voice first (stereo, with its tail); if it
+  // cannot be rendered the voice stays dry.
+  var input = voiceWav;
+  final wet = p.join(takeDir, 'battle_voice_reverb.part.wav');
+  if (rv > 0) {
+    try {
+      await renderReverb!(voiceWav, wet, rv / 100);
+      input = wet;
+    } catch (_) {}
+  }
   var gain = 1.0;
   final voiceDb = await _meanVolumeDb(sidecars, ff, voiceWav);
   final backDb = await _meanVolumeDb(sidecars, ff, backingWav);
   if (voiceDb != null && backDb != null) gain = math.pow(10, (backDb - 2 - voiceDb).clamp(0.0, 24.0) / 20).toDouble();
-  final voice = <String>['aformat=channel_layouts=mono', 'aresample=44100'];
+  final voice = <String>[if (input == voiceWav) 'aformat=channel_layouts=mono', 'aresample=44100'];
   if (pitchShift.abs() > 1e-3) {
     final r = math.pow(2, -pitchShift / 12).toDouble();
     voice.addAll(['asetrate=${(44100 * r).toStringAsFixed(3)}', 'aresample=44100', 'atempo=${(1 / r).toStringAsFixed(6)}']);
@@ -156,10 +178,15 @@ Future<String?> ensureBattleVoiceMix(
   voice.addAll(['volume=${gain.toStringAsFixed(3)}', 'aformat=channel_layouts=stereo']);
   final tmp = '$out.part.wav';
   final code = await sidecars.run(ff, [
-    '-y', '-hide_banner', '-nostdin', '-i', backingWav, '-i', voiceWav, //
+    '-y', '-hide_banner', '-nostdin', '-i', backingWav, '-i', input, //
     '-filter_complex', '[0:a]aresample=44100,aformat=channel_layouts=stereo[b];[1:a]${voice.join(',')}[v];[b][v]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[m]',
     '-map', '[m]', '-c:a', 'pcm_s16le', tmp,
   ]);
+  if (input != voiceWav) {
+    try {
+      await File(wet).delete();
+    } catch (_) {}
+  }
   if (code != 0 || !await File(tmp).exists()) {
     try {
       await File(tmp).delete();
@@ -168,6 +195,13 @@ Future<String?> ensureBattleVoiceMix(
   }
   await File(tmp).rename(out);
   await metaFile.writeAsString(stamp);
+  // Mixes made with another reverb amount are not needed any more.
+  try {
+    for (final f in Directory(takeDir).listSync().whereType<File>()) {
+      final b = p.basenameWithoutExtension(f.path);
+      if (b.startsWith('battle_voice_mix') && b != name && !f.path.endsWith('.part.wav')) f.deleteSync();
+    }
+  } catch (_) {}
   return out;
 }
 

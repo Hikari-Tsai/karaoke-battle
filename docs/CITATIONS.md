@@ -138,6 +138,14 @@ please honor the MIT license by providing credit to UVR and its developers.」Ki
 }
 ```
 
+### 1.6 Duet Arranger（合唱分部）
+
+* 本專案作者的模型：<https://huggingface.co/aaatmy/duet-arranger>（MIT），程式與網頁版：
+  <https://github.com/Hikari-Tsai/duet-arranger>。
+* 兩個 scikit-learn `HistGradientBoostingClassifier`（chorus.onnx：這句是否兩人一起唱；switch.onnx：這裡是否換人），
+  只讀歌詞與時間，不需要音訊。App 直接讀 ONNX 檔裡的樹在 Dart 中計算（`app/lib/state/tree_ensemble.dart`），
+  分部的搜尋移植自該 repo 的 `python/arrange.py`（`app/lib/state/duet_arranger.dart`），同樣的輸入得到同樣的分部。
+
 ## 2. 評分演算法
 
 評分模組（[docs/SCORING.md](SCORING.md)）是自行實作的純 Dart 程式，沒有引入任何評分套件，

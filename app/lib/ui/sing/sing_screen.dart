@@ -15,7 +15,6 @@ import '../../services/items.dart';
 import '../../services/app_log.dart';
 import '../../services/replay_library.dart';
 import '../../services/replay_mix.dart' show ensureBattleVoiceMix;
-import '../../services/dev_mode.dart';
 import '../../services/settings.dart';
 import '../../services/song_library.dart';
 import '../../state/live_trace.dart' show PitchCategory;
@@ -424,38 +423,58 @@ class _SingScreenState extends State<SingScreen>
     if (pref == 'whole') return false;
     if (_lyrics == null) await _loadLyrics(s.files.lyricsJson);
     if (!mounted || (_lyrics?.shifted().primaryTrack?.lines ?? const <LyricLine>[]).isEmpty) return false;
-    await _setDuet(pref == 'b' ? DuetPart.b : DuetPart.a);
-    return true;
+    return _setDuet(pref == 'b' ? DuetPart.b : DuetPart.a);
   }
 
   /// Sings [part] of the lyrics split in two (null: the whole song).
-  Future<void> _setDuet(DuetPart? part, {bool fresh = false}) async {
+  /// Returns whether a part is now set: the split's model may first have to
+  /// be downloaded, and that can fail.
+  Future<bool> _setDuet(DuetPart? part, {bool fresh = false}) async {
     final s = _session;
-    if (s == null || s.recording) return;
+    if (s == null || s.recording) return false;
     if (part == null) {
       s.setDuet(null);
       setState(() {});
       if (_opponentReplay != null) await _refreshOpponent();
-      return;
+      return false;
     }
     final lines = _lyrics?.shifted().primaryTrack?.lines ?? const <LyricLine>[];
     if (lines.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('duet.needLyrics'))));
-      return;
+      return false;
     }
     if (_duetPlan == null || fresh || _duetPlan!.length != lines.length) {
+      final models = context.read<AppServices>().models;
+      final messenger = ScaffoldMessenger.of(context);
       setState(() => _duetBusy = true);
+      var told = false;
       try {
-        _duetPlan = await loadDuetPlan(s.files, lines);
+        _duetPlan = await loadDuetPlan(
+          models,
+          s.files,
+          lines,
+          onDownload: (_) {
+            if (told) return;
+            told = true;
+            messenger.showSnackBar(SnackBar(content: Text(tr('duet.downloading'))));
+          },
+        );
+      } catch (e) {
+        AppLog.warn('duet plan: $e');
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(SnackBar(content: Text(tr('duet.modelFailed'))));
+        return false;
       } finally {
         if (mounted) setState(() => _duetBusy = false);
       }
+      if (told) messenger.hideCurrentSnackBar();
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     s.setDuet(part, plan: _duetPlan, lines: lines);
     setState(() {});
     // The opponent now sings the other part.
     if (_opponentReplay != null) await _refreshOpponent();
+    return true;
   }
 
   /// Placeholder for the lyrics menu of a song without lyrics.
@@ -544,6 +563,8 @@ class _SingScreenState extends State<SingScreen>
         if (o.sangPart != null && s != null) switchTo = _otherPart(o.sangPart!);
       }
       if (mounted && gen == _opponentGen) setState(() => _opponent = switchTo == null ? o : null);
+      // The track buttons are hidden in a battle: it plays the accompaniment.
+      if (mounted && gen == _opponentGen && switchTo == null) s?.useBacking();
       // In a duet their own voice sings their part, not the original.
       if (mounted && gen == _opponentGen && switchTo == null) await _syncPartnerVoice(r, o);
     } on DuetPartMissing catch (e) {
@@ -566,17 +587,20 @@ class _SingScreenState extends State<SingScreen>
   Future<void> _syncPartnerVoice(ImportedReplay r, BattleOpponent o) async {
     final s = _session;
     if (s == null) return;
-    final sidecars = context.read<AppServices>().sidecars;
+    final services = context.read<AppServices>();
+    final st = services.settings;
     String? mix;
     if (o.part != null && s.duetPart != null && s.hasInst) {
       try {
         mix = await ensureBattleVoiceMix(
-          sidecars,
+          services.sidecars,
           takeDir: r.dir,
           voiceWav: r.take.wav,
           backingWav: s.files.backingWav,
           offsetSeconds: await SingSession.takeTimeOffset(r.take),
           pitchShift: o.pitchShift,
+          reverbMix: st.partnerReverbOn ? st.partnerReverbMix : 0,
+          renderReverb: (input, output, m) => services.engine.renderReverb(input, output, mix: m, tailSeconds: 3),
         );
       } catch (e) {
         AppLog.warn('battle voice mix: $e');
@@ -584,6 +608,20 @@ class _SingScreenState extends State<SingScreen>
     }
     if (!mounted || s != _session) return;
     await s.setPartnerVoice(mix);
+  }
+
+  /// The opponent's voice is mixed again (its reverb changed).
+  bool _partnerMixing = false;
+
+  Future<void> _remixPartnerVoice() async {
+    final r = _opponentReplay, o = _opponent;
+    if (r == null || o == null || _partnerMixing) return;
+    setState(() => _partnerMixing = true);
+    try {
+      await _syncPartnerVoice(r, o);
+    } finally {
+      if (mounted) setState(() => _partnerMixing = false);
+    }
   }
 
   Future<void> _pickOpponent() async {
@@ -1008,6 +1046,11 @@ class _SingScreenState extends State<SingScreen>
                                             s.live?.setReverb(on, mix);
                                           } catch (_) {}
                                         },
+                                        onReturnGain: (g) {
+                                          try {
+                                            s.live?.vocalReturnGain = g;
+                                          } catch (_) {}
+                                        },
                                       ),
                                     ),
                                     const SizedBox(width: 6),
@@ -1053,6 +1096,24 @@ class _SingScreenState extends State<SingScreen>
                           onDuet: _pickDuet,
                           duetBusy: _duetBusy,
                           opponentBusy: _opponentBusy,
+                          battleVoices: _opponent == null
+                              ? null
+                              : BattleVoicesButton(
+                                  partnerVoice: s.partnerVoice != null,
+                                  mixing: _partnerMixing,
+                                  locked: s.recording,
+                                  onReturnGain: (g) {
+                                    try {
+                                      s.live?.vocalReturnGain = g;
+                                    } catch (_) {}
+                                  },
+                                  onPartnerGain: (g) {
+                                    try {
+                                      s.live?.altVoiceGain = g;
+                                    } catch (_) {}
+                                  },
+                                  onPartnerReverb: _remixPartnerVoice,
+                                ),
                         ),
                       ],
                     ),
@@ -2187,10 +2248,14 @@ class _Controls extends StatelessWidget {
     this.onDuet,
     this.duetBusy = false,
     this.opponentBusy = false,
+    this.battleVoices,
   });
 
   /// The opponent is being loaded or scored for a part: no recording yet.
   final bool opponentBusy;
+
+  /// In a battle: the button for both voices' levels (see BattleVoicesButton).
+  final Widget? battleVoices;
   final bool editing;
 
   /// Duet: sing part A or B (null: the whole song); the parts are being
@@ -2293,6 +2358,8 @@ class _Controls extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 // Both stems are loaded: switching is instant, recording too.
+                // A battle is sung over the accompaniment: no choice then.
+                if (opponent == null) ...[
                 SegmentedButton<TrackKind>(
                   segments: [
                     ButtonSegment(
@@ -2330,6 +2397,7 @@ class _Controls extends StatelessWidget {
                       : null,
                 ),
                 const SizedBox(width: 16),
+                ],
                 // Locked while recording: lock, label and value in the grey
                 // of the disabled -/+ buttons.
                 if (s.recording)
@@ -2480,10 +2548,11 @@ class _Controls extends StatelessWidget {
                   ),
                 // Duet: which part to sing, chosen before recording.
                 if (countdown == null && onDuet != null)
-                  Padding(padding: const EdgeInsets.only(right: 8), child: _DuetButton(session: s, busy: duetBusy, enabled: !s.recording && !busy, onPick: onDuet!)),
+                  Padding(padding: const EdgeInsets.only(right: 8), child: _DuetButton(session: s, busy: duetBusy, enabled: !s.recording && !busy, onPick: onDuet!, battle: opponent != null)),
                 // The shadow battle's opponent, chosen before recording.
                 if (countdown == null && onPickOpponent != null)
                   Padding(padding: const EdgeInsets.only(right: 8), child: _BattleButton(opponent: opponent, busy: opponentBusy, onPressed: s.recording || busy || opponentBusy ? null : onPickOpponent)),
+                if (countdown == null && battleVoices != null) Padding(padding: const EdgeInsets.only(right: 8), child: battleVoices),
                 // The Resonance Field, cast before recording.
                 if (countdown == null) Padding(padding: const EdgeInsets.only(right: 8), child: _FieldButton(session: s)),
                 if (countdown != null)
@@ -2599,8 +2668,11 @@ const _ghost = PianoRollPainter.ghostColor;
 /// Picks the duet part (A, B or the whole song) and whether the original
 /// sings the other part; lit with the part while one is chosen.
 class _DuetButton extends StatelessWidget {
-  const _DuetButton({required this.session, required this.busy, required this.enabled, required this.onPick});
+  const _DuetButton({required this.session, required this.busy, required this.enabled, required this.onPick, this.battle = false});
   final SingSession session;
+
+  /// In a battle the button names the part (分部 A) rather than the duet.
+  final bool battle;
   final bool busy;
   final bool enabled;
   final ValueChanged<DuetPart?> onPick;
@@ -2612,7 +2684,7 @@ class _DuetButton extends StatelessWidget {
     final s = session;
     final part = s.duetPart;
     final icon = busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.people_alt, size: 18);
-    final label = Text(part == null ? tr('duet.button') : tr('duet.on', {'part': part == DuetPart.a ? 'A' : 'B'}));
+    final label = Text(part == null ? tr('duet.button') : tr(battle ? 'duet.onBattle' : 'duet.on', {'part': part == DuetPart.a ? 'A' : 'B'}));
     return PopupMenuButton<String>(
       enabled: enabled && !busy,
       tooltip: tr('duet.tip'),
@@ -2662,18 +2734,6 @@ class _BattleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = opponent;
-    // Battles are not out yet: greyed out outside 開發模式 (see battleEnabled).
-    if (o == null && !battleEnabled(context.watch<AppSettings>())) {
-      return Tooltip(
-        message: tr('battle.comingSoon'),
-        child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), visualDensity: VisualDensity.compact),
-          onPressed: null,
-          icon: const Icon(Icons.sports_kabaddi, size: 18),
-          label: Text(tr('battle.button')),
-        ),
-      );
-    }
     final Widget icon = busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.sports_kabaddi, size: 18);
     final style = (o == null ? OutlinedButton.styleFrom : FilledButton.styleFrom)(
       padding: const EdgeInsets.symmetric(horizontal: 12),

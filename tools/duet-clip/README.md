@@ -4,8 +4,8 @@ Source of `docs/media/duet.gif` and `site/assets/duet.{mp4,jpg}`: a drawn
 (not recorded) 15.5 s loop showing duet mode (合唱模式). On the sing screen the
 合唱 button opens its menu with 「對方由原唱演唱」 ticked, 「我唱 A 分部」 is
 picked, and the lyrics get their 你 / 對方 / 合唱 tags (gold / blue / green)
-while coloured bands appear over the piano roll and the other part's stretches
-darken. While recording, your lines and the together line show your pitch line
+while coloured bands appear over the piano roll, its notes turn the same
+colours and the other part's stretches darken. While recording, your lines and the together line show your pitch line
 and judgement pop-ups; the 對方 line gets neither, and no MISS. The take ends on
 the results screen with the 「合唱・A 分部」 label under the score. It is a
 [HyperFrames](https://hyperframes.heygen.com) project; the scene is

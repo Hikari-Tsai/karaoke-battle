@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:karaoke_battle/services/app_paths.dart';
 import 'package:karaoke_battle/services/replay_mix.dart';
 import 'package:karaoke_battle/services/sidecars.dart';
@@ -49,6 +50,37 @@ void main() {
       await mix(shift: 2);
       expect(File(out).lastModifiedSync(), isNot(made), reason: 'another key is mixed again');
       expect(await ensureBattleVoiceMix(sidecars, takeDir: tmp.path, voiceWav: '${tmp.path}/none.wav', backingWav: inst, offsetSeconds: 0), isNull);
+    });
+
+    test('the opponent\'s voice goes through the reverb first, one file per amount', () async {
+      if (await sidecars.resolve(SidecarKind.ffmpeg) == null) return markTestSkipped('ffmpeg not installed');
+      final voice = '${tmp.path}/take.wav', inst = '${tmp.path}/inst.wav';
+      writeSine(voice, 330, 1);
+      writeSine(inst, 220, 2);
+      final rendered = <double>[];
+      Future<String?> mix(double reverb, {bool fails = false}) => ensureBattleVoiceMix(
+        sidecars,
+        takeDir: tmp.path,
+        voiceWav: voice,
+        backingWav: inst,
+        offsetSeconds: 0,
+        reverbMix: reverb,
+        renderReverb: (input, output, m) async {
+          rendered.add(m);
+          if (fails) throw Exception('no reverb');
+          await File(input).copy(output);
+        },
+      );
+      final dry = await mix(0);
+      expect(p.basename(dry!), 'battle_voice_mix.wav');
+      expect(rendered, isEmpty);
+      final wet = await mix(0.25);
+      expect(p.basename(wet!), 'battle_voice_mix_rv25.wav');
+      expect(rendered, [0.25]);
+      expect(File(dry).existsSync(), isFalse, reason: 'the other amount\'s mix is removed');
+      expect(Directory(tmp.path).listSync().where((f) => f.path.contains('reverb')), isEmpty, reason: 'no reverb leftovers');
+      // A reverb that cannot be rendered leaves the voice dry, still mixed.
+      expect(await mix(0.5, fails: true), isNotNull);
     });
 
     test('a battle replay hears the opponent only where they sing', () async {

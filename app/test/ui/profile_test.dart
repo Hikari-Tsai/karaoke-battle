@@ -15,7 +15,6 @@ import 'package:karaoke_battle/services/settings.dart';
 import 'package:karaoke_battle/services/sidecars.dart';
 import 'package:karaoke_battle/services/song_library.dart';
 import 'package:karaoke_battle/ui/profile/achievements_view.dart' show TierBadge;
-import 'package:karaoke_battle/ui/profile/items_view.dart' show ItemsSection;
 import 'package:karaoke_battle/ui/profile/profile_screen.dart';
 import 'package:karaoke_battle/ui/widgets/info_tip.dart';
 import 'package:karaoke_battle/ui/profile/singing_avatar.dart';
@@ -90,7 +89,7 @@ void main() {
     final tip = tester.widget<Tooltip>(find.ancestor(of: find.text('每日5:00補充基礎道具'), matching: find.byType(Tooltip)).first).message!;
     expect(tip, allOf(contains('修音魔杖 5 個'), contains('共鳴結界 2 個'), contains('${items.dailyBonus} 點'), contains('弱點眼鏡')), reason: 'the hover tells what the top-up gives');
     expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').contains('修音魔杖 5 個、共鳴結界 2 個')), findsOneWidget, reason: 'what the reset tops up to, on hover');
-    expect(find.text('即將推出'), findsNWidgets(ItemsSection.slots - ItemKind.values.length), reason: 'room kept for the items to come');
+    expect(find.text('即將推出'), findsNWidgets(3), reason: 'room kept for the items to come: the second row of four filled');
     expect(find.text(identity.identity!.userId), findsOneWidget, reason: 'the user ID');
     expect(find.textContaining('(macOS 27.2.1)'), findsOneWidget, reason: 'the device with its OS version');
     expect(find.text('這台'), findsOneWidget);
@@ -201,6 +200,18 @@ void main() {
     expect(settings.playerName, '夏語遙', reason: 'saved for the exports');
     expect(find.byType(TextField), findsNothing, reason: 'back to the big name');
     expect(find.text('夏語遙'), findsOneWidget);
+    // A double click on the singer opens the gift codes (兌換碼); the bag
+    // has no button for them.
+    final singer = find.byWidgetPredicate((w) => w is SingingAvatar && w.size == 240);
+    await tester.tap(singer);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(singer);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('輸入兌換碼'), findsOneWidget);
+    await tester.tap(find.text('取消').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('輸入兌換碼'), findsNothing);
+    expect(find.text('兌換碼'), findsNothing, reason: 'no button in the bag');
   });
 
   testWidgets('every look draws, animated and still', (tester) async {

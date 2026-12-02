@@ -261,6 +261,11 @@ KE_API int    ke_audio_load_tracks(ke_audio* a, const char* main_wav, const char
 /* 0 = main stem, 1 = alt stem: a 20 ms crossfade at the playing position, no
  * reload and no gap, so it is safe while recording. Ignored without an alt. */
 KE_API int    ke_audio_select_track(ke_audio* a, int index);
+/* How much of the alt stem's difference from the main stem is heard while the
+ * alt stem plays, in [0, 2] (1 by default: the alt stem as it is; 0: the main
+ * stem). With the accompaniment as main and a mix with a voice on it as alt,
+ * that difference is the voice: this is its level. Faded like a switch. */
+KE_API int    ke_audio_set_alt_voice_gain(ke_audio* a, float gain);
 /* MIDI guide: the melody notes (seconds, MIDI pitch) rendered with a soft lead
  * synth on the loaded track's timeline, levelled against the main stem. Call
  * after loading the track and again when the notes change; count 0 clears.
@@ -291,6 +296,8 @@ KE_API int    ke_audio_set_click_gain(ke_audio* a, float gain);
  * Recording and pitch tracking always use the dry input. Use headphones:
  * through speakers the return feeds back. */
 KE_API int    ke_audio_set_vocal_return(ke_audio* a, int on);
+/* Level of the vocal return (linear, [0, 4], 1 by default). */
+KE_API int    ke_audio_set_vocal_return_gain(ke_audio* a, float gain);
 /* Hall reverb on the vocal return. mix in [0, 1]: 0 = dry, 1 = reverb only.
  * Not available above 48 kHz (the return stays dry). */
 KE_API int    ke_audio_set_reverb(ke_audio* a, int on, float mix);

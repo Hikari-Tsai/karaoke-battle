@@ -16,9 +16,19 @@ Each version lists what was added, improved and fixed. The app's new-version not
 - A battle in duet mode gives the opponent the other part: their replay is scored again on that part and the together lines only, by the same split (kept in the replay's folder and worked out once), their light blue line shows only where they sing, and the live race and the result card count each side's own part; the card says "you sang part A, so-and-so part B", and a rematch keeps the part. If the friend's replay itself sang only one part, you are switched to the other.
 - A new "Battles" achievement category: First clash (finish a battle), Victor (win 1 / 10 / 50), Rival hunter (beat 2 / 5 / 10 different opponents), Winning streak (3 / 5 / 10 wins in a row; a draw or loss starts it over) and Revenge (beat an opponent who beat you), plus a secret one, Photo finish (win by less than half a point). The take's current total is compared with the opponent's, and opponents are told apart by player name. There are now 70 achievements with 114 goals, worth 7340 points in all.
 - Battles start on part A; a part you change to is remembered for next time and can be changed in Settings.
+- The vocal return has a level (0 to 200 %, in the mic panel over the stage). In a battle a "Voices" button beside the battle button sets both voices: yours (the return and its level) and, in a duet battle, the opponent's recorded voice (its level, 0 leaving only the accompaniment) and a hall reverb on it (on by default; a change takes a few seconds to mix again). You hear a level change while you drag; it is kept when you let go.
+- Gift codes: a double click on the singer on the profile page opens "Enter a gift code", which takes a code from the developer and gives its item points. A pasted code first shows its points, its note and how long it is valid; they are added when you confirm, with a "A gift!" celebration. A code is either made for one player (the dialog shows "My ID" to copy and send) or for everyone, once each. Every code carries the developer's digital signature, so it cannot be forged or changed, and a code is taken once.
+- The item shop shows the Auto Mix Ticket (not open yet): its auto mix will turn a take and its accompaniment into a finished track. Its card already says that the auto mix is made by algorithms and neural networks, falls short of a seasoned mixing engineer working by hand, and should be listened to before redeeming.
+
+### Improved
+- Duet parts now come from the [Duet Arranger](https://huggingface.co/aaatmy/duet-arranger) model instead of counting how often the chorus repeats: it reads the lyrics and their timing to judge which lines are sung together and where the singer changes, then keeps both parts about as long, no turn too short, and the changes at pauses. Duets and duet battles both use it. The model (about 650 KB) is downloaded the first time a duet is chosen, like the other models from the app's Hugging Face mirror with a SHA-256 check (a failed download can be tried again). The parts are kept in the song's folder and worked out again only when the lyrics change; earlier duet takes are shown with the new parts too.
+- In a duet the notes on the piano roll take their part's colour: yellow for yours, light blue for your partner's, green for the lines sung together, as in the lyrics and the strip along the top.
+- In a battle the accompaniment / original / MIDI guide switch is hidden, and picking an opponent switches back to the accompaniment.
+- The items and item points file (items.json) has a simple guard against edits: every save carries a checksum and is kept twice. A change made outside the app is undone on the next start (the last saved copy comes back, with a notice); if the backup was changed too, the items and extra points start over (achievement points are not affected). A file from an earlier version gets its checksum on the first start.
 
 ### Fixed
 - In a duet battle, the opponent's lines played the original singer; they now play the opponent's own recorded voice over the accompaniment (levelled as in a replay and brought back to the song's key, so your key change moves both). The original sings there only without an accompaniment or a recording.
+- macOS: exported SRT and LRC subtitles got the extension twice ("song.srt.srt"). macOS did not know these file types, so the save panel added the extension again; the app now declares both subtitle formats, and the file is saved as "song.srt".
 
 ## 2.0.0 — 2026-12-01
 
@@ -45,6 +55,7 @@ Each version lists what was added, improved and fixed. The app's new-version not
 - Super Chats paid in other currencies are converted to NT$ at live exchange rates (cached for 24 hours, refreshed after that, the older rates kept when they can't be fetched), with the original amount shown in the animation; no fees are taken off. Members-only streams can't be read, and setup says so. Before the stream starts the status shows an amber "Waiting to go live" and connects by itself once it goes live; the YouTube URL is cleared only when the stream is seen to end (the next stream has a new ID).
 - Live mode: while a streaming app such as OBS, Streamlabs or XSplit is running, private details on screen (alert URLs, file paths that may show the computer's name) are masked, and "Live mode" shows next to the page title. Developer mode can pretend a streaming app is open.
 - The OBS setlist as a web page: in "OBS setlist", pick "Web page" for a URL on this computer to add to OBS as a Browser source (480×720 works well). Songs slide in, new songs and viewer cheers light up, scores count up, and it updates by itself after each song. How many songs, the order, the style (glass, dark, light) and the text size are picked with buttons that build the URL, with a small preview beside them that follows each choice; "Try with sample songs" shows the animations first. The text file is now the "Plain text" option and works as before.
+- Test donations sent from the ECPay or O'Pay back office (查看效果, 測試動畫效果) now only play the animation, marked as a back-office test: no score, item points or achievements, so the test buttons can't be used to farm points.
 - When another program has the setlist page's port, the page moves to the next free one and reminds you to update the URL in OBS; "Change port" picks one yourself.
 - 8 new achievements for viewer cheers:
   - Crowd favourite: 10, 50 or 200 cheers.
@@ -52,7 +63,6 @@ Each version lists what was added, improved and fixed. The app's new-version not
   - Big spender: a single cheer of NT$500, 1,000 or 3,000.
   - Cheer storm: 5, 20 or 50 cheers in one day.
   - First Super Chat: a first YouTube Super Chat.
-- Test donations sent from the ECPay or O'Pay back office (查看效果, 測試動畫效果) now only play the animation, marked as a back-office test: no score, item points or achievements, so the test buttons can't be used to farm points.
   - All platforms: cheers through two services in one day.
   - The final push: cheers lift a take to SSS.
   - Assisted best: cheers lift a take to a new best for its song.

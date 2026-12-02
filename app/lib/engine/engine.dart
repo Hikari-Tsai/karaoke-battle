@@ -644,6 +644,13 @@ class LiveAudio {
   /// Vocal return: the microphone mixed into the output (use headphones).
   set vocalReturn(bool on) => _check(_b.audioSetVocalReturn(ptr, on ? 1 : 0), 'ke_audio_set_vocal_return');
 
+  /// Level of the vocal return (linear, 0..4; 1 = as captured).
+  set vocalReturnGain(double gain) => _check(_b.audioSetVocalReturnGain(ptr, gain.clamp(0.0, 4.0)), 'ke_audio_set_vocal_return_gain');
+
+  /// Level of the alt stem's difference from the main one while the alt
+  /// plays (0..2): over the accompaniment, the voice on the alt mix.
+  set altVoiceGain(double gain) => _check(_b.audioSetAltVoiceGain(ptr, gain.clamp(0.0, 2.0)), 'ke_audio_set_alt_voice_gain');
+
   /// Preview sine tone at [hz] (0 fades it out); glides between pitches.
   void setTone(double hz, {double gain = 0.2}) =>
       _check(_b.audioSetTone(ptr, hz.clamp(0.0, 20000.0), hz > 0 ? gain.clamp(0.0, 1.0) : 0.0), 'ke_audio_set_tone');
