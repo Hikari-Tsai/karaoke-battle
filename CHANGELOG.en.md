@@ -6,7 +6,7 @@ Each version lists what was added, improved and fixed. The app's new-version not
 
 <!-- Keep the `## X.Y.Z — YYYY-MM-DD` headings: the app finds versions by them. -->
 
-## Unreleased
+## 2.2.0 — 2026-12-14
 
 ### Added
 - Lyrics sheet: Paste lyrics has a new "No timing: lyrics sheet" button. It skips the AI timing and puts the whole lyrics in a see-through notebook on the right of the sing screen, which you scroll yourself while singing. Bracketed lines such as "[Verse 1]" show as section headings; tap a line to mark it in yellow and keep your place. The sheet slides in and out from a tab at the stage's top right, like the dashboard on the left; without a sheet yet, pulling it out offers to paste one. The lyrics menu can also show or remove it.
