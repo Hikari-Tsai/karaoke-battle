@@ -337,6 +337,16 @@ jobs:
           echo "version=${v}" >> "$GITHUB_OUTPUT"
           echo "build_number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
+      # The Flutter setup unpacks the SDK with unzip, which the windows-2025
+      # image no longer has in Git Bash (image 20261207): install it when missing.
+      - name: Make sure unzip is available
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            choco install unzip -y --no-progress
+            echo "C:\\ProgramData\\chocolatey\\bin" >> "$GITHUB_PATH"
+          fi
+
       - name: Set up Flutter (stable)
         uses: subosito/flutter-action@0ca7a949e71ae44c8e688a51c5e7e93b2c87e295 # v2.22.0
         with:
