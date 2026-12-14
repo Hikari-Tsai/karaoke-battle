@@ -1,7 +1,9 @@
 // Making gift codes: a key made or taken in signs codes the app's check
 // accepts (with that key's public half), each code made is written down,
 // and a key already there is never replaced from the app.
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karaoke_battle/services/grant_code.dart';
@@ -46,6 +48,28 @@ void main() {
     await expectLater(i.make(points: 5, player: 'nope'), throwsArgumentError);
     await expectLater(i.make(points: 5, note: '字' * 41), throwsArgumentError, reason: 'over 120 bytes');
     expect(i.logFile.existsSync(), isFalse, reason: 'nothing written down');
+  });
+
+  test('every value stays in its bytes: the end at most 2106-02-07, notes at most 40 characters', () async {
+    final i = issuer();
+    await i.keygen();
+    final now = DateTime.utc(2026, 12, 3);
+    expect(kGrantLatestExpiry, DateTime.utc(2106, 2, 7, 6, 28, 15));
+    // Days past the last day a code holds end on that day, not on one long gone.
+    for (final days in [40000, 1 << 40]) {
+      final (code, text) = await i.make(points: 5, days: days, now: now);
+      expect(code.expires, kGrantLatestExpiry);
+      expect(GrantCode.decode(text).$1.expires, kGrantLatestExpiry, reason: '$days days');
+    }
+    expect(GrantIssuer.expiryAfter(30, now), DateTime.utc(2027, 1, 2));
+    expect(() => GrantCode(kind: GrantKind.points, id: Uint8List(8), amount: 1, expires: DateTime.utc(2200)).payload(), throwsArgumentError);
+    await expectLater(i.make(points: 0x100000000), throwsArgumentError, reason: 'past 4 bytes of points');
+
+    // Notes: 40 characters, and never past 120 bytes (emoji are 4 bytes).
+    expect(fitGrantNote('字' * 50), '字' * 40);
+    expect(fitGrantNote('a' * 50), 'a' * 40);
+    expect(utf8.encode(fitGrantNote('🎤' * 40)).length, 120);
+    expect(fitGrantNote('謝謝你'), '謝謝你');
   });
 
   test('a key is taken in from its file or its seed alone, never over another', () async {

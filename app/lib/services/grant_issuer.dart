@@ -94,11 +94,21 @@ class GrantIssuer {
     return pub;
   }
 
+  /// The end of a code valid [days] from [at]: never later than
+  /// [kGrantLatestExpiry], the last day a code can hold (more days are
+  /// set to that day rather than wrapping round to a day long gone).
+  static DateTime expiryAfter(int days, DateTime at) {
+    final latest = kGrantLatestExpiry;
+    final room = latest.difference(at.toUtc()).inDays;
+    return days > room ? latest : at.toUtc().add(Duration(days: days));
+  }
+
   /// Signs a new code for [points] (for [player] only, or anyone once each;
-  /// valid [days] from [now], or for good; with a [note]) and writes it down
-  /// in [logFile]. Throws ArgumentError for a bad player ID or note.
+  /// valid [days] from [now], or for good, ending no later than
+  /// [kGrantLatestExpiry]; with a [note]) and writes it down in [logFile].
+  /// Throws ArgumentError for bad points, a bad player ID or a long note.
   Future<(GrantCode, String)> make({required int points, String? player, int? days, String note = '', DateTime? now}) async {
-    if (points <= 0) throw ArgumentError('points must be above 0');
+    if (points <= 0 || points > 0xFFFFFFFF) throw ArgumentError('points must be 1 to 4294967295');
     if (days != null && days <= 0) throw ArgumentError('days must be above 0');
     final at = (now ?? DateTime.now()).toUtc();
     final rnd = Random.secure();
@@ -107,7 +117,7 @@ class GrantIssuer {
       kind: GrantKind.points,
       id: Uint8List.fromList(List.generate(8, (_) => rnd.nextInt(256))),
       amount: points,
-      expires: days == null ? null : at.add(Duration(days: days)),
+      expires: days == null ? null : expiryAfter(days, at),
       player: who == null || who.isEmpty ? null : who.toLowerCase(),
       note: note.trim(),
     );

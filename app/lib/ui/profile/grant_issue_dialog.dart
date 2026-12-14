@@ -19,6 +19,28 @@ import '../../services/identity.dart';
 import '../../state/i18n.dart';
 import '../widgets/app_dialog.dart';
 
+const _amber = Color(0xFFFFB020);
+
+/// Keeps a note within what a code holds (fitGrantNote): 40 characters,
+/// 120 bytes; [onFit] hears whether this edit was cut, and the characters
+/// kept (the controller still holds the old text then). A word still being
+/// composed (Chinese or Japanese input) is left whole until it is chosen.
+class _NoteFitter extends TextInputFormatter {
+  _NoteFitter(this.onFit);
+  final void Function(bool cut, int chars) onFit;
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (newValue.composing.isValid && !newValue.composing.isCollapsed) return newValue;
+    final fitted = fitGrantNote(newValue.text);
+    final cut = fitted.length < newValue.text.length;
+    onFit(cut, fitted.runes.length);
+    if (!cut) return newValue;
+    final at = newValue.selection.extentOffset.clamp(0, fitted.length);
+    return TextEditingValue(text: fitted, selection: TextSelection.collapsed(offset: at));
+  }
+}
+
 Future<void> showGrantIssueDialog(BuildContext context, {GrantIssuer? issuer}) =>
     showDialog<void>(context: context, builder: (_) => GrantIssueDialog(issuer: issuer ?? GrantIssuer()));
 
@@ -38,6 +60,9 @@ class _GrantIssueDialogState extends State<GrantIssueDialog> {
   final _keyText = TextEditingController();
   String? _importError;
   bool _forOne = false;
+
+  /// The note was cut to [kGrantNoteChars] characters (said under it).
+  bool _noteCut = false;
 
   /// null: still reading the key; else whether it is the app's own.
   bool? _matches;
@@ -101,14 +126,44 @@ class _GrantIssueDialogState extends State<GrantIssueDialog> {
   }
 
   int get _noteBytes => utf8.encode(_note.text.trim()).length;
+  int get _noteChars => _note.text.runes.length;
+
+  /// More days than a code can hold (past 2106-02-07): it ends on that day.
+  bool get _daysCapped {
+    final t = _days.text.trim();
+    if (t.isEmpty || !RegExp(r'^[0-9]+$').hasMatch(t)) return false;
+    final d = int.tryParse(t); // null: too many digits for an int
+    return d == null || d > kGrantLatestExpiry.difference(DateTime.now().toUtc()).inDays;
+  }
+
+  /// The day a code made now would end, in local time.
+  String? get _endDay {
+    final d = int.tryParse(_days.text.trim());
+    if (_daysCapped) return '2106-02-07';
+    if (d == null || d <= 0) return null;
+    final e = GrantIssuer.expiryAfter(d, DateTime.now()).toLocal();
+    return '${e.year.toString().padLeft(4, '0')}-${e.month.toString().padLeft(2, '0')}-${e.day.toString().padLeft(2, '0')}';
+  }
+
+  void _noteFitted(bool cut, int chars) {
+    final was = _noteCut;
+    if (cut) {
+      _noteCut = true;
+    } else if (chars < kGrantNoteChars) {
+      _noteCut = false;
+    }
+    if (was != _noteCut && mounted) setState(() {});
+  }
 
   Future<void> _make() async {
     final points = int.tryParse(_points.text.trim());
     final daysText = _days.text.trim();
-    final days = daysText.isEmpty ? null : int.tryParse(daysText);
+    final capped = _daysCapped;
+    // Past the last day a code can hold: make() sets it to that day.
+    final days = daysText.isEmpty ? null : (capped ? 1 << 40 : int.tryParse(daysText));
     String? problem;
-    if (points == null || points <= 0) problem = tr('grantIssue.badPoints');
-    if (daysText.isNotEmpty && (days == null || days <= 0)) problem = tr('grantIssue.badDays');
+    if (points == null || points <= 0 || points > 0xFFFFFFFF) problem = tr('grantIssue.badPoints');
+    if (daysText.isNotEmpty && !capped && (days == null || days <= 0)) problem = tr('grantIssue.badDays');
     if (_forOne && _player.text.trim().isEmpty) problem = tr('grantIssue.needPlayer');
     if (_noteBytes > kGrantNoteMax) problem = tr('grantIssue.longNote');
     if (problem != null) {
@@ -120,7 +175,7 @@ class _GrantIssueDialogState extends State<GrantIssueDialog> {
       _error = null;
     });
     try {
-      final (code, text) = await widget.issuer.make(points: points!, player: _forOne ? _player.text : null, days: days, note: _note.text);
+      final (code, text) = await widget.issuer.make(points: points!, player: _forOne ? _player.text : null, days: days, note: fitGrantNote(_note.text.trim()));
       if (!mounted) return;
       setState(() {
         _made = text;
@@ -143,6 +198,12 @@ class _GrantIssueDialogState extends State<GrantIssueDialog> {
     final muted = theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
     final ready = _keyError == null && _matches != null;
     final myId = context.watch<IdentityService>().identity?.userId;
+
+    Widget warn(String text) => Row(children: [
+          const Icon(Icons.info_outline, size: 15, color: _amber),
+          const SizedBox(width: 6),
+          Flexible(child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: _amber))),
+        ]);
 
     Widget notice(IconData icon, Color color, String text) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, size: 18, color: color),
@@ -185,7 +246,7 @@ class _GrantIssueDialogState extends State<GrantIssueDialog> {
               notice(Icons.error_outline, cs.error, _importError!),
             ],
           ] else if (_matches == false)
-            notice(Icons.warning_amber, const Color(0xFFFFB020), tr('grantIssue.otherKey', {'path': widget.issuer.keyPath}))
+            notice(Icons.warning_amber, _amber, tr('grantIssue.otherKey', {'path': widget.issuer.keyPath}))
           else if (_matches == true)
             notice(Icons.key, cs.onSurfaceVariant, tr('grantIssue.key', {'path': widget.issuer.keyPath})),
           const SizedBox(height: 16),
@@ -224,17 +285,26 @@ class _GrantIssueDialogState extends State<GrantIssueDialog> {
             controller: _days,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(labelText: tr('grantIssue.days'), helperText: tr('grantIssue.daysHint'), border: const OutlineInputBorder()),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: tr('grantIssue.days'),
+              border: const OutlineInputBorder(),
+              helper: _daysCapped
+                  ? warn(tr('grantIssue.daysCapped'))
+                  : Text(_endDay == null ? tr('grantIssue.daysHint') : tr('grantIssue.endsOn', {'date': _endDay}), style: muted),
+            ),
           ),
           const SizedBox(height: 14),
           TextField(
             controller: _note,
+            inputFormatters: [_NoteFitter(_noteFitted)],
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: tr('grantIssue.note'),
               border: const OutlineInputBorder(),
-              counterText: '$_noteBytes / $kGrantNoteMax bytes',
-              counterStyle: _noteBytes > kGrantNoteMax ? TextStyle(color: cs.error) : null,
+              helper: _noteCut ? warn(tr('grantIssue.noteCut')) : null,
+              counterText: tr('grantIssue.noteCount', {'n': _noteChars, 'max': kGrantNoteChars}),
+              counterStyle: _noteCut ? const TextStyle(color: _amber) : null,
             ),
           ),
           if (_error != null) ...[

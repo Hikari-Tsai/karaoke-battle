@@ -1,6 +1,9 @@
 // Lyrics actions shared by the song card, the sing screen and the
 // no-lyrics dialog: importing a subtitle file, opening the editor, and the
 // label a track is shown with.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -47,11 +50,43 @@ Future<bool> pickAndImportLyrics(BuildContext context, Song song) async {
 /// first time); true when lyrics were saved.
 Future<bool> recognizeLyrics(BuildContext context, Song song) => showRecognizeDialog(context, song, const RecognizeRequest.recognize());
 
-/// Asks for the lyrics as text and times them; true when saved.
+/// Asks for the lyrics as text and times them, or keeps them untimed as
+/// the song's lyrics sheet; true when saved.
 Future<bool> pasteLyrics(BuildContext context, Song song) async {
-  final req = await showPasteLyricsDialog(context);
-  if (req == null || !context.mounted) return false;
-  return showRecognizeDialog(context, song, req);
+  final pasted = await showPasteLyricsDialog(context);
+  if (pasted == null || !context.mounted) return false;
+  final sheet = pasted.sheet;
+  if (sheet != null) return saveLyricsSheet(context, song, sheet);
+  return showRecognizeDialog(context, song, pasted.align!);
+}
+
+/// Saves [text] as [song]'s lyrics sheet; true when written.
+Future<bool> saveLyricsSheet(BuildContext context, Song song, String text) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final path = context.read<AppServices>().library.files(song).lyricsSheetTxt;
+  try {
+    await File(path).writeAsString(cleanLyricsSheet(text));
+    messenger?.showSnackBar(SnackBar(content: Text(tr('sheet.saved'))));
+    return true;
+  } catch (e) {
+    messenger?.showSnackBar(SnackBar(content: Text('$e')));
+    return false;
+  }
+}
+
+/// Trims each line's end and the blank lines around the text, and keeps at
+/// most one blank line between verses.
+String cleanLyricsSheet(String text) {
+  final out = <String>[];
+  for (final raw in const LineSplitter().convert(text)) {
+    final line = raw.trimRight();
+    if (line.trim().isEmpty && (out.isEmpty || out.last.isEmpty)) continue;
+    out.add(line.trim().isEmpty ? '' : line);
+  }
+  while (out.isNotEmpty && out.last.isEmpty) {
+    out.removeLast();
+  }
+  return out.join('\n');
 }
 
 /// Opens the lyrics editor; true when the user saved.

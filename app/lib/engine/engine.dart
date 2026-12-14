@@ -450,18 +450,21 @@ class _CalibResult {
 }
 
 /// Loads the stems into an open device (by address) on a worker isolate.
-Future<_CalibResult> _spawnLoadTracks(String libPath, int address, String main, String? alt) =>
+Future<_CalibResult> _spawnLoadTracks(String libPath, int address, String main, String? alt, String? voice) =>
     Isolate.run<_CalibResult>(() {
       final b = EngineBindings(DynamicLibrary.open(libPath));
       final m = main.toNativeUtf8();
       final a = alt?.toNativeUtf8() ?? nullptr;
+      final v = voice?.toNativeUtf8() ?? nullptr;
       try {
-        final rc = b.audioLoadTracks(Pointer<KeAudio>.fromAddress(address), m, a);
+        final ptr = Pointer<KeAudio>.fromAddress(address);
+        final rc = v == nullptr ? b.audioLoadTracks(ptr, m, a) : b.audioLoadTracksWithVoice(ptr, m, a, v);
         if (rc != KeError.ok) return _CalibResult(rc, 'ke_audio_load_tracks: ${b.lastErrorString()}', 0);
         return _CalibResult(KeError.ok, '', 0);
       } finally {
         calloc.free(m);
         if (a != nullptr) calloc.free(a);
+        if (v != nullptr) calloc.free(v);
       }
     });
 
@@ -580,8 +583,9 @@ class LiveAudio {
   /// Loads two stems on the same timeline ([main] and, when given, [alt]),
   /// decoded and resampled on a worker isolate so the UI keeps running.
   /// [selectTrack] then switches between them instantly, without a reload.
-  Future<void> loadTracks(String main, {String? alt}) async {
-    final r = await _spawnLoadTracks(engine.libraryPath, ptr.address, main, alt);
+  /// [voice] (replays): a recording on the same timeline, as in [loadTrack].
+  Future<void> loadTracks(String main, {String? alt, String? voice}) async {
+    final r = await _spawnLoadTracks(engine.libraryPath, ptr.address, main, alt, voice);
     if (r.code != KeError.ok) throw EngineException(r.code, r.message);
   }
 

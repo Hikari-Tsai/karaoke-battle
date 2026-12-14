@@ -6,6 +6,18 @@ Each version lists what was added, improved and fixed. The app's new-version not
 
 <!-- Keep the `## X.Y.Z — YYYY-MM-DD` headings: the app finds versions by them. -->
 
+## Unreleased
+
+### Added
+- Lyrics sheet: Paste lyrics has a new "No timing: lyrics sheet" button. It skips the AI timing and puts the whole lyrics in a see-through notebook on the right of the sing screen, which you scroll yourself while singing. Bracketed lines such as "[Verse 1]" show as section headings; tap a line to mark it in yellow and keep your place. The sheet slides in and out from a tab at the stage's top right, like the dashboard on the left; without a sheet yet, pulling it out offers to paste one. The lyrics menu can also show or remove it.
+- Replays can switch between Accompaniment, Guide vocal and MIDI guide, as while practising, to hear yourself singing with the original. The first time the guide vocal is put in the take's key (a few seconds); after that switching is instant, and the MIDI guide plays in the take's key too. Battle replays keep the accompaniment (the opponent's voice is mixed into it).
+
+### Improved
+- Dev mode's gift code dialog: a number of days past the limit shows a notice and is set to the latest date, 2106-02-07, and the end date is shown; a note over 40 characters shows a notice and is cut; points must be 1 to 4,294,967,295.
+
+### Fixed
+- Takes sung in another key drew their pitch line off the notes in replays, results and battle opponents (5 keys down, the whole line sat 5 semitones high and showed red as off pitch). The line is now drawn in the same key as the notes.
+
 ## 2.1.0 — 2026-12-03
 
 ### Added

@@ -65,7 +65,19 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(tr('grantIssue.useMine')));
     await tester.pump();
-    await tester.enterText(find.widgetWithText(TextField, tr('grantIssue.note')), '測試');
+    // Too many days: said so, and the code ends on the last day it can hold.
+    await tester.enterText(find.widgetWithText(TextField, tr('grantIssue.days')), '99999999');
+    await tester.pump();
+    expect(find.text(tr('grantIssue.daysCapped')), findsOneWidget);
+    // A note past 40 characters is cut, and said so.
+    final note = find.widgetWithText(TextField, tr('grantIssue.note'));
+    await tester.enterText(note, '測' * 45);
+    await tester.pump();
+    expect(tester.widget<TextField>(note).controller!.text, '測' * 40);
+    expect(find.text(tr('grantIssue.noteCut')), findsOneWidget);
+    await tester.enterText(note, '測試');
+    await tester.pump();
+    expect(find.text(tr('grantIssue.noteCut')), findsNothing);
     await tester.runAsync(() async {
       await tester.tap(find.text(tr('grantIssue.make')));
       for (var i = 0; i < 40 && !issuer.logFile.existsSync(); i++) {
@@ -76,7 +88,7 @@ void main() {
     await tester.pump();
     final shown = tester.widgetList<SelectableText>(find.byType(SelectableText)).map((t) => t.data ?? '').firstWhere((s) => s.startsWith(kGrantPrefix));
     final (code, sig) = GrantCode.decode(shown);
-    expect((code.amount, code.player, code.note), (100, 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', '測試'));
+    expect((code.amount, code.player, code.note, code.expires), (100, 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', '測試', kGrantLatestExpiry));
     expect((await tester.runAsync(() => code.verify(sig, publicKeyHex: pub)))!, isTrue);
     expect(issuer.logFile.readAsStringSync(), contains(code.idHex));
   });

@@ -5,7 +5,12 @@
 import 'live_trace.dart';
 import 'song_data.dart';
 
+/// [shift]: the score's chroma shift, which brings the take to the song's
+/// own key (scoring compares with the original). [pitchShift]: the key the
+/// take was sung in, where the roll draws the notes; the line is drawn
+/// there too, so a take sung 5 keys down lies on notes drawn 5 keys down.
 LiveTrace buildTakeTrace(NoteList notes, F0Curve takeF0, {double shift = 0, double pitchShift = 0, double lenience = 1}) {
+  shift += pitchShift;
   final trace = LiveTrace(takeF0.length + 1);
   for (var i = 0; i < takeF0.length; i++) {
     final m = takeF0.midi[i];

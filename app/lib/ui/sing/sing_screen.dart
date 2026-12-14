@@ -36,6 +36,7 @@ import '../results/score_reveal.dart' show ResultSfx;
 import 'piano_roll.dart';
 import '../lyrics/lyrics_actions.dart';
 import 'lyrics_overlay.dart';
+import 'lyrics_sheet_panel.dart';
 import 'tempo_dialog.dart';
 import 'video_pane.dart';
 import 'voice_keyboard.dart';
@@ -480,6 +481,37 @@ class _SingScreenState extends State<SingScreen>
   /// Placeholder for the lyrics menu of a song without lyrics.
   Lyrics? _noLyrics;
 
+  /// The song's lyrics sheet (pasted, untimed) and whether it is shown.
+  String? _sheet;
+  bool _sheetShown = false;
+
+  Future<void> _loadSheet() async {
+    final f = File(context.read<AppServices>().library.files(widget.song).lyricsSheetTxt);
+    String? text;
+    try {
+      if (await f.exists()) text = await f.readAsString();
+    } catch (_) {}
+    if (text != null && text.trim().isEmpty) text = null;
+    if (mounted && text != _sheet) {
+      setState(() {
+        _sheet = text;
+        _sheetShown = true;
+      });
+    }
+  }
+
+  Future<void> _removeSheet() async {
+    try {
+      await File(context.read<AppServices>().library.files(widget.song).lyricsSheetTxt).delete();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _sheet = null;
+        _sheetShown = false;
+      });
+    }
+  }
+
   Future<void> _importLyrics(SingSession s) async {
     if (await pickAndImportLyrics(context, widget.song)) {
       await _loadLyrics(s.files.lyricsJson);
@@ -491,6 +523,7 @@ class _SingScreenState extends State<SingScreen>
     s.pause();
     if (await action(context, widget.song)) {
       await _loadLyrics(s.files.lyricsJson);
+      await _loadSheet();
     }
   }
 
@@ -649,6 +682,7 @@ class _SingScreenState extends State<SingScreen>
       if (!mounted) return;
       final files = services.library.files(widget.song);
       _loadLyrics(files.lyricsJson);
+      _loadSheet();
       // Once per song: drop ghost notes (see ghost_notes.dart); earlier takes
       // keep a copy of the notes they were scored against.
       await cleanSongGhostNotes(
@@ -1011,6 +1045,17 @@ class _SingScreenState extends State<SingScreen>
                                   right: 0,
                                   child: Center(child: _BattleBoard(session: s, opponent: _opponent!)),
                                 ),
+                              // The lyrics sheet slides out from a tab on the
+                              // right, like the dashboard on the left.
+                              if (!_editing)
+                                Positioned.fill(
+                                  child: LyricsSheetDrawer(
+                                    text: _sheet,
+                                    shown: _sheetShown,
+                                    onToggle: () => setState(() => _sheetShown = !_sheetShown),
+                                    onPaste: s.recording ? null : () => _lyricsAction(s, pasteLyrics),
+                                  ),
+                                ),
                               if (_editing)
                                 Positioned(
                                   top: 8,
@@ -1073,6 +1118,9 @@ class _SingScreenState extends State<SingScreen>
                                         onEdit: s.recording ? null : () => _editLyrics(s),
                                         onPaste: s.recording ? null : () => _lyricsAction(s, pasteLyrics),
                                         onWhisper: s.recording ? null : () => _lyricsAction(s, recognizeLyrics),
+                                        sheetShown: _sheet == null ? null : _sheetShown,
+                                        onToggleSheet: () => setState(() => _sheetShown = !_sheetShown),
+                                        onRemoveSheet: s.recording ? null : _removeSheet,
                                       ),
                                     ),
                                   ],

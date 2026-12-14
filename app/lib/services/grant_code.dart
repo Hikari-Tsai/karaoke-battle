@@ -27,6 +27,26 @@ const _headLength = 1 + 1 + 8 + 4 + 4 + 16 + 1;
 /// The longest note, in UTF-8 bytes.
 const kGrantNoteMax = 120;
 
+/// The longest note in characters, as the 開發模式 dialog holds it: 40
+/// Chinese characters (3 bytes each) fill the 120 bytes.
+const kGrantNoteChars = 40;
+
+/// The latest end a code can carry: the last Unix second 4 bytes hold,
+/// 2106-02-07 06:28:15 UTC.
+final kGrantLatestExpiry = DateTime.fromMillisecondsSinceEpoch(0xFFFFFFFF * 1000, isUtc: true);
+
+/// [note] cut to fit a code: at most [kGrantNoteChars] characters and
+/// [kGrantNoteMax] bytes (a 4-byte emoji counts as one character, so 40 of
+/// them would still be too long).
+String fitGrantNote(String note) {
+  var runes = note.runes.toList();
+  if (runes.length > kGrantNoteChars) runes = runes.sublist(0, kGrantNoteChars);
+  while (utf8.encode(String.fromCharCodes(runes)).length > kGrantNoteMax) {
+    runes = runes.sublist(0, runes.length - 1);
+  }
+  return String.fromCharCodes(runes);
+}
+
 enum GrantKind {
   points(1);
 
@@ -65,13 +85,16 @@ class GrantCode {
     if (noteBytes.length > kGrantNoteMax) throw ArgumentError('note longer than $kGrantNoteMax bytes');
     if (id.length != 8) throw ArgumentError('id must be 8 bytes');
     if (amount < 0 || amount > 0xFFFFFFFF) throw ArgumentError('amount out of range');
+    final secs = expires == null ? 0 : expires!.millisecondsSinceEpoch ~/ 1000;
+    // Past 4 bytes the end would wrap round to a day long gone.
+    if (secs < 0 || secs > 0xFFFFFFFF || (expires != null && secs == 0)) throw ArgumentError('expires out of range');
     final b = BytesBuilder();
     b.addByte(_version);
     b.addByte(kind.code);
     b.add(id);
     final d = ByteData(8)
       ..setUint32(0, amount)
-      ..setUint32(4, expires == null ? 0 : expires!.millisecondsSinceEpoch ~/ 1000);
+      ..setUint32(4, secs);
     b.add(d.buffer.asUint8List());
     b.add(player == null ? Uint8List(16) : _uuidBytes(player!));
     b.addByte(noteBytes.length);

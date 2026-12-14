@@ -35,6 +35,7 @@ class ReplayData {
     this.duetMine,
     this.battle,
     this.battleBacking,
+    this.mixWav,
   }) : shownNotes = shownNotes ?? notes;
 
   /// The notes on the roll: in a battle shown with its opponent, theirs too.
@@ -52,6 +53,10 @@ class ReplayData {
 
   /// What plays under the singer's voice.
   String get playBacking => battleBacking ?? stems.backing;
+
+  /// The song's original mix, when the replay can switch to it (the backing
+  /// is the accompaniment and no opponent is mixed into it).
+  final String? mixWav;
 
   final NoteList notes;
   final F0Curve refF0;
@@ -197,5 +202,6 @@ Future<ReplayData> loadReplayData(AppServices services, Song song, TakeInfo take
     pitchShift: pitchShift,
     stems: stems,
     takeSeconds: takeSeconds,
+    mixWav: battleBacking == null && backing != files.mixWav && await File(files.mixWav).exists() ? files.mixWav : null,
   );
 }

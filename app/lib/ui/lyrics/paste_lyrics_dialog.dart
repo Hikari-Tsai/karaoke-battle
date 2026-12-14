@@ -9,9 +9,18 @@ import '../../state/i18n.dart';
 import 'recognize_dialog.dart';
 import '../widgets/app_dialog.dart';
 
-/// The pasted text and how to time it, or null when cancelled.
-Future<RecognizeRequest?> showPasteLyricsDialog(BuildContext context) =>
-    showDialog<RecognizeRequest>(context: context, builder: (_) => const _PasteLyricsDialog());
+/// What the paste dialog asked for: time the text ([align]) or keep it
+/// untimed as a lyrics sheet ([sheet]).
+class PastedLyrics {
+  const PastedLyrics.align(RecognizeRequest this.align) : sheet = null;
+  const PastedLyrics.sheet(String this.sheet) : align = null;
+  final RecognizeRequest? align;
+  final String? sheet;
+}
+
+/// The pasted text and what to do with it, or null when cancelled.
+Future<PastedLyrics?> showPasteLyricsDialog(BuildContext context) =>
+    showDialog<PastedLyrics>(context: context, builder: (_) => const _PasteLyricsDialog());
 
 class _PasteLyricsDialog extends StatefulWidget {
   const _PasteLyricsDialog();
@@ -37,6 +46,7 @@ class _PasteLyricsDialogState extends State<_PasteLyricsDialog> {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final size = formatBytes(ModelRegistry.whisperLarge.totalBytes);
     final installed = context.read<AppServices>().models.isInstalled(ModelRegistry.whisperLarge);
+    final empty = _text.text.trim().isEmpty;
     return AppDialog(
       icon: const Icon(Icons.content_paste),
       title: Text(tr('paste.title')),
@@ -82,8 +92,17 @@ class _PasteLyricsDialogState extends State<_PasteLyricsDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('cancel'))),
+        Tooltip(
+          message: tr('paste.sheetTip'),
+          child: OutlinedButton.icon(
+            key: const Key('paste.sheet'),
+            onPressed: empty ? null : () => Navigator.pop(context, PastedLyrics.sheet(_text.text)),
+            icon: const Icon(Icons.menu_book_outlined, size: 18),
+            label: Text(tr('paste.sheet')),
+          ),
+        ),
         FilledButton(
-          onPressed: _text.text.trim().isEmpty ? null : () => Navigator.pop(context, RecognizeRequest.align(_text.text, useWhisper: _whisper, language: _language)),
+          onPressed: empty ? null : () => Navigator.pop(context, PastedLyrics.align(RecognizeRequest.align(_text.text, useWhisper: _whisper, language: _language))),
           child: Text(tr('paste.start')),
         ),
       ],

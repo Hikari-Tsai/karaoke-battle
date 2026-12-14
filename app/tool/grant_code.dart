@@ -66,7 +66,8 @@ Future<void> _make(GrantIssuer issuer, List<String> a) async {
   final points = int.tryParse(opt('--points') ?? '') ?? _fail('--points N is needed');
   final days = opt('--days') == null ? null : (int.tryParse(opt('--days')!) ?? _fail('--days must be a number'));
   if (!await issuer.matchesApp()) stderr.writeln('warning: this key is not the one in kGrantPublicKeyHex: the app will not accept the code');
-  final (_, text) = await issuer.make(points: points, player: opt('--player'), days: days, note: opt('--note') ?? '');
+  final (code, text) = await issuer.make(points: points, player: opt('--player'), days: days, note: opt('--note') ?? '');
+  if (code.expires == kGrantLatestExpiry) stderr.writeln('note: --days goes past the last day a code can hold; it ends on 2106-02-07');
   stdout.writeln(text);
 }
 

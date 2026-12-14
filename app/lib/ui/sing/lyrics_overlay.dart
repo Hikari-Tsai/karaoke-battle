@@ -298,6 +298,9 @@ class LyricsMenu extends StatefulWidget {
     this.onEdit,
     this.onWhisper,
     this.onPaste,
+    this.sheetShown,
+    this.onToggleSheet,
+    this.onRemoveSheet,
   });
   final Lyrics lyrics;
   final String lyricsPath;
@@ -315,6 +318,11 @@ class LyricsMenu extends StatefulWidget {
 
   /// Paste the lyrics as text and have them timed.
   final VoidCallback? onPaste;
+
+  /// Whether the lyrics sheet is shown; null when the song has none.
+  final bool? sheetShown;
+  final VoidCallback? onToggleSheet;
+  final VoidCallback? onRemoveSheet;
 
   @override
   State<LyricsMenu> createState() => _LyricsMenuState();
@@ -415,6 +423,15 @@ class _LyricsMenuState extends State<LyricsMenu> {
               main.offset = v;
               _changed(now: false);
             },
+          ),
+        ],
+        if (widget.sheetShown != null) ...[
+          const Divider(height: 8),
+          CheckboxMenuButton(value: widget.sheetShown, onChanged: (_) => widget.onToggleSheet?.call(), child: Text(tr('sheet.show'))),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.delete_outline, size: 20),
+            onPressed: widget.onRemoveSheet == null ? null : () => _close(widget.onRemoveSheet),
+            child: Text(tr('sheet.remove')),
           ),
         ],
         const Divider(height: 8),

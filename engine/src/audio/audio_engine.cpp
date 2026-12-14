@@ -1043,6 +1043,21 @@ int read_stereo(const char* path, int sr, std::vector<float>& left, std::vector<
     KE_LOGI("audio: loaded %s (%d Hz, %d ch, %.2f s) -> %d Hz", path, buf.sample_rate, buf.channels, buf.duration(), sr);
     return KE_OK;
 }
+
+// Reads a replay's voice as mono at `sr`, padded or cut to the track's length
+// (t.frames must be set), with the hall reverb it is mixed in through.
+int read_voice(const char* path, int sr, Track& t) {
+    ke::AudioBuffer vb;
+    int rc = ke::read_wav(path, vb);
+    if (rc != KE_OK) return rc;
+    ke::AudioBuffer mono = ke::with_channels(vb, 1);
+    t.voice = vb.sample_rate == sr ? std::move(mono.planes[0]) : ke::resample(mono.planes[0], vb.sample_rate, sr);
+    t.voice.resize(static_cast<size_t>(t.frames), 0.f);
+    if (sr <= ke::HallReverb::kMaxSampleRate) t.voice_reverb = std::make_unique<ke::HallReverb>(sr);
+    KE_LOGI("audio: voice %s (%d Hz, %.2f s)%s", path, vb.sample_rate, vb.duration(),
+            t.voice_reverb ? "" : " (no reverb above 48 kHz)");
+    return KE_OK;
+}
 }  // namespace
 
 KE_API int ke_audio_load_track_with_voice(ke_audio* a, const char* wav_path, const char* voice_wav_path) {
@@ -1053,21 +1068,18 @@ KE_API int ke_audio_load_track_with_voice(ke_audio* a, const char* wav_path, con
     if (rc != KE_OK) return rc;
     t->frames = static_cast<int64_t>(std::min(t->left.size(), t->right.size()));
     if (voice_wav_path) {
-        ke::AudioBuffer vb;
-        rc = ke::read_wav(voice_wav_path, vb);
+        rc = read_voice(voice_wav_path, a->sr, *t);
         if (rc != KE_OK) return rc;
-        ke::AudioBuffer mono = ke::with_channels(vb, 1);
-        t->voice = vb.sample_rate == a->sr ? std::move(mono.planes[0]) : ke::resample(mono.planes[0], vb.sample_rate, a->sr);
-        t->voice.resize(static_cast<size_t>(t->frames), 0.f);
-        if (a->sr <= ke::HallReverb::kMaxSampleRate) t->voice_reverb = std::make_unique<ke::HallReverb>(a->sr);
-        KE_LOGI("audio: voice %s (%d Hz, %.2f s)%s", voice_wav_path, vb.sample_rate, vb.duration(),
-                t->voice_reverb ? "" : " (no reverb above 48 kHz)");
     }
     std::lock_guard<std::mutex> lock(a->api_mutex);
     return a->swap_track(t.release());
 }
 
 KE_API int ke_audio_load_tracks(ke_audio* a, const char* main_wav, const char* alt_wav) {
+    return ke_audio_load_tracks_with_voice(a, main_wav, alt_wav, nullptr);
+}
+
+KE_API int ke_audio_load_tracks_with_voice(ke_audio* a, const char* main_wav, const char* alt_wav, const char* voice_wav_path) {
     if (!a || !main_wav) return ke::fail(KE_ERR_INVALID_ARG, "ke_audio_load_tracks: null argument");
     auto t = std::make_unique<Track>();
     t->sample_rate = a->sr;
@@ -1083,6 +1095,10 @@ KE_API int ke_audio_load_tracks(ke_audio* a, const char* main_wav, const char* a
         // Same timeline: pad or cut the alt stem to the main one's length.
         t->alt_left.resize(static_cast<size_t>(t->frames), 0.f);
         t->alt_right.resize(static_cast<size_t>(t->frames), 0.f);
+    }
+    if (voice_wav_path) {
+        const int vrc = read_voice(voice_wav_path, a->sr, *t);
+        if (vrc != KE_OK) return vrc;
     }
     std::lock_guard<std::mutex> lock(a->api_mutex);
     return a->swap_track(t.release());

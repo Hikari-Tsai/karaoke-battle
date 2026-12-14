@@ -36,6 +36,8 @@ const _stemsVersion = 2;
 String _backingPath(String takeDir) => p.join(takeDir, 'replay_backing.wav');
 String _voicePath(String takeDir) => p.join(takeDir, 'replay_voice.wav');
 String _metaPath(String takeDir) => p.join(takeDir, 'replay_stems.json');
+String _originalPath(String takeDir) => p.join(takeDir, 'replay_original.wav');
+String _originalMetaPath(String takeDir) => p.join(takeDir, 'replay_original.json');
 
 /// Removes the cached replay audio (also the single-file mix of older
 /// versions), e.g. when a replay is linked to another song.
@@ -44,6 +46,8 @@ Future<void> deleteReplayCache(String takeDir) async {
     _backingPath(takeDir),
     _voicePath(takeDir),
     _metaPath(takeDir),
+    _originalPath(takeDir),
+    _originalMetaPath(takeDir),
     p.join(takeDir, 'replay.wav'),
     p.join(takeDir, 'replay.wav.json'),
   ]) {
@@ -107,6 +111,50 @@ Future<ReplayStems> ensureReplayStems(
   await File(_metaPath(takeDir)).writeAsString(jsonEncode({'v': _stemsVersion, 'voice': hasVoice, 'backing': source}));
   return ReplayStems(backOut, hasVoice ? voiceOut : null);
 }
+
+/// The original mix (with the singer's voice on it) in the take's key, at
+/// the backing stem's level: the replay can play it instead of the backing,
+/// to hear one's voice against the original. Made on first use, then kept.
+Future<String> ensureReplayOriginal(
+  Sidecars sidecars, {
+  required String takeDir,
+  required String mixWav,
+  double pitchShift = 0,
+  double backingGain = 0.8,
+}) async {
+  final out = _originalPath(takeDir);
+  if (await replayOriginalCached(takeDir, mixWav: mixWav, pitchShift: pitchShift)) return out;
+  final ff = await sidecars.resolve(SidecarKind.ffmpeg);
+  if (ff == null) throw StateError('ffmpeg not available');
+  final filters = <String>['aresample=44100'];
+  if (pitchShift.abs() > 1e-3) {
+    final r = math.pow(2, pitchShift / 12).toDouble();
+    filters.addAll(['asetrate=${(44100 * r).toStringAsFixed(3)}', 'aresample=44100', 'atempo=${(1 / r).toStringAsFixed(6)}']);
+  }
+  filters.add('volume=${backingGain.toStringAsFixed(3)}');
+  await _render(sidecars, ff, mixWav, filters, 'pcm_s16le', out);
+  await File(_originalMetaPath(takeDir)).writeAsString(jsonEncode(await _originalStamp(mixWav, pitchShift)));
+  return out;
+}
+
+Future<Map<String, Object>> _originalStamp(String mixWav, double pitchShift) async =>
+    {'v': 1, 'mix': await _backingStamp(mixWav), 'shift': pitchShift.toStringAsFixed(2)};
+
+/// Whether [takeDir] holds the original for [mixWav] in that key.
+Future<bool> replayOriginalCached(String takeDir, {required String mixWav, double pitchShift = 0}) async {
+  try {
+    final f = File(_originalPath(takeDir));
+    if (!await f.exists() || await f.length() <= 1024) return false;
+    final meta = await File(_originalMetaPath(takeDir)).readAsString();
+    return meta == jsonEncode(await _originalStamp(mixWav, pitchShift));
+  } catch (_) {
+    return false;
+  }
+}
+
+/// [takeDir]'s original if it is ready for [mixWav], else null.
+Future<String?> cachedReplayOriginal(String takeDir, {required String mixWav, double pitchShift = 0}) async =>
+    await replayOriginalCached(takeDir, mixWav: mixWav, pitchShift: pitchShift) ? _originalPath(takeDir) : null;
 
 /// Renders [input] through the hall reverb into [output] (mix 0..1).
 typedef ReverbRenderer = Future<void> Function(String input, String output, double mix);

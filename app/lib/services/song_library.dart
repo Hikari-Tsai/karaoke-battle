@@ -128,6 +128,10 @@ class SongFiles {
   /// The picture to show for the song: the user's cover, else the thumbnail.
   String get shownThumb => File(coverJpg).existsSync() ? coverJpg : thumbJpg;
   String get lyricsJson => p.join(dir, 'lyrics.json');
+
+  /// Lyrics pasted as plain text with no timing, shown as a notebook the
+  /// singer scrolls by hand (see lyrics_sheet_panel.dart).
+  String get lyricsSheetTxt => p.join(dir, 'lyrics_sheet.txt');
   String get beatsJson => p.join(dir, 'beats.json');
   String get tempoJson => p.join(dir, 'tempo.json');
   String get singSettingsJson => p.join(dir, 'sing_settings.json');

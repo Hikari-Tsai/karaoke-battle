@@ -103,6 +103,25 @@ void main() {
       expect(mp3!.length, greaterThan(10000));
     });
 
+    test('the original in the take\'s key is made once, again for another key, and cleared with the cache', () async {
+      if (await sidecars.resolve(SidecarKind.ffmpeg) == null) return markTestSkipped('ffmpeg not installed');
+      final mixWav = '${tmp.path}/mix.wav';
+      writeSine(mixWav, 220, 2);
+      expect(await cachedReplayOriginal(tmp.path, mixWav: mixWav), isNull);
+      final out = await ensureReplayOriginal(sidecars, takeDir: tmp.path, mixWav: mixWav);
+      expect(File(out).lengthSync(), closeTo(44 + 2 * 44100 * 2, 4096), reason: 'as long as the (mono) mix');
+      expect(await cachedReplayOriginal(tmp.path, mixWav: mixWav), out);
+      final made = File(out).lastModifiedSync();
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await ensureReplayOriginal(sidecars, takeDir: tmp.path, mixWav: mixWav);
+      expect(File(out).lastModifiedSync(), made, reason: 'reused');
+      expect(await cachedReplayOriginal(tmp.path, mixWav: mixWav, pitchShift: 2), isNull, reason: 'another key');
+      await ensureReplayOriginal(sidecars, takeDir: tmp.path, mixWav: mixWav, pitchShift: 2);
+      expect(File(out).lastModifiedSync(), isNot(made));
+      await deleteReplayCache(tmp.path);
+      expect(File(out).existsSync(), isFalse);
+    });
+
     test('is mixed again when the backing track changes', () async {
       if (await sidecars.resolve(SidecarKind.ffmpeg) == null) return markTestSkipped('ffmpeg not installed');
       final take = '${tmp.path}/take.wav', sep = '${tmp.path}/inst.wav', own = '${tmp.path}/inst.user.wav';

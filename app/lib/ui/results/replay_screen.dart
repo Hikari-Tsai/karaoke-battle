@@ -86,7 +86,17 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
       final d = await loadReplayData(services, widget.song, widget.take, notesJsonPath: widget.notesJsonPath);
       _pitchShift = d.pitchShift;
       final s = ReplaySession(services.engine, services.settings);
-      await s.open(d.playBacking, voice: d.stems.voice);
+      final mix = d.mixWav;
+      // The guide plays the notes in the key the take was sung in.
+      final n = d.notes;
+      await s.open(
+        d.playBacking,
+        voice: d.stems.voice,
+        original: mix == null ? null : await cachedReplayOriginal(widget.take.dir, mixWav: mix, pitchShift: d.pitchShift),
+        guide: d.battleBacking != null || n.length == 0
+            ? null
+            : (onsets: n.onset, offsets: n.offset, midi: [for (final m in n.pitch) m + d.pitchShift]),
+      );
       if (!mounted) {
         s.dispose();
         return;
@@ -107,6 +117,17 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
       s.togglePlay(); // start right away
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  /// Renders the original in the take's key (first switch to it).
+  Future<String> _makeOriginal() async {
+    final d = _data!;
+    try {
+      return await ensureReplayOriginal(context.read<AppServices>().sidecars, takeDir: widget.take.dir, mixWav: d.mixWav!, pitchShift: d.pitchShift);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('${tr('replay.originalFailed')}: $e')));
+      rethrow;
     }
   }
 
@@ -299,6 +320,10 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
           VoiceFxButton(showReturn: false, offColor: theme.colorScheme.onSurfaceVariant, onPreview: s.setReverb),
           _VolumeSlider(session: s),
           if (s.hasVoice) _BalanceSlider(session: s),
+          if (_data?.battleBacking == null) ...[
+            const SizedBox(width: 8),
+            _TrackSwitch(session: s, onOriginal: _data?.mixWav == null ? null : _makeOriginal),
+          ],
           const SizedBox(width: 8),
           ValueListenableBuilder<double>(
             valueListenable: s.position,
@@ -319,6 +344,43 @@ class _ReplayScreenState extends State<ReplayScreen> with SingleTickerProviderSt
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// 伴奏 / 原曲 / MIDI 導唱 under the voice, as while practising. The original
+/// is made the first time it is picked (a spinner on it meanwhile).
+class _TrackSwitch extends StatelessWidget {
+  const _TrackSwitch({required this.session, required this.onOriginal});
+  final ReplaySession session;
+  final Future<String> Function()? onOriginal;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    return SegmentedButton<ReplayTrack>(
+      style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(value: ReplayTrack.inst, label: Text(tr('sing.inst'))),
+        ButtonSegment(
+          value: ReplayTrack.original,
+          label: Text(tr('sing.original')),
+          icon: s.trackBusy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+          tooltip: onOriginal == null ? tr('replay.noOriginal') : tr('replay.originalTip'),
+          enabled: onOriginal != null,
+        ),
+        ButtonSegment(
+          value: ReplayTrack.midi,
+          label: Text(tr('sing.midiGuide')),
+          tooltip: tr('sing.midiGuideTip'),
+          enabled: s.hasGuide,
+        ),
+      ],
+      selected: {s.track},
+      onSelectionChanged: s.trackBusy
+          ? null
+          : (v) => s.setTrack(v.first, makeOriginal: onOriginal).catchError((_) {}),
     );
   }
 }

@@ -267,6 +267,10 @@ KE_API int    ke_audio_load_track_with_voice(ke_audio* a, const char* wav_path, 
  * decoded and resampled up front (in parallel); alt_wav may be NULL. Playback
  * starts on the stem chosen by ke_audio_select_track (kept across loads). */
 KE_API int    ke_audio_load_tracks(ke_audio* a, const char* main_wav, const char* alt_wav);
+/* Replays: both stems plus a voice WAV on the same timeline, as in
+ * ke_audio_load_track_with_voice; voice_wav_path may be NULL. */
+KE_API int    ke_audio_load_tracks_with_voice(ke_audio* a, const char* main_wav, const char* alt_wav,
+                                              const char* voice_wav_path);
 /* 0 = main stem, 1 = alt stem: a 20 ms crossfade at the playing position, no
  * reload and no gap, so it is safe while recording. Ignored without an alt. */
 KE_API int    ke_audio_select_track(ke_audio* a, int index);
