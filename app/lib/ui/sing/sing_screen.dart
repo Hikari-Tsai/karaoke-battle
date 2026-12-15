@@ -1438,12 +1438,18 @@ class _RollAreaState extends State<_RollArea> {
           child: LayoutBuilder(
             builder: (context, c) {
               final stage = Listener(
+                // Through the resolver, so a layer above that scrolls (the
+                // lyrics sheet) keeps the wheel and the roll does not zoom.
                 onPointerSignal: (e) {
-                  if (e is PointerScrollEvent) {
+                  if (e is! PointerScrollEvent) return;
+                  GestureBinding.instance.pointerSignalResolver.register(e, (
+                    e,
+                  ) {
+                    if (e is! PointerScrollEvent) return;
                     s.setWindowSeconds(
                       s.windowSeconds + (e.scrollDelta.dy > 0 ? 1 : -1),
                     );
-                  }
+                  });
                 },
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),

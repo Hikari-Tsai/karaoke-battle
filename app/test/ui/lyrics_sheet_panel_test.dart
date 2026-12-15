@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karaoke_battle/ui/lyrics/lyrics_actions.dart';
@@ -81,5 +82,51 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sheet.close')));
     expect(closed, isTrue);
+  });
+
+  testWidgets('the wheel over the sheet scrolls only the sheet; outside it reaches the roll', (tester) async {
+    // Stands in for the piano roll: zooms on the wheel through the resolver.
+    var rollZooms = 0;
+    final text = List.generate(80, (i) => '第 $i 句').join('\n');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Listener(
+          onPointerSignal: (e) {
+            if (e is PointerScrollEvent) {
+              GestureBinding.instance.pointerSignalResolver.register(e, (_) => rollZooms++);
+            }
+          },
+          child: Stack(children: [
+            const Positioned.fill(child: ColoredBox(color: Colors.black)),
+            Positioned(right: 0, top: 0, bottom: 0, width: 300, child: LyricsSheetPanel(text: text)),
+          ]),
+        ),
+      ),
+    ));
+    final list = find.byType(Scrollable).last;
+    double offset() => tester.state<ScrollableState>(list).position.pixels;
+    final over = tester.getCenter(find.byType(LyricsSheetPanel));
+
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    // Down: the list scrolls, the roll does not zoom.
+    await tester.sendEventToBinding(mouse.hover(over));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
+    await tester.pump();
+    expect(offset(), greaterThan(0));
+    expect(rollZooms, 0);
+
+    // Up past the top, where the list itself declines the wheel: still not the roll.
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, -2000)));
+    await tester.pump();
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, -120)));
+    await tester.pump();
+    expect(offset(), 0);
+    expect(rollZooms, 0);
+
+    // Outside the sheet the roll gets it.
+    await tester.sendEventToBinding(mouse.hover(const Offset(100, 300)));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
+    await tester.pump();
+    expect(rollZooms, 1);
   });
 }
