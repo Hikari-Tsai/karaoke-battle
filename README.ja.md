@@ -239,17 +239,19 @@ cd app && flutter pub get && flutter run -d macos
 
 正式版の前にテストに参加し、問題を報告してくれた仲間の皆さんに感謝します。
 
-* **天櫻咲樂**：50XX シリーズの GPU でテスト。GPU のテンソル演算のバグ、CPU／GPU 切り替えのバグ、録画時の字幕カードのバグを発見。編集モードの UI と採点アルゴリズムを提案し、ランキングのアイデアをくれました。配信での実地テスト。
-* **多帕**：yt-dlp のエラーを発見。30XX と 50XX シリーズの GPU でテスト。採点アルゴリズムとハイスコア更新タイミングを提案し、歌詞の自動アライメントのアイデアをくれました。配信での実地テスト。
-* **可樂月月**：歌詞の In／Out の提案と改善、歌詞の手動読み込み機能の追加、Whisper による歌詞起こしのアイデア。処理中にキャンセルするとフリーズするバグ、曲ごとの音量差、一部の状況で F0 が正しく描画されない問題を発見。
-* **妮亞露**：30XX シリーズの GPU でテスト。一部の曲で準備が止まってしまう問題、録音時の体感遅延、「もう一度歌う」で設定がリセットされる問題を発見。歌詞を読み込むときに出典を示す、削除時に完全削除を確認する、ダウンロード失敗時に「再ダウンロード」ボタンを表に出す、というアイデアをくれました。ダウンロードした曲どうしの音量差が大きいことを発見し、バックグラウンドでのマスタリング処理を提案。
-* **貝拉子**：FFmpeg のダウンロード先のバージョンとパスの問題を発見。
+* **天櫻咲樂**（[YouTube](https://www.youtube.com/@sakura-0327)・[X](https://x.com/Huayu_Sakura)・[Twitch](https://www.twitch.tv/mayurasakura)）：50XX シリーズの GPU でテスト。GPU のテンソル演算のバグ、CPU／GPU 切り替えのバグ、録画時の字幕カードのバグを発見。編集モードの UI と採点アルゴリズムを提案し、ランキングのアイデアをくれました。配信での実地テスト。
+* **多帕**（[YouTube](https://www.youtube.com/@Topa1120.channel)・[X](https://x.com/topa1120)・[Twitch](https://www.twitch.tv/topa_1120)）：yt-dlp のエラーを発見。30XX と 50XX シリーズの GPU でテスト。採点アルゴリズムとハイスコア更新タイミングを提案し、歌詞の自動アライメントのアイデアをくれました。配信での実地テスト。
+* **可樂月月**（[YouTube](https://www.youtube.com/@colamoonie)・[X](https://x.com/colamoonie)・[Twitch](https://www.twitch.tv/colamoonie)）：歌詞の In／Out の提案と改善、歌詞の手動読み込み機能の追加、Whisper による歌詞起こしのアイデア。処理中にキャンセルするとフリーズするバグ、曲ごとの音量差、一部の状況で F0 が正しく描画されない問題を発見。
+* **妮亞露**（[YouTube](https://www.youtube.com/@Nyaru_NeSh1)・[X](https://x.com/Nyaru_nesh1)・[Twitch](https://www.twitch.tv/nyaru_nesh1)）：30XX シリーズの GPU でテスト。一部の曲で準備が止まってしまう問題、録音時の体感遅延、「もう一度歌う」で設定がリセットされる問題を発見。歌詞を読み込むときに出典を示す、削除時に完全削除を確認する、ダウンロード失敗時に「再ダウンロード」ボタンを表に出す、というアイデアをくれました。ダウンロードした曲どうしの音量差が大きいことを発見し、バックグラウンドでのマスタリング処理を提案。
+* **貝拉子**（[X](https://x.com/NigNigt)・[Twitch](https://www.twitch.tv/belarco_)）：FFmpeg のダウンロード先のバージョンとパスの問題を発見。
 * **東爺**：パスに中国語の文字があると動かないバグを発見。
-* **あはあは**：リプレイの音量調整機能、ピアノロール左側の鍵盤表示、プレビューでのピッチ検出と練習モード。リプレイ時の全体音量バーを提案。伴奏／ガイドボーカル切り替え時の遅延（同時読み込みとバックグラウンド変換で解消）、AI 字幕や手入力の歌詞にローマ字が付かない問題を発見。MIDI ガイドを提案。台湾語の曲でテスト。キー変更を ±12 まで広げる上級モードを追加。歌詞ノートの UI のアイデアを提供。キーを変えて録音した歌唱のリプレイで音程の線がずれる表示のバグと、リプレイで伴奏を原曲や MIDI に切り替えられない問題を発見。
+* **あはあは**（[YouTube](https://www.youtube.com/@ahaaha0725)・[X](https://x.com/ahaaha0725)）：リプレイの音量調整機能、ピアノロール左側の鍵盤表示、プレビューでのピッチ検出と練習モード。リプレイ時の全体音量バーを提案。伴奏／ガイドボーカル切り替え時の遅延（同時読み込みとバックグラウンド変換で解消）、AI 字幕や手入力の歌詞にローマ字が付かない問題を発見。MIDI ガイドを提案。台湾語の曲でテスト。キー変更を ±12 まで広げる上級モードを追加。歌詞ノートの UI のアイデアを提供。キーを変えて録音した歌唱のリプレイで音程の線がずれる表示のバグと、リプレイで伴奏を原曲や MIDI に切り替えられない問題を発見。
 * **皮卡**：原曲でのバックテスト、ハウリング検出、リプレイの遅延問題。
-* **羽之扉扉**：練習モードと本番モードが紛らわしい問題を発見。
-* **魷魷已損壞**：自分で用意した伴奏を読み込むアイデアを提供。
-* **莓子熊（Mecokuma）**（[YouTube](https://www.youtube.com/@mecokuma)・[X](https://x.com/mecokuma)）：セトリ、OBS 連携、曲の非表示、MV のオフなどの機能を提案。
+* **羽之扉扉**（[YouTube](https://www.youtube.com/@uchififi)・[X](https://x.com/uchi_fifi)・[Twitch](https://www.twitch.tv/uchififi)）：練習モードと本番モードが紛らわしい問題を発見。
+* **魷魷已損壞**（[YouTube](https://www.youtube.com/@yuyu4vtuber)・[X](https://x.com/yuyu_vtuber)・[Twitch](https://www.twitch.tv/yuyu4vtuber)）：自分で用意した伴奏を読み込むアイデアを提供。
+* **莓子熊**（[YouTube](https://www.youtube.com/@mecokuma)・[X](https://x.com/mecokuma)）：セトリ、OBS 連携、曲の非表示、MV のオフなどの機能を提案。
+
+GitHub で問題を報告してくれたユーザーの皆さんにも感謝します：tobiki1205（[#6 無法下載](https://github.com/Hikari-Tsai/karaoke-battle/issues/6)）、evelyn1030118（[#5 延遲測量沒有發出咖咖聲音](https://github.com/Hikari-Tsai/karaoke-battle/issues/5)）、dainanavt87-bit（[#4 無法更新 yt-dlp](https://github.com/Hikari-Tsai/karaoke-battle/issues/4)）。
 
 ### モデルとライブラリ
 
@@ -259,16 +261,17 @@ cd app && flutter pub get && flutter run -d macos
   出典 [openvpi/GAME v1.0.3](https://github.com/openvpi/GAME/releases/tag/v1.0.3)、
   ライセンス [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。
   モデルは yqzhishen が公開し、データのアノテーションは 挚彬Club、YQ之神、小狼、幽寂 が提供しました。本アプリは公式の ONNX ファイルを改変せずに使用しています。openvpi による承認を受けたものではありません。
-* **Kim_Vocal_2**（ボーカル分離）by **KimberleyJensen**。独自に学習され、UVR 経由で配布されています。上流にライセンスファイルはなく、作者の
+* **[Kim_Vocal_2](https://github.com/KimberleyJensen/kmdx-net_music-source-separation)**（ボーカル分離）by **KimberleyJensen**。独自に学習され、UVR 経由で配布されています。上流にライセンスファイルはなく、作者の
   [公開の許諾表明](https://github.com/KimberleyJensen/kmdx-net_music-source-separation/issues/3)（2026-10-02）に基づいて使用しています。
-* **UVR-MDX-NET-Inst_HQ_4**（伴奏分離）by **Ultimate Vocal Remover** コア開発者 **Anjok07 と aufr33**（MIT、UVR のクレジット表記要件に従っています）。
-* MDX-Net のアーキテクチャと学習コードは **kuielab** によるものです（Choi et al., *TFC-TDF-U-Net*, ISMIR 2020；Kim et al., *KUIELab-MDX-Net*, MDX Workshop @ ISMIR 2021）。
+* **UVR-MDX-NET-Inst_HQ_4**（伴奏分離）by **[Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui)** コア開発者 **Anjok07 と aufr33**（MIT、UVR のクレジット表記要件に従っています）。
+* MDX-Net のアーキテクチャと学習コードは **[kuielab](https://github.com/kuielab/mdx-net)** によるものです（Choi et al., *TFC-TDF-U-Net*, ISMIR 2020；Kim et al., *KUIELab-MDX-Net*, MDX Workshop @ ISMIR 2021）。
   エンジンの分離コードは [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator)（MIT）から移植しました。
-* **SwiftF0** by Lars Nieradzik（*SwiftF0: Fast and Accurate Monophonic Pitch Detection*, arXiv:2508.18440, 2025）。
-* 採点指標の定義は **mir_eval**（Raffel et al., ISMIR 2014）とメロディ抽出の評価に関する文献（Poliner et al. 2007；Salamon et al. 2014）に基づいています。
+* **[SwiftF0](https://arxiv.org/abs/2508.18440)** by Lars Nieradzik（*SwiftF0: Fast and Accurate Monophonic Pitch Detection*, arXiv:2508.18440, 2025）。
+* 採点指標の定義は **[mir_eval](https://github.com/craffel/mir_eval)**（Raffel et al., ISMIR 2014）とメロディ抽出の評価に関する文献（Poliner et al. 2007；Salamon et al. 2014）に基づいています。
   リアルタイムのピッチ追跡には **MPM**（McLeod & Wyvill, ICMC 2005）を、整列には Sakoe-Chiba バンド付き DTW（1978）を使用しています。
-* キー変更には [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)、音声 I/O には miniaudio、推論には ONNX Runtime を使用しています。
-* 歌詞認識には **OpenAI Whisper** large-v3（Radford et al., *Robust Speech Recognition via Large-Scale Weak Supervision*, ICML 2023）を使用しています。ONNX は onnx-community によるエクスポートです。
+* キー変更には [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)、音声 I/O には [miniaudio](https://github.com/mackron/miniaudio)、推論には [ONNX Runtime](https://onnxruntime.ai) を使用しています。
+* 歌詞認識には **[OpenAI Whisper](https://github.com/openai/whisper)** large-v3（Radford et al., *Robust Speech Recognition via Large-Scale Weak Supervision*, ICML 2023）を使用しています。ONNX は onnx-community によるエクスポートです。
+* デュエットのパート分けには [Duet Arranger](https://github.com/Hikari-Tsai/duet-arranger)（MIT）を使用しています。
 * 歌詞の書体は justfont の [jf open 粉圓](https://github.com/justfont/open-huninn-font)（SIL OFL 1.1）です。
 * ボーカルのリバーブには Ghost Note Audio の [Cloud Seed](https://github.com/GhostNoteAudio/CloudSeedCore) アルゴリズム（MIT）を使用しています。本プロジェクトは Ghost Note Audio とは無関係です。
 

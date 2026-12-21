@@ -241,17 +241,19 @@ The main way to test is simply to sing with it. If something goes wrong, press "
 
 Thanks to the friends who tested the app and reported problems before the official release:
 
-* **天櫻咲樂**: tested 50XX-series GPUs; found the GPU tensor-operation bug, the CPU/GPU switching bug and the on-screen card bug while recording; suggested edit-mode UI and scoring changes and inspired the leaderboard; tested it live on stream.
-* **多帕**: found the yt-dlp error; tested 30XX- and 50XX-series GPUs; suggested scoring changes and when the best score should refresh, and proposed automatic lyric alignment; tested it live on stream.
-* **可樂月月**: suggested and refined lyric In/Out timing, added the manual lyrics import, and the idea of Whisper-based lyrics; found the freeze when cancelling during processing, the loudness gap between songs, and the F0 curve being drawn wrong in some cases.
-* **妮亞露**: tested 30XX-series GPUs; found songs whose setup could be blocked, the felt latency while recording, and "Sing again" resetting the settings; proposed showing where imported lyrics come from, confirming permanent deletes and a visible "Download again" button after a failed download; found the large loudness differences between downloaded songs and proposed mastering them in the background.
-* **貝拉子**: found the FFmpeg download version and path problems.
-* **東爺**: found the bug with Chinese characters in paths.
-* **あはあは**: volume adjustment in replays, the keyboard on the left of the piano roll, and pitch detection with practice in preview; suggested a master volume bar for replays; found the delay when switching between the accompaniment and the guide vocal (now both load together and convert in the background) and that AI and hand-typed lyrics had no romaji; proposed the MIDI guide; tested Taiwanese songs; added the advanced mode that widens the key range to ±12; gave the idea for the lyrics sheet; found the sung pitch line drifting in replays of takes recorded in another key, and that replays could not switch the backing to the original song or the MIDI guide.
-* **皮卡**: backtesting with the original song, feedback detection, and the replay delay problem.
-* **羽之扉扉**: found that practice mode and contest mode were easy to mix up.
-* **魷魷已損壞**: suggested importing your own backing track.
-* **莓子熊 (Mecokuma)** ([YouTube](https://www.youtube.com/@mecokuma) · [X](https://x.com/mecokuma)): suggested the setlist, OBS integration, hiding songs from the library and turning off the music video, among other features.
+* **天櫻咲樂** ([YouTube](https://www.youtube.com/@sakura-0327) · [X](https://x.com/Huayu_Sakura) · [Twitch](https://www.twitch.tv/mayurasakura)): Tested 50XX-series GPUs; found the GPU tensor-operation bug, the CPU/GPU switching bug and the on-screen card bug while recording; suggested edit-mode UI and scoring changes and inspired the leaderboard; tested it live on stream.
+* **多帕** ([YouTube](https://www.youtube.com/@Topa1120.channel) · [X](https://x.com/topa1120) · [Twitch](https://www.twitch.tv/topa_1120)): Found the yt-dlp error; tested 30XX- and 50XX-series GPUs; suggested scoring changes and when the best score should refresh, and proposed automatic lyric alignment; tested it live on stream.
+* **可樂月月** ([YouTube](https://www.youtube.com/@colamoonie) · [X](https://x.com/colamoonie) · [Twitch](https://www.twitch.tv/colamoonie)): Suggested and refined lyric In/Out timing, added the manual lyrics import, and the idea of Whisper-based lyrics; found the freeze when cancelling during processing, the loudness gap between songs, and the F0 curve being drawn wrong in some cases.
+* **妮亞露** ([YouTube](https://www.youtube.com/@Nyaru_NeSh1) · [X](https://x.com/Nyaru_nesh1) · [Twitch](https://www.twitch.tv/nyaru_nesh1)): Tested 30XX-series GPUs; found songs whose setup could be blocked, the felt latency while recording, and "Sing again" resetting the settings; proposed showing where imported lyrics come from, confirming permanent deletes and a visible "Download again" button after a failed download; found the large loudness differences between downloaded songs and proposed mastering them in the background.
+* **貝拉子** ([X](https://x.com/NigNigt) · [Twitch](https://www.twitch.tv/belarco_)): Found the FFmpeg download version and path problems.
+* **東爺**: Found the bug with Chinese characters in paths.
+* **あはあは** ([YouTube](https://www.youtube.com/@ahaaha0725) · [X](https://x.com/ahaaha0725)): Volume adjustment in replays, the keyboard on the left of the piano roll, and pitch detection with practice in preview; suggested a master volume bar for replays; found the delay when switching between the accompaniment and the guide vocal (now both load together and convert in the background) and that AI and hand-typed lyrics had no romaji; proposed the MIDI guide; tested Taiwanese songs; added the advanced mode that widens the key range to ±12; gave the idea for the lyrics sheet; found the sung pitch line drifting in replays of takes recorded in another key, and that replays could not switch the backing to the original song or the MIDI guide.
+* **皮卡**: Backtesting with the original song, feedback detection, and the replay delay problem.
+* **羽之扉扉** ([YouTube](https://www.youtube.com/@uchififi) · [X](https://x.com/uchi_fifi) · [Twitch](https://www.twitch.tv/uchififi)): Found that practice mode and contest mode were easy to mix up.
+* **魷魷已損壞** ([YouTube](https://www.youtube.com/@yuyu4vtuber) · [X](https://x.com/yuyu_vtuber) · [Twitch](https://www.twitch.tv/yuyu4vtuber)): Suggested importing your own backing track.
+* **莓子熊** ([YouTube](https://www.youtube.com/@mecokuma) · [X](https://x.com/mecokuma)): Suggested the setlist, OBS integration, hiding songs from the library and turning off the music video, among other features.
+
+Thanks also to the users who reported issues on GitHub: tobiki1205 ([#6 無法下載](https://github.com/Hikari-Tsai/karaoke-battle/issues/6)), evelyn1030118 ([#5 延遲測量沒有發出咖咖聲音](https://github.com/Hikari-Tsai/karaoke-battle/issues/5)), dainanavt87-bit ([#4 無法更新 yt-dlp](https://github.com/Hikari-Tsai/karaoke-battle/issues/4)).
 
 ### Models and libraries
 
@@ -261,16 +263,17 @@ For full citation formats (including BibTeX) and each upstream project's require
   from [openvpi/GAME v1.0.3](https://github.com/openvpi/GAME/releases/tag/v1.0.3),
   licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
   Models released by yqzhishen; data labeling provided by 挚彬Club, YQ之神, 小狼 and 幽寂. This app uses the official ONNX files without modification; it is not endorsed by openvpi.
-* **Kim_Vocal_2** (vocal separation) by **KimberleyJensen**, trained independently and distributed via UVR. The upstream has no license file; it is used under the author's
+* **[Kim_Vocal_2](https://github.com/KimberleyJensen/kmdx-net_music-source-separation)** (vocal separation) by **KimberleyJensen**, trained independently and distributed via UVR. The upstream has no license file; it is used under the author's
   [public permission statement](https://github.com/KimberleyJensen/kmdx-net_music-source-separation/issues/3) (2026-10-02).
-* **UVR-MDX-NET-Inst_HQ_4** (accompaniment separation) by **Ultimate Vocal Remover** core developers **Anjok07 and aufr33** (MIT, credited per UVR's attribution requirements).
-* The MDX-Net architecture and training code come from **kuielab** (Choi et al., *TFC-TDF-U-Net*, ISMIR 2020; Kim et al., *KUIELab-MDX-Net*, MDX Workshop @ ISMIR 2021).
+* **UVR-MDX-NET-Inst_HQ_4** (accompaniment separation) by **[Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui)** core developers **Anjok07 and aufr33** (MIT, credited per UVR's attribution requirements).
+* The MDX-Net architecture and training code come from **[kuielab](https://github.com/kuielab/mdx-net)** (Choi et al., *TFC-TDF-U-Net*, ISMIR 2020; Kim et al., *KUIELab-MDX-Net*, MDX Workshop @ ISMIR 2021).
   The engine's separation code is ported from [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (MIT).
-* **SwiftF0** by Lars Nieradzik (*SwiftF0: Fast and Accurate Monophonic Pitch Detection*, arXiv:2508.18440, 2025).
-* Scoring metric definitions are taken from **mir_eval** (Raffel et al., ISMIR 2014) and the melody extraction evaluation literature (Poliner et al. 2007; Salamon et al. 2014);
+* **[SwiftF0](https://arxiv.org/abs/2508.18440)** by Lars Nieradzik (*SwiftF0: Fast and Accurate Monophonic Pitch Detection*, arXiv:2508.18440, 2025).
+* Scoring metric definitions are taken from **[mir_eval](https://github.com/craffel/mir_eval)** (Raffel et al., ISMIR 2014) and the melody extraction evaluation literature (Poliner et al. 2007; Salamon et al. 2014);
   real-time pitch tracking uses **MPM** (McLeod & Wyvill, ICMC 2005); alignment uses Sakoe-Chiba band DTW (1978).
-* Key shifting uses [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch), audio I/O uses miniaudio, and inference uses ONNX Runtime.
-* Lyrics recognition uses **OpenAI Whisper** large-v3 (Radford et al., *Robust Speech Recognition via Large-Scale Weak Supervision*, ICML 2023), exported to ONNX by onnx-community.
+* Key shifting uses [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch), audio I/O uses [miniaudio](https://github.com/mackron/miniaudio), and inference uses [ONNX Runtime](https://onnxruntime.ai).
+* Lyrics recognition uses **[OpenAI Whisper](https://github.com/openai/whisper)** large-v3 (Radford et al., *Robust Speech Recognition via Large-Scale Weak Supervision*, ICML 2023), exported to ONNX by onnx-community.
+* Duet parts come from [Duet Arranger](https://github.com/Hikari-Tsai/duet-arranger) (MIT).
 * The lyrics typeface is [jf open huninn](https://github.com/justfont/open-huninn-font) by justfont (SIL OFL 1.1).
 * The vocal reverb uses the [Cloud Seed](https://github.com/GhostNoteAudio/CloudSeedCore) algorithm by Ghost Note Audio (MIT). This project is not affiliated with Ghost Note Audio.
 

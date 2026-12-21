@@ -257,17 +257,19 @@ cd app && flutter pub get && flutter run -d macos
 
 感謝在正式版之前參與測試、回報問題的朋友們：
 
-* **天櫻咲樂**：測試 50XX 系列顯示卡；發現 GPU 張量運算的錯誤、CPU／GPU 切換的錯誤與錄製時的字卡錯誤；提供編輯模式的 UI 建議、評分演算法建議與排行榜的靈感；直播實測。
-* **多帕**：發現 yt-dlp 的錯誤；測試 30XX 與 50XX 系列顯示卡；提供評分演算法與最高分刷新時機的建議，以及自動對齊字幕的想法；直播實測。
-* **可樂月月**：提供字幕 In／Out 的建議與優化、增加人工導入字幕功能、提供 Whisper 轉字幕的想法；發現處理中按下取消會死當的錯誤、樂曲之間的音量落差，以及部分情況下 F0 繪製錯誤。
-* **妮亞露**：測試 30XX 系列顯示卡；發現部分歌曲初始化會被阻擋的問題、錄製時體感上的延遲，以及「再唱一次」會重置設定的問題；提供匯入字幕時提示來源、刪除時確認永久刪除、下載失敗時直接顯示「重新下載」按鈕的想法；發現下載的歌曲之間音量落差大，並提出在背景做母帶後期處理的想法。
-* **貝拉子**：發現 FFmpeg 下載點的版本與路徑問題。
+* **天櫻咲樂**（[YouTube](https://www.youtube.com/@sakura-0327)・[X](https://x.com/Huayu_Sakura)・[Twitch](https://www.twitch.tv/mayurasakura)）：測試 50XX 系列顯示卡；發現 GPU 張量運算的錯誤、CPU／GPU 切換的錯誤與錄製時的字卡錯誤；提供編輯模式的 UI 建議、評分演算法建議與排行榜的靈感；直播實測。
+* **多帕**（[YouTube](https://www.youtube.com/@Topa1120.channel)・[X](https://x.com/topa1120)・[Twitch](https://www.twitch.tv/topa_1120)）：發現 yt-dlp 的錯誤；測試 30XX 與 50XX 系列顯示卡；提供評分演算法與最高分刷新時機的建議，以及自動對齊字幕的想法；直播實測。
+* **可樂月月**（[YouTube](https://www.youtube.com/@colamoonie)・[X](https://x.com/colamoonie)・[Twitch](https://www.twitch.tv/colamoonie)）：提供字幕 In／Out 的建議與優化、增加人工導入字幕功能、提供 Whisper 轉字幕的想法；發現處理中按下取消會死當的錯誤、樂曲之間的音量落差，以及部分情況下 F0 繪製錯誤。
+* **妮亞露**（[YouTube](https://www.youtube.com/@Nyaru_NeSh1)・[X](https://x.com/Nyaru_nesh1)・[Twitch](https://www.twitch.tv/nyaru_nesh1)）：測試 30XX 系列顯示卡；發現部分歌曲初始化會被阻擋的問題、錄製時體感上的延遲，以及「再唱一次」會重置設定的問題；提供匯入字幕時提示來源、刪除時確認永久刪除、下載失敗時直接顯示「重新下載」按鈕的想法；發現下載的歌曲之間音量落差大，並提出在背景做母帶後期處理的想法。
+* **貝拉子**（[X](https://x.com/NigNigt)・[Twitch](https://www.twitch.tv/belarco_)）：發現 FFmpeg 下載點的版本與路徑問題。
 * **東爺**：發現中文路徑的錯誤。
-* **あはあは**：回放調整音量功能、左側放置鍵盤視覺、預覽狀態增加音高偵測與模擬練習；提出回放時可調整總音量的音量條；發現伴奏／導唱切換的延遲（改為同時載入並在背景轉檔）、AI 字幕與手動輸入的歌詞沒有羅馬拼音的問題；提出 MIDI 導唱的想法；測試台語歌；增加 12 度音進階模式；提供歌詞本的 UI 想法；發現升降 Key 錄製後回放時音高線跑掉的顯示錯誤，以及回放時伴奏無法切換成原曲或 MIDI 的問題。
+* **あはあは**（[YouTube](https://www.youtube.com/@ahaaha0725)・[X](https://x.com/ahaaha0725)）：回放調整音量功能、左側放置鍵盤視覺、預覽狀態增加音高偵測與模擬練習；提出回放時可調整總音量的音量條；發現伴奏／導唱切換的延遲（改為同時載入並在背景轉檔）、AI 字幕與手動輸入的歌詞沒有羅馬拼音的問題；提出 MIDI 導唱的想法；測試台語歌；增加 12 度音進階模式；提供歌詞本的 UI 想法；發現升降 Key 錄製後回放時音高線跑掉的顯示錯誤，以及回放時伴奏無法切換成原曲或 MIDI 的問題。
 * **皮卡**：原曲回測、回授反偵測、回放延遲問題。
-* **羽之扉扉**：發現練習模式與比賽模式易混淆的問題。
-* **魷魷已損壞**：提供自行匯入伴奏的想法。
+* **羽之扉扉**（[YouTube](https://www.youtube.com/@uchififi)・[X](https://x.com/uchi_fifi)・[Twitch](https://www.twitch.tv/uchififi)）：發現練習模式與比賽模式易混淆的問題。
+* **魷魷已損壞**（[YouTube](https://www.youtube.com/@yuyu4vtuber)・[X](https://x.com/yuyu_vtuber)・[Twitch](https://www.twitch.tv/yuyu4vtuber)）：提供自行匯入伴奏的想法。
 * **莓子熊**（[YouTube](https://www.youtube.com/@mecokuma)・[X](https://x.com/mecokuma)）：建議增加歌單、OBS 整合、隱藏歌單、關閉 MV 等功能。
+
+也感謝在 GitHub 回報問題的使用者：tobiki1205（[#6 無法下載](https://github.com/Hikari-Tsai/karaoke-battle/issues/6)）、evelyn1030118（[#5 延遲測量沒有發出咖咖聲音](https://github.com/Hikari-Tsai/karaoke-battle/issues/5)）、dainanavt87-bit（[#4 無法更新 yt-dlp](https://github.com/Hikari-Tsai/karaoke-battle/issues/4)）。
 
 ### 模型與函式庫
 
@@ -277,16 +279,17 @@ cd app && flutter pub get && flutter run -d macos
   來源 [openvpi/GAME v1.0.3](https://github.com/openvpi/GAME/releases/tag/v1.0.3)，
   授權 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。
   模型由 yqzhishen 發布，資料標註由 挚彬Club、YQ之神、小狼、幽寂 提供。本 App 使用官方 ONNX 檔案，未做修改；不為 openvpi 所背書。
-* **Kim_Vocal_2**（人聲分離）by **KimberleyJensen**，獨立訓練、經 UVR 散布；上游無授權檔，依作者
+* **[Kim_Vocal_2](https://github.com/KimberleyJensen/kmdx-net_music-source-separation)**（人聲分離）by **KimberleyJensen**，獨立訓練、經 UVR 散布；上游無授權檔，依作者
   [公開許可聲明](https://github.com/KimberleyJensen/kmdx-net_music-source-separation/issues/3)（2026-10-02）使用。
-* **UVR-MDX-NET-Inst_HQ_4**（伴奏分離）by **Ultimate Vocal Remover** 核心開發者 **Anjok07 與 aufr33**（MIT，依 UVR 的署名要求）。
-* MDX-Net 架構與訓練程式來自 **kuielab**（Choi et al., *TFC-TDF-U-Net*, ISMIR 2020；Kim et al., *KUIELab-MDX-Net*, MDX Workshop @ ISMIR 2021）。
+* **UVR-MDX-NET-Inst_HQ_4**（伴奏分離）by **[Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui)** 核心開發者 **Anjok07 與 aufr33**（MIT，依 UVR 的署名要求）。
+* MDX-Net 架構與訓練程式來自 **[kuielab](https://github.com/kuielab/mdx-net)**（Choi et al., *TFC-TDF-U-Net*, ISMIR 2020；Kim et al., *KUIELab-MDX-Net*, MDX Workshop @ ISMIR 2021）。
   引擎的分離程式移植自 [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator)（MIT）。
-* **SwiftF0** by Lars Nieradzik（*SwiftF0: Fast and Accurate Monophonic Pitch Detection*, arXiv:2508.18440, 2025）。
-* 評分指標的定義取自 **mir_eval**（Raffel et al., ISMIR 2014）與旋律抽取評估文獻（Poliner et al. 2007；Salamon et al. 2014）；
+* **[SwiftF0](https://arxiv.org/abs/2508.18440)** by Lars Nieradzik（*SwiftF0: Fast and Accurate Monophonic Pitch Detection*, arXiv:2508.18440, 2025）。
+* 評分指標的定義取自 **[mir_eval](https://github.com/craffel/mir_eval)**（Raffel et al., ISMIR 2014）與旋律抽取評估文獻（Poliner et al. 2007；Salamon et al. 2014）；
   即時音高追蹤用 **MPM**（McLeod & Wyvill, ICMC 2005）；對齊用 Sakoe-Chiba 帶狀 DTW（1978）。
-* 升降 key 使用 [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)，音訊 I/O 使用 miniaudio，推論使用 ONNX Runtime。
-* 歌詞辨識使用 **OpenAI Whisper** large-v3（Radford et al., *Robust Speech Recognition via Large-Scale Weak Supervision*, ICML 2023），ONNX 由 onnx-community 匯出。
+* 升降 key 使用 [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)，音訊 I/O 使用 [miniaudio](https://github.com/mackron/miniaudio)，推論使用 [ONNX Runtime](https://onnxruntime.ai)。
+* 歌詞辨識使用 **[OpenAI Whisper](https://github.com/openai/whisper)** large-v3（Radford et al., *Robust Speech Recognition via Large-Scale Weak Supervision*, ICML 2023），ONNX 由 onnx-community 匯出。
+* 合唱分部使用 [Duet Arranger](https://github.com/Hikari-Tsai/duet-arranger)（MIT）。
 * 歌詞字型為 justfont 的 [jf open 粉圓](https://github.com/justfont/open-huninn-font)（SIL OFL 1.1）。
 * 人聲殘響使用 Ghost Note Audio 的 [Cloud Seed](https://github.com/GhostNoteAudio/CloudSeedCore) 演算法（MIT）。本專案與 Ghost Note Audio 無關。
 
