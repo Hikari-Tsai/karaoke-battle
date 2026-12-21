@@ -6,7 +6,7 @@ Each version lists what was added, improved and fixed. The app's new-version not
 
 <!-- Keep the `## X.Y.Z — YYYY-MM-DD` headings: the app finds versions by them. -->
 
-## Unreleased
+## 2.2.1 — 2026-12-21
 
 ### Fixed
 - The mouse wheel over the lyrics sheet now scrolls only the lyrics and no longer zooms the piano roll behind it as well, also at the top or bottom of the sheet; the wheel outside the sheet still zooms the roll.
