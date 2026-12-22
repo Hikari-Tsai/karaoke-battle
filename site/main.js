@@ -121,3 +121,46 @@
     })
     .catch(function () {});
 })();
+
+// "Downloaded N times": the download counts of the app's files (the DMG and
+// the Windows zip) in every v* release, added up from the GitHub API. Like the
+// stars, kept for ten minutes; if the request fails the line stays hidden.
+(function () {
+  var els = Array.prototype.slice.call(document.querySelectorAll("[data-downloads]"));
+  if (!els.length) return;
+  var KEY = "kb-downloads", TTL = 10 * 60 * 1000;
+  var API = "https://api.github.com/repos/Hikari-Tsai/karaoke-battle/releases?per_page=100&page=";
+  function show(n) {
+    els.forEach(function (el) {
+      el.querySelector(".dl-n").textContent = n.toLocaleString("en-US");
+      el.hidden = false;
+    });
+  }
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (cached && typeof cached.n === "number") {
+    show(cached.n);
+    if (Date.now() - cached.t < TTL) return;
+  }
+  if (!window.fetch) return;
+  function page(p, total) {
+    return fetch(API + p, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (list) {
+        list.forEach(function (rel) {
+          if (!/^v/.test(rel.tag_name || "")) return; // not the sample files
+          (rel.assets || []).forEach(function (a) {
+            if (/\.(dmg|zip)$/i.test(a.name)) total += a.download_count || 0;
+          });
+        });
+        return list.length === 100 && p < 10 ? page(p + 1, total) : total;
+      });
+  }
+  page(1, 0)
+    .then(function (n) {
+      if (!n) return;
+      show(n);
+      try { localStorage.setItem(KEY, JSON.stringify({ n: n, t: Date.now() })); } catch (e) {}
+    })
+    .catch(function () {});
+})();
