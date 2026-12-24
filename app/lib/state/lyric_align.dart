@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'lyrics.dart';
+import 'romaji.dart';
 
 /// A recognised piece of text with its time span (a Whisper segment).
 class TimedText {
@@ -93,6 +94,40 @@ int syllableCount(String line) {
   return math.max(1, n);
 }
 
+/// Roughly how many notes a Japanese line is sung on, from its reading: a
+/// kanji counts as the kana it is read as (夢 is two). ん, っ and the second
+/// half of a long vowel are not counted: singers mostly hold them on the note
+/// before, and counting them placed lines worse on a test song.
+int japaneseSyllableCount(List<JaToken> tokens) {
+  var n = 0;
+  for (final t in tokens) {
+    if (t.pos == '記号') continue;
+    final reading = t.reading ?? t.surface;
+    if (!isKana(reading)) {
+      // No reading known: Latin words, digits, rare kanji.
+      if (_letterOrDigit.hasMatch(reading)) n += syllableCount(reading);
+      continue;
+    }
+    var vowel = ''; // of the kana before, within the word
+    for (final c in toKatakana(reading).split('')) {
+      if (c == 'ー') continue;
+      if (c == 'ン' || c == 'ッ') {
+        vowel = '';
+        continue;
+      }
+      final r = kanaToRomaji(c);
+      final v = r.isEmpty ? '' : r[r.length - 1];
+      if (!_smallKana.hasMatch(c)) {
+        final long = (c == 'ウ' && (vowel == 'o' || vowel == 'u')) || (c == 'イ' && (vowel == 'e' || vowel == 'i')) || ('アエオ'.contains(c) && v == vowel);
+        if (long) continue;
+        n++;
+      }
+      vowel = v;
+    }
+  }
+  return math.max(1, n);
+}
+
 // ---------------------------------------------------------------------------
 // GAME notes
 // ---------------------------------------------------------------------------
@@ -108,17 +143,30 @@ List<LyricLine> alignToNotes(
   double skipCost = 0.2, // per note left out
   double mismatchCost = 2.0, // per relative syllable difference
   double restReward = 0.5, // for a line boundary on a rest (per second, capped at 1 s)
+  double gapCost = 1.0, // for a rest inside a line (per second over [gapFree], capped at [gapCap])
+  double gapFree = 2.0,
+  double gapCap = 4.0,
   List<double?>? startHints, // where each line probably starts (from Whisper), or null
   double hintWeight = 0.1, // per second away from the hint, up to [hintCap]
   double hintCap = 2.0,
+  List<int>? syllables, // each line's sung syllables when known better than by [syllableCount]
 }) {
   final n = onsets.length, l = lines.length;
   if (l == 0) return const [];
   if (n == 0) return _spread(lines, 0, lines.length * 3.0);
-  final syl = [for (final s in lines) syllableCount(s)];
+  final syl = [
+    for (var i = 0; i < l; i++) syllables != null && i < syllables.length ? math.max(1, syllables[i]) : syllableCount(lines[i]),
+  ];
   // Rest before note k (0 for the first note) and after note k.
   double restBefore(int k) => k <= 0 ? 1.0 : math.max(0.0, onsets[k] - offsets[k - 1]);
   double restAfter(int k) => k >= n - 1 ? 1.0 : math.max(0.0, onsets[k + 1] - offsets[k]);
+
+  // Long rests before note k, summed: a line hardly ever pauses for seconds,
+  // so one must not reach over an interlude to a stray note there.
+  final gaps = Float64List(n);
+  for (var k = 1; k < n; k++) {
+    gaps[k] = gaps[k - 1] + gapCost * (restBefore(k) - gapFree).clamp(0.0, gapCap);
+  }
 
   double lineCost(int i, int from, int to) {
     final count = to - from;
@@ -126,6 +174,7 @@ List<LyricLine> alignToNotes(
     var c = mismatchCost * (count - s).abs() / s;
     final hint = startHints != null && i < startHints.length ? startHints[i] : null;
     if (hint != null) c += hintWeight * math.min((onsets[from] - hint).abs(), hintCap);
+    c += gaps[to - 1] - gaps[from];
     c -= restReward * math.min(restBefore(from), 1.0);
     c -= restReward * math.min(restAfter(to - 1), 1.0);
     return c;
@@ -200,11 +249,11 @@ List<LyricLine> _spread(List<String> lines, double start, double end) {
 /// matters where counting notes alone would drift onto the wrong phrase).
 /// On a Mandarin and a Japanese test song the notes alone were already the
 /// most accurate; this weight keeps that while bounding large drifts.
-List<LyricLine> alignWithWhisper(List<String> lines, List<TimedText> segments, List<double> onsets, List<double> offsets) {
+List<LyricLine> alignWithWhisper(List<String> lines, List<TimedText> segments, List<double> onsets, List<double> offsets, {List<int>? syllables}) {
   if (onsets.isEmpty) return alignToSegments(lines, segments);
   final m = _segmentMatch(lines, segments);
   // Whisper's line starts came out ~0.3 s early against subtitle timings.
-  return alignToNotes(lines, onsets, offsets, startHints: [for (final h in m.matched) h == null ? null : h + 0.3]);
+  return alignToNotes(lines, onsets, offsets, startHints: [for (final h in m.matched) h == null ? null : h + 0.3], syllables: syllables);
 }
 
 /// Lyric lines from recognised [segments]: a segment may hold a whole

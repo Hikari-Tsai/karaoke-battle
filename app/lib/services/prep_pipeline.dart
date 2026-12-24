@@ -468,28 +468,12 @@ class PrepPipeline extends ChangeNotifier {
       final lyrics = Lyrics.fromJson(jsonDecode(await file.readAsString()) as Map<String, dynamic>);
       final todo = lyrics.tracks.where((t) => t.wantsRomaji && t.romajiVersion < kRomajiVersion).toList();
       if (todo.isEmpty) return;
-      final pack = await _ensureJaPack();
       for (final t in todo) {
-        final inJson = p.join(sidecars.paths.cache, 'ja_in_${song.id}_${t.lang}.json');
-        final outJson = p.join(sidecars.paths.cache, 'ja_out_${song.id}_${t.lang}.json');
-        await Directory(sidecars.paths.cache).create(recursive: true);
-        await File(inJson).writeAsString(jsonEncode([for (final l in t.lines) l.text]));
-        try {
-          await sidecars.readJapanese(pack, inJson, outJson);
-          final tokens = jsonDecode(await File(outJson).readAsString()) as List;
-          t.lines = [
-            for (var i = 0; i < t.lines.length; i++)
-              t.lines[i].withRomaji(i < tokens.length
-                  ? tokensToRomaji([for (final e in tokens[i] as List) JaToken.fromJson((e as Map).cast<String, dynamic>())])
-                  : null),
-          ];
-          t.romajiVersion = kRomajiVersion;
-        } finally {
-          for (final x in [inJson, outJson]) {
-            final tmp = File(x);
-            if (await tmp.exists()) await tmp.delete();
-          }
-        }
+        final tokens = await readJapanese([for (final l in t.lines) l.text], '${song.id}_${t.lang}');
+        t.lines = [
+          for (var i = 0; i < t.lines.length; i++) t.lines[i].withRomaji(i < tokens.length ? tokensToRomaji(tokens[i]) : null),
+        ];
+        t.romajiVersion = kRomajiVersion;
       }
       // The user saved newer lyrics meanwhile: never overwrite them.
       if ((_lyricsGen[song.id] ?? 0) != gen) {
@@ -503,6 +487,29 @@ class PrepPipeline extends ChangeNotifier {
     } finally {
       _romajiInFlight.remove(song.id);
       if (_romajiAgain.remove(song.id) || rerun) unawaited(ensureRomaji(song));
+    }
+  }
+
+  /// The words of each of [lines] with their readings (kuromoji, run with
+  /// Deno). Downloads the reading pack on first use. [key] names the
+  /// temporary files and must be unique among calls running at once.
+  Future<List<List<JaToken>>> readJapanese(List<String> lines, String key, {Future<void>? cancel}) async {
+    final pack = await _ensureJaPack();
+    final inJson = p.join(sidecars.paths.cache, 'ja_in_$key.json');
+    final outJson = p.join(sidecars.paths.cache, 'ja_out_$key.json');
+    await Directory(sidecars.paths.cache).create(recursive: true);
+    try {
+      await File(inJson).writeAsString(jsonEncode(lines));
+      await sidecars.readJapanese(pack, inJson, outJson, cancel: cancel);
+      return [
+        for (final line in jsonDecode(await File(outJson).readAsString()) as List)
+          [for (final e in line as List) JaToken.fromJson((e as Map).cast<String, dynamic>())],
+      ];
+    } finally {
+      for (final x in [inJson, outJson]) {
+        final tmp = File(x);
+        if (await tmp.exists()) await tmp.delete();
+      }
     }
   }
 

@@ -137,6 +137,9 @@ export function alignToNotes(
     skipCost = 0.2, // per note left out
     mismatchCost = 2.0, // per relative syllable difference
     restReward = 0.5, // for a line boundary on a rest (per second, capped at 1 s)
+    gapCost = 1.0, // for a rest inside a line (per second over gapFree, capped at gapCap)
+    gapFree = 2.0,
+    gapCap = 4.0,
     startHints = null, // where each line probably starts (from Whisper), or null
     hintWeight = 0.1, // per second away from the hint, up to hintCap
     hintCap = 2.0,
@@ -151,12 +154,18 @@ export function alignToNotes(
   const restBefore = (k) => (k <= 0 ? 1.0 : Math.max(0.0, onsets[k] - offsets[k - 1]));
   const restAfter = (k) => (k >= n - 1 ? 1.0 : Math.max(0.0, onsets[k + 1] - offsets[k]));
 
+  // Long rests before note k, summed: a line hardly ever pauses for seconds,
+  // so one must not reach over an interlude to a stray note there.
+  const gaps = new Float64Array(n);
+  for (let k = 1; k < n; k++) gaps[k] = gaps[k - 1] + gapCost * Math.min(gapCap, Math.max(0.0, restBefore(k) - gapFree));
+
   const lineCost = (i, from, to) => {
     const count = to - from;
     const s = syl[i];
     let c = (mismatchCost * Math.abs(count - s)) / s;
     const hint = startHints != null && i < startHints.length ? startHints[i] : null;
     if (hint != null) c += hintWeight * Math.min(Math.abs(onsets[from] - hint), hintCap);
+    c += gaps[to - 1] - gaps[from];
     c -= restReward * Math.min(restBefore(from), 1.0);
     c -= restReward * Math.min(restAfter(to - 1), 1.0);
     return c;

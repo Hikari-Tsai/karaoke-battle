@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karaoke_battle/state/lyric_align.dart';
+import 'package:karaoke_battle/state/romaji.dart';
 import 'package:karaoke_battle/state/whisper_tokenizer.dart';
 
 void main() {
@@ -18,6 +19,37 @@ void main() {
     final got = alignToNotes(['一二三四', '五六七'], on, off);
     expect(got.map((l) => (l.start, l.end)), [(10.0, 11.9), (14.0, 15.4)]);
     expect(got.map((l) => l.text), ['一二三四', '五六七']);
+  });
+
+  test('notes: a line does not reach over an interlude to stray notes in it', () {
+    // Four notes, an interlude with two stray notes, then a line sung on two
+    // notes fewer than its characters: taking the stray ones would fit the count.
+    final on = [1.0, 1.5, 2.0, 2.5, 8.0, 8.3, 20.0, 20.5, 21.0, 21.5];
+    final off = [1.4, 1.9, 2.4, 2.9, 8.2, 8.5, 20.4, 20.9, 21.4, 21.9];
+    expect(alignToNotes(['一二三四', '五六七八九十'], on, off, gapCost: 0).last.start, 8.0);
+    final got = alignToNotes(['一二三四', '五六七八九十'], on, off);
+    expect(got.map((l) => (l.start, l.end)), [(1.0, 2.9), (20.0, 21.9)]);
+  });
+
+  test('Japanese syllables are counted from the reading', () {
+    int n(List<(String, String?)> words) => japaneseSyllableCount([for (final (s, r) in words) JaToken(s, r, '名詞', '')]);
+    expect(n([('夢', 'ユメ')]), 2);
+    expect(n([('桜', 'サクラ'), ('の', 'ノ'), ('木', 'キ')]), 5);
+    expect(n([('今日', 'キョウ')]), 1); // small ョ joins, long vowel held
+    expect(n([('先生', 'センセイ')]), 2); // ン and the long vowel are held
+    expect(n([('待っ', 'マッ'), ('て', 'テ')]), 2);
+    expect(n([('ファイト', 'ファイト')]), 3); // fa-i-to
+    expect(n([('ラーメン', 'ラーメン')]), 2);
+    expect(n([('love', null), ('を', 'ヲ')]), 2); // Latin words by their vowels
+    expect(japaneseSyllableCount(const [JaToken('！', '！', '記号', '一般')]), 1); // never 0
+  });
+
+  test('known syllable counts decide where a line ends', () {
+    // Six evenly spaced notes and no rests: 夢の / 桜 is 3 + 3 notes by reading.
+    final on = [for (var i = 0; i < 6; i++) i * 0.5];
+    final off = [for (var i = 0; i < 6; i++) i * 0.5 + 0.5];
+    final got = alignToNotes(['夢の', '桜'], on, off, syllables: [3, 3]);
+    expect(got.map((l) => l.start), [0.0, 1.5]);
   });
 
   test('segments: lines land on the recognised text, unmatched ones in between', () {

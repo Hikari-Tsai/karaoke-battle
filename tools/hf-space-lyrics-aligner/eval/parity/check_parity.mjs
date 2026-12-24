@@ -51,6 +51,8 @@ function makeCase(name, nLines, pool, latin) {
 }
 
 const cases = [];
+// An interlude with stray notes in it, between two lines.
+cases.push({ name: 'interlude', lines: ['一二三四', '五六七八'], onsets: [1, 1.5, 2, 2.5, 8, 14, 20, 20.5, 21, 21.5], offsets: [1.4, 1.9, 2.4, 2.9, 8.2, 14.2, 20.4, 20.9, 21.4, 21.9], segments: [[1, 3, '一二三四']] });
 for (let i = 0; i < 12; i++) cases.push(makeCase(`case${i}`, 5 + Math.floor(rnd() * 30), POOLS[i % 3], i % 3 === 2));
 cases.push({ name: 'empty', lines: [], onsets: [], offsets: [], segments: [] });
 cases.push({ name: 'nonotes', lines: ['一二三', '四五'], onsets: [], offsets: [], segments: [[1, 2, '一二三']] });

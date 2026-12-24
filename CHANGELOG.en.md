@@ -6,6 +6,12 @@ Each version lists what was added, improved and fixed. The app's new-version not
 
 <!-- Keep the `## X.Y.Z — YYYY-MM-DD` headings: the app finds versions by them. -->
 
+## Unreleased
+
+### Improved
+- AI alignment of pasted Japanese lyrics: kanji now count as many sung notes as their reading has (each used to count as one), so with "AI listening" fewer lines land in the wrong place. The Japanese reading pack is downloaded on first use (about 17 MB, shared with romaji); without it the characters are counted as before.
+- AI alignment of pasted lyrics: a line no longer reaches across a long interlude to stray notes in it.
+
 ## 2.2.1 — 2026-12-21
 
 ### Fixed

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 
 import '../state/lyric_align.dart';
@@ -146,16 +147,33 @@ class LyricsRecognizer {
     final rows = splitLyricLines(text);
     if (rows.isEmpty) throw StateError('no lyrics');
     final notes = await _notes(song);
+    final syllables = await _japaneseSyllables(song, rows, onProgress: onProgress, cancel: cancel);
+    _throwIfCancelled(cancel);
     final List<LyricLine> lines;
     if (useWhisper) {
       final segments = await _whisper(song, language, onProgress: onProgress, cancel: cancel);
-      lines = alignWithWhisper(rows, segments, notes.onset, notes.offset);
+      lines = alignWithWhisper(rows, segments, notes.onset, notes.offset, syllables: syllables);
     } else {
       onProgress?.call(0.5, 'align');
-      lines = alignToNotes(rows, notes.onset, notes.offset);
+      lines = alignToNotes(rows, notes.onset, notes.offset, syllables: syllables);
     }
     _throwIfCancelled(cancel);
     return _save(song, LyricSource.aligned, 'x-paste', lines);
+  }
+
+  /// Sung syllables per row of Japanese lyrics, counted from their readings;
+  /// null for other languages, or when the reading pack cannot be had
+  /// (offline before its first download): the characters are counted then.
+  Future<List<int>?> _japaneseSyllables(Song song, List<String> rows, {RecognizeProgress? onProgress, Completer<void>? cancel}) async {
+    if (!looksJapanese(rows)) return null;
+    onProgress?.call(0, 'align');
+    try {
+      final tokens = await pipeline.readJapanese(rows, '${song.id}_align', cancel: cancel?.future);
+      return tokens.length == rows.length ? [for (final t in tokens) japaneseSyllableCount(t)] : null;
+    } catch (e) {
+      debugPrint('japanese readings: $e');
+      return null;
+    }
   }
 
   /// Keyed by the lyrics' own language ([lyricsLanguage]), so Japanese text
