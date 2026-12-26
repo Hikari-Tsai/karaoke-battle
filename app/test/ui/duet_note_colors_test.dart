@@ -53,7 +53,7 @@ void main() {
 
 const _colors = PianoRollColors(
   background: Colors.black,
-  rowAlt: Colors.black,
+  rowBlack: Colors.black,
   grid: Colors.black,
   gridOctave: Colors.black,
   label: Colors.white,

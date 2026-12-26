@@ -19,7 +19,7 @@ import '../../state/song_data.dart';
 class PianoRollColors {
   const PianoRollColors({
     required this.background,
-    required this.rowAlt,
+    required this.rowBlack,
     required this.grid,
     required this.gridOctave,
     required this.label,
@@ -35,7 +35,9 @@ class PianoRollColors {
     this.noteOutline,
   });
 
-  final Color background, rowAlt, grid, gridOctave, label;
+  /// [background] shows on the white keys' rows; [rowBlack] is painted over
+  /// it on the black keys' rows and should come out darker, as on a piano.
+  final Color background, rowBlack, grid, gridOctave, label;
   final Color noteUpcoming, noteCurrent, notePast, refCurve, playhead;
   final Color good, near, off, none;
 
@@ -45,8 +47,8 @@ class PianoRollColors {
   static PianoRollColors of(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return PianoRollColors(
-      background: const Color(0xFF14161C),
-      rowAlt: const Color(0xFF1A1D25),
+      background: const Color(0xFF1D2029),
+      rowBlack: const Color(0xFF13151B),
       grid: const Color(0xFF262A35),
       gridOctave: const Color(0xFF3A4050),
       label: cs.onSurface.withValues(alpha: 0.6),
@@ -67,8 +69,8 @@ class PianoRollColors {
   static PianoRollColors overlay(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return PianoRollColors(
-      background: const Color(0x8C0B0D12),
-      rowAlt: const Color(0x26FFFFFF),
+      background: const Color(0x8C2A2E38),
+      rowBlack: const Color(0x59000000),
       grid: const Color(0x33FFFFFF),
       gridOctave: const Color(0x66FFFFFF),
       label: Colors.white.withValues(alpha: 0.8),
@@ -244,7 +246,7 @@ class PianoRollPainter extends CustomPainter {
 
     // Background + rows.
     canvas.drawRect(Offset.zero & size, Paint()..color = colors.background);
-    final altPaint = Paint()..color = colors.rowAlt;
+    final blackKeyPaint = Paint()..color = colors.rowBlack;
     final gridPaint = Paint()
       ..color = colors.grid
       ..strokeWidth = 1;
@@ -257,7 +259,7 @@ class PianoRollPainter extends CustomPainter {
       final pc = ((m % 12) + 12) % 12;
       const black = {1, 3, 6, 8, 10};
       if (black.contains(pc)) {
-        canvas.drawRect(Rect.fromLTWH(gutter, yy - rowH / 2, plotW, rowH), altPaint);
+        canvas.drawRect(Rect.fromLTWH(gutter, yy - rowH / 2, plotW, rowH), blackKeyPaint);
       }
       canvas.drawLine(Offset(gutter, yy + rowH / 2), Offset(w, yy + rowH / 2), pc == 11 ? octPaint : gridPaint);
       if (!keyboard && (labelEvery == 1 || pc == 0)) {

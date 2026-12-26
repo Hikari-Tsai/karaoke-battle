@@ -11,6 +11,7 @@ Each version lists what was added, improved and fixed. The app's new-version not
 ### Improved
 - AI alignment of pasted Japanese lyrics: kanji now count as many sung notes as their reading has (each used to count as one), so with "AI listening" fewer lines land in the wrong place. The Japanese reading pack is downloaded on first use (about 17 MB, shared with romaji); without it the characters are counted as before.
 - AI alignment of pasted lyrics: a line no longer reaches across a long interlude to stray notes in it.
+- The piano roll's rows are shaded like a piano: black keys' rows are darker and white keys' rows lighter (it was the other way round), also over a video.
 
 ## 2.2.1 — 2026-12-21
 

@@ -39,6 +39,40 @@ void main() {
     expect(await popupLeft(tester, follow: false), closeTo(46 + 180 - 110, 0.01));
   });
 
+  testWidgets("black keys' rows are darker than white keys' rows, also over a video", (tester) async {
+    late List<PianoRollColors> looks;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (context) {
+        looks = [PianoRollColors.of(context), PianoRollColors.overlay(context)];
+        return const SizedBox();
+      }),
+    ));
+    await tester.runAsync(() async {
+      for (final colors in looks) {
+        for (final video in [Colors.black, Colors.white]) {
+          final rec = ui.PictureRecorder();
+          // One octave from C4, 20 px per row, C at the bottom.
+          final canvas = Canvas(rec)..drawColor(video, BlendMode.src);
+          PianoRollPainter(
+            notes: NoteList.empty(),
+            refF0: F0Curve.empty(),
+            trace: LiveTrace(),
+            colors: colors,
+            minMidi: 60,
+            maxMidi: 71,
+            position: ValueNotifier(0),
+          ).paint(canvas, const Size(846, 240));
+          final data = (await (await rec.endRecording().toImage(846, 240)).toByteData())!;
+          int green(int midi) => data.getUint8((((71 - midi) * 20 + 10) * 846 + 80) * 4 + 1);
+          for (final black in [61, 63, 66, 68, 70]) {
+            expect(green(black), lessThan(green(black - 1)), reason: '$black over $video');
+            expect(green(black), lessThan(green(black + 1)), reason: '$black over $video');
+          }
+        }
+      }
+    });
+  });
+
   test('the live roll paints the marker and the in-tune fill', () {
     final notes = NoteList(Float64List.fromList([1.0]), Float64List.fromList([2.0]), Float64List.fromList([60]));
     final trace = LiveTrace();
@@ -66,7 +100,7 @@ void main() {
 
 const _colors = PianoRollColors(
   background: Colors.black,
-  rowAlt: Colors.black,
+  rowBlack: Colors.black,
   grid: Colors.grey,
   gridOctave: Colors.grey,
   label: Colors.white,
